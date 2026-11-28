@@ -12,7 +12,7 @@ export function SuggestionCard({ suggestion }: { suggestion: ProfileSuggestion }
 
 // The editable fields of identity and person suggestions, in display order. Lists are edited as comma-separated text.
 const FIELDS: Record<"identity" | "person", [key: string, label: string, list?: boolean][]> = {
-  identity: [["name", "Name"], ["say_as", "Said like"], ["pronouns", "Pronouns"], ["gender_identity", "Gender identity"], ["assistant_name", "Call eddy"]],
+  identity: [["name", "Name"], ["say_as", "Said like"], ["pronouns", "Pronouns"], ["gender_identity", "Gender identity"], ["assistant_name", "Call Eddy"]],
   person: [
     ["name", "Name"],
     ["relationship", "Relationship"],

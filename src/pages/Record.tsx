@@ -8,7 +8,7 @@ import { inputClass } from "../format";
 import { useRecorder, useVoiceStatus } from "../voice/hooks";
 import { resetRecorder, startRecording, stopRecording } from "../voice/recorder";
 
-const labelKey = "eddy.recording.other-label";
+const labelKey = "eddystone.recording.other-label";
 const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
 
 export default function RecordPage() {

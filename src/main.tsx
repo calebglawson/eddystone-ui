@@ -5,6 +5,14 @@ import { BrowserRouter } from "react-router-dom";
 import "./index.css";
 import App from "./App";
 
+// The app was renamed from eddy: carry saved preferences and drafts over to the new key prefix once.
+for (const key of Object.keys(localStorage)) {
+  if (!key.startsWith("eddy.")) continue;
+  const next = `eddystone.${key.slice(5)}`;
+  if (localStorage.getItem(next) === null) localStorage.setItem(next, localStorage.getItem(key)!);
+  localStorage.removeItem(key);
+}
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30 * 1000, retry: 1, refetchOnWindowFocus: false } },
 });

@@ -3,15 +3,15 @@ import { Link } from "react-router-dom";
 import { useAcknowledge, useApp } from "../api/queries";
 import { Button, Card, PageTitle, Status } from "./ui";
 
-/** What eddy is and isn't. Shown before first use and on the Safety page. */
+/** What Eddystone is and isn't. Shown before first use and on the Safety page. */
 export function NoticeText() {
   return (
     <ol className="list-decimal space-y-1.5 pl-5 text-sm">
-      <li>eddy is a self-reflection journal with an AI companion. It is not therapy, counseling, or medical care, and it does not diagnose or treat anything.</li>
+      <li>Eddystone is a self-reflection journal with an AI companion. It is not therapy, counseling, or medical care, and it does not diagnose or treat anything.</li>
       <li>It is not for emergencies. If you might be in danger, use the crisis resources below.</li>
       <li>The AI can be wrong, miss things, or say something unhelpful. Use your own judgment, and talk to a qualified professional about your health.</li>
       <li>Questionnaire scores show published reference ranges for reflection. They are not a diagnosis.</li>
-      <li>What you write is sent to Anthropic's API under your own API key to generate replies. eddy runs on your own server; it is not a HIPAA-covered service.</li>
+      <li>What you write is sent to Anthropic's API under your own API key to generate replies. Eddystone runs on your own server; it is not a HIPAA-covered service.</li>
       <li>This is a personal project provided as is, without warranty.</li>
     </ol>
   );
@@ -43,7 +43,7 @@ export function NoticeGate({ children }: { children: ReactNode }) {
       <CrisisCard />
       <label className="flex items-start gap-3 text-sm">
         <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-water)]" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
-        I understand eddy is a reflection tool, not medical care or emergency help.
+        I understand Eddystone is a reflection tool, not medical care or emergency help.
       </label>
       <Button disabled={!checked || accept.isPending} onClick={() => accept.mutate(app.data.notice_version)}>
         Continue
@@ -62,7 +62,7 @@ export function SafetyPage() {
         <NoticeText />
       </Card>
       <Link to="/" className="text-sm text-water underline">
-        Back to eddy
+        Back to Eddystone
       </Link>
     </div>
   );

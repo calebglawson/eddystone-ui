@@ -18,10 +18,10 @@ const rawVadAssets = (): Plugin => ({
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  // eddy-api requires a bearer token on every /api/* route. In production Caddy
-  // injects it (see eddy/deploy/Caddyfile); here the dev proxy has to do the same,
+  // eddystone-api requires a bearer token on every /api/* route. In production Caddy
+  // injects it (see eddystone/deploy/Caddyfile); here the dev proxy has to do the same,
   // read from .env.local so the real token never lands in a committed file.
-  const apiToken = loadEnv(mode, process.cwd(), '').EDDY_DEV_API_TOKEN
+  const apiToken = loadEnv(mode, process.cwd(), '').EDDYSTONE_DEV_API_TOKEN
 
   return {
     plugins: [rawVadAssets(), react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],

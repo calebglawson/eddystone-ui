@@ -20,7 +20,7 @@ export const dictationState = store<DictationState>({ phase: "off", mode: "once"
 const SILENCE_MS = 2000;
 const MAX_MS = 10 * 60 * 1000;
 const NO_SPEECH_MS = 10000;
-// Shorter sounds are dropped as noise; a quick "no" or "yes" is about 250-400 ms. Speech this long also interrupts eddy.
+// Shorter sounds are dropped as noise; a quick "no" or "yes" is about 250-400 ms. Speech this long also interrupts Eddy.
 const MIN_SPEECH_MS = 200;
 const NOTICE_MS = 4000;
 
@@ -108,7 +108,7 @@ async function open(mode: "once" | "handsfree", owner: string, onText: (text: st
         set({ phase: "recording", startedAt: Date.now(), notice: null });
         timers.push(setTimeout(() => void vad?.pause(), MAX_MS));
       },
-      // Fires once speech has lasted minSpeechMs: the user is really talking, so stop anything eddy is saying.
+      // Fires once speech has lasted minSpeechMs: the user is really talking, so stop anything Eddy is saying.
       onSpeechRealStart: () => {
         bargeIns.set(bargeIns.get() + 1);
         interruptions.set(interruptions.get() + 1);
@@ -168,7 +168,7 @@ export function setHandsFree(on: boolean, owner: string, onText: (text: string) 
   else cancel();
 }
 
-// On speakers, while eddy is speaking, require clearer speech to count as an interruption,
+// On speakers, while Eddy is speaking, require clearer speech to count as an interruption,
 // so leftover echo doesn't cut a reply off. Headphones need no guard.
 playerState.subscribe(() => {
   const speaking = playerState.get().phase === "playing" && !onHeadphones();

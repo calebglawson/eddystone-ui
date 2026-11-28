@@ -8,7 +8,7 @@ import { formatDate } from "../format";
 import { CrisisCard } from "../components/Notice";
 
 const PAGE_SIZE = 10;
-const storageKey = (code: string) => `eddy.measure.${code}.answers`;
+const storageKey = (code: string) => `eddystone.measure.${code}.answers`;
 
 export default function MeasurePage() {
   const code = useParams().code!;
@@ -298,7 +298,7 @@ function Explanation({ code, response }: { code: string; response: InstrumentRes
       {response.explanation_md ? (
         <Markdown>{response.explanation_md}</Markdown>
       ) : (
-        <p className="text-sm text-muted">eddy sends these scores, with your profile and earlier results, to Claude for a plain-language explanation.</p>
+        <p className="text-sm text-muted">Eddystone sends these scores, with your profile and earlier results, to Claude for a plain-language explanation.</p>
       )}
       <Status error={explain.error} />
     </Card>

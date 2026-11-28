@@ -34,7 +34,7 @@ function IconButton({ icon, label, onClick, pressed, expanded }: { icon: IconNam
 }
 
 /**
- * The session's bottom bar: what eddy is doing right now (the main thing to see in a
+ * The session's bottom bar: what Eddy is doing right now (the main thing to see in a
  * hands-free session), quick voice controls, and the composer when typing.
  * Publishes its height as --bottom-bar so floating buttons can sit above it. -mb-6 cancels main's extra
  * bottom padding, which would otherwise keep the sticky bar from reaching the tab bar.

@@ -52,10 +52,10 @@ body { background: var(--color-paper); color: var(--color-ink); }
 html[data-immersive] { --tabbar-h: 0px; }
 html[data-immersive] .tabbar { display: none; }
 
-.prose-eddy p { margin: 0.5em 0; }
-.prose-eddy ul { list-style: decimal; padding-left: 1.25em; margin: 0.5em 0; }
-.prose-eddy ol { list-style: decimal; padding-left: 1.25em; margin: 0.5em 0; }
-.prose-eddy h1, .prose-eddy h2, .prose-eddy h3 { font-weight: 600; margin: 0.9em 0 0.3em; }
-.prose-eddy h2 { font-size: 1.1em; }
-.prose-eddy strong { font-weight: 600; }
-.prose-eddy blockquote { border-left: 3px solid var(--color-line); padding-left: 0.75em; color: var(--color-muted); }
+.prose-eddystone p { margin: 0.5em 0; }
+.prose-eddystone ul { list-style: decimal; padding-left: 1.25em; margin: 0.5em 0; }
+.prose-eddystone ol { list-style: decimal; padding-left: 1.25em; margin: 0.5em 0; }
+.prose-eddystone h1, .prose-eddystone h2, .prose-eddystone h3 { font-weight: 600; margin: 0.9em 0 0.3em; }
+.prose-eddystone h2 { font-size: 1.1em; }
+.prose-eddystone strong { font-weight: 600; }
+.prose-eddystone blockquote { border-left: 3px solid var(--color-line); padding-left: 0.75em; color: var(--color-muted); }

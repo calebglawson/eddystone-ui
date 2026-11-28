@@ -12,7 +12,7 @@ import { Button, Card, Status } from "./ui";
 
 /**
  * Saves, then speaks the name the way sessions will: the server swaps in the saved
- * "said like" respelling, so this plays exactly what eddy will say.
+ * "said like" respelling, so this plays exactly what Eddy will say.
  */
 function HearName({ id, name, save }: { id: string; name: string; save: () => Promise<unknown> }) {
   const status = useVoiceStatus();
@@ -24,7 +24,7 @@ function HearName({ id, name, save }: { id: string; name: string; save: () => Pr
       variant="ghost"
       className="min-h-10 shrink-0"
       disabled={busy}
-      title="Save and hear how eddy says it"
+      title="Save and hear how Eddy says it"
       onClick={async () => {
         await save();
         play(id, name, readAloudVoice(status.data!.default_voice));
@@ -43,7 +43,7 @@ const field = (label: string, input: React.ReactNode, hint?: string) => (
   </label>
 );
 
-/** Name, how it's said, pronouns, and what to call eddy. */
+/** Name, how it's said, pronouns, and what to call Eddy. */
 export function YouCard() {
   const profile = useProfile();
   const save = useSaveIdentity();
@@ -73,7 +73,7 @@ export function YouCard() {
           ) : (
             <p className="text-muted">Your name, how it's said, and your pronouns. All optional.</p>
           )}
-          {p.assistant_name !== "eddy" && <p className="text-muted">You call eddy “{p.assistant_name}”.</p>}
+          {p.assistant_name.toLowerCase() !== "eddy" && <p className="text-muted">You call Eddy “{p.assistant_name}”.</p>}
         </Card>
       ) : (
         <Card className="space-y-3">
@@ -88,8 +88,8 @@ export function YouCard() {
               "spell it how it sounds",
             )}
             {field("Pronouns", <input className={inputClass} placeholder="e.g. she/her, he/him, they/them, any" value={draft.pronouns} onChange={set("pronouns")} />)}
-            {field("Gender identity", <input className={inputClass} value={draft.gender_identity} onChange={set("gender_identity")} />, "only if you want eddy to know")}
-            {field("What to call eddy", <input className={inputClass} placeholder="eddy" value={draft.assistant_name} onChange={set("assistant_name")} />)}
+            {field("Gender identity", <input className={inputClass} value={draft.gender_identity} onChange={set("gender_identity")} />, "only if you want Eddy to know")}
+            {field("What to call Eddy", <input className={inputClass} placeholder="Eddy" value={draft.assistant_name} onChange={set("assistant_name")} />)}
           </div>
           <div className="flex gap-2">
             <Button disabled={save.isPending} onClick={() => save.mutate(draft, { onSuccess: () => setDraft(null) })}>
@@ -147,7 +147,7 @@ function PersonForm({ person, onDone }: { person: PersonInput & { id?: number };
   );
 }
 
-/** The people you talk about, with eddy's suggested additions and corrections. */
+/** The people you talk about, with Eddy's suggested additions and corrections. */
 export function PeopleSection() {
   const people = usePeople();
   const del = useDeletePerson();
@@ -172,14 +172,14 @@ export function PeopleSection() {
           )}
         </div>
       </div>
-      <p className="text-xs text-muted">Who you talk about, so eddy keeps their names, spellings and pronouns straight.</p>
+      <p className="text-xs text-muted">Who you talk about, so Eddy keeps their names, spellings and pronouns straight.</p>
       {find.data && find.data.length === 0 && <p className="text-sm text-muted">No one new turned up.</p>}
       <Status error={find.error ?? del.error} />
       {pending.map((s) => (
         <SuggestionCard key={s.id} suggestion={s} />
       ))}
       {editing && !editing.id && <PersonForm person={editing} onDone={() => setEditing(null)} />}
-      {people.data && shown.length === 0 && !editing && pending.length === 0 && <p className="text-sm text-muted">No one yet. Add the people you talk about, or let eddy find them in your sessions.</p>}
+      {people.data && shown.length === 0 && !editing && pending.length === 0 && <p className="text-sm text-muted">No one yet. Add the people you talk about, or let Eddy find them in your sessions.</p>}
       <ul className="divide-y divide-line rounded-xl border border-line bg-card empty:hidden">
         {shown.map((p) =>
           editing?.id === p.id ? (

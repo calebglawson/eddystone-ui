@@ -13,7 +13,7 @@ import { deferDelete, useHidden } from "../lib/undo";
 export default function ProfilePage() {
   return (
     <div className="space-y-8">
-      <p className="text-sm text-muted">eddy reads everything here before each reply, so it knows your context.</p>
+      <p className="text-sm text-muted">Eddy reads everything here before each reply, so it knows your context.</p>
       <PendingSuggestions />
       <YouCard />
       <About />
@@ -55,7 +55,7 @@ function ExportSection() {
     <section className="space-y-2">
       <h2 className="font-semibold">Your data</h2>
       <Card className="space-y-2">
-        <p className="text-sm text-muted">A zip of everything eddy holds about you, as JSON for keeping and Markdown for reading. Book PDFs are listed by title only.</p>
+        <p className="text-sm text-muted">A zip of everything Eddystone holds about you, as JSON for keeping and Markdown for reading. Book PDFs are listed by title only.</p>
         <a href="/api/export" download className={buttonClass()}>
           Export all my data
         </a>
@@ -92,7 +92,7 @@ function MemorySection() {
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="font-semibold">What eddy is keeping track of</h2>
+        <h2 className="font-semibold">What Eddy is keeping track of</h2>
         {draft === null && (
           <Button variant="ghost" onClick={() => setDraft(m.body_md)}>
             Edit
@@ -276,7 +276,7 @@ const RESHAPES: [label: string, instruction: string, fillGaps?: boolean][] = [
   ["Fill gaps from my sessions", "Fill gaps: add lasting facts the background states that the text is missing.", true],
 ];
 
-/** Asks eddy for a rewrite of the About me draft; Use this only fills the editor, so nothing saves until Save. */
+/** Asks Eddy for a rewrite of the About me draft; Use this only fills the editor, so nothing saves until Save. */
 function Reshape({ text, onUse }: { text: string; onUse: (t: string) => void }) {
   const reshape = useReshapeAbout();
   const [open, setOpen] = useState(false);
@@ -284,7 +284,7 @@ function Reshape({ text, onUse }: { text: string; onUse: (t: string) => void }) 
   if (!open)
     return (
       <Button variant="ghost" onClick={() => setOpen(true)}>
-        Reshape with eddy
+        Reshape with Eddy
       </Button>
     );
   const run = (instruction: string, fill_gaps = false) => reshape.mutate({ text, instruction, fill_gaps });
@@ -304,7 +304,7 @@ function Reshape({ text, onUse }: { text: string; onUse: (t: string) => void }) 
           Go
         </Button>
       </div>
-      {reshape.isPending && <p className="text-sm text-muted">eddy is rewriting…</p>}
+      {reshape.isPending && <p className="text-sm text-muted">Eddy is rewriting…</p>}
       <Status error={reshape.error} />
       {reshape.data && !reshape.isPending && (
         <div className="space-y-2 rounded-lg border border-water bg-water-soft/40 p-3">

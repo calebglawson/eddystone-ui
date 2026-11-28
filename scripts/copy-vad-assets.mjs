@@ -1,5 +1,5 @@
 // Copies the voice-activity model and ONNX runtime into public/vad so the
-// browser loads them from eddy itself, never from a CDN.
+// browser loads them from Eddystone itself, never from a CDN.
 import { copyFileSync, mkdirSync } from "node:fs";
 
 const out = "public/vad";

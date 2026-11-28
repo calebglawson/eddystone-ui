@@ -9,7 +9,7 @@ import { Button, Card } from "./ui";
 
 const SAMPLE = "Hi, this is how I'd sound reading replies to you.";
 
-/** A card eddy showed: choose a read-aloud voice, or open a questionnaire. */
+/** A card Eddy showed: choose a read-aloud voice, or open a questionnaire. */
 export function OfferCard({ offer }: { offer: Offer }) {
   return offer.kind === "voice" ? <VoiceOffer id={offer.id} /> : <MeasureOffer code={offer.code} />;
 }

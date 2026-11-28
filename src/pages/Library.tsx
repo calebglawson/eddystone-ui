@@ -188,8 +188,8 @@ export function SkillPage() {
         subtitle={
           <>
             {skill.framework} · {skill.tags.join(", ")}
-            {skill.authored && " · authored in eddy"}
-            {skill.edited && " · edited in eddy"}
+            {skill.authored && " · authored in Eddystone"}
+            {skill.edited && " · edited in Eddystone"}
           </>
         }
       >

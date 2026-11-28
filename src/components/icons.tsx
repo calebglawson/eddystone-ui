@@ -1,4 +1,4 @@
-// Small stroke icons (24px grid, currentColor), drawn for eddy's nav and session controls.
+// Small stroke icons (24px grid, currentColor), drawn for Eddystone's nav and session controls.
 const paths = {
   home: "M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5",
   trying: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-4a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-4a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z",

@@ -46,7 +46,7 @@ export default function HistoryPage() {
   const rec = useRecorder();
   return (
     <div className="space-y-8">
-      <p className="text-sm text-muted">Recordings, transcripts and notes are summarized once when saved. eddy looks up the details in a session when they're relevant.</p>
+      <p className="text-sm text-muted">Recordings, transcripts and notes are summarized once when saved. Eddy looks up the details in a session when they're relevant.</p>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="space-y-3">
           <h2 className="font-semibold">Record a session</h2>

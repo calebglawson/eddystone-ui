@@ -33,7 +33,7 @@ export function VoiceControls(props: {
       {status.speech && <Toggle label="Read replies aloud" on={props.readAloud} onChange={props.onReadAloud} />}
       {status.speech && status.dictation && (
         <Toggle
-          label="I'm on headphones (talk over eddy easily)"
+          label="I'm on headphones (talk over Eddy easily)"
           on={headphones}
           onChange={(v) => {
             localStorage.setItem(HEADPHONES_KEY, v ? "1" : "0");

@@ -1,6 +1,6 @@
 {
-  "name": "eddy",
-  "short_name": "eddy",
+  "name": "Eddystone",
+  "short_name": "Eddystone",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f6f4ef",

@@ -78,7 +78,7 @@ function backInView(signal: AbortSignal): Promise<void> {
 }
 
 const isNetworkError = (e: unknown) => e instanceof Disconnected || e instanceof TypeError;
-const draftKey = (id: number) => `eddy.draft.${id}`;
+const draftKey = (id: number) => `eddystone.draft.${id}`;
 // With a mouse and keyboard, Enter sends (Shift+Enter for a new line); on touch, Enter is a new line.
 const enterSends = () => window.matchMedia("(pointer: fine)").matches;
 
@@ -99,11 +99,11 @@ export default function SessionPage() {
   const voice = useVoiceStatus();
   const dictation = useDictation();
   const player = usePlayer();
-  const [handsFreeDefault, setHandsFreeDefault] = useState(() => pref("eddy.handsfree"));
+  const [handsFreeDefault, setHandsFreeDefault] = useState(() => pref("eddystone.handsfree"));
   // Pause/Resume changes only this visit; the default lives in settings.
   const [handsFree, setHandsFreeOn] = useState(handsFreeDefault);
-  const [autoSend, setAutoSend] = useState(() => pref("eddy.autosend"));
-  const [readAloud, setReadAloud] = useState(() => pref("eddy.readaloud"));
+  const [autoSend, setAutoSend] = useState(() => pref("eddystone.autosend"));
+  const [readAloud, setReadAloud] = useState(() => pref("eddystone.readaloud"));
   const [typing, setTyping] = useState(false);
   // The text of the last auto-sent message while it can still be undone.
   const [undo, setUndo] = useState<string | null>(null);
@@ -138,7 +138,7 @@ export default function SessionPage() {
   lastUserTextRef.current = messages.filter((m) => m.role === "user").at(-1)?.text ?? "";
   const micOn = handsFree && Boolean(voice.data?.dictation) && !ended;
 
-  // Talking over eddy while a reply streams, or in its first seconds of being read aloud, discards
+  // Talking over Eddy while a reply streams, or in its first seconds of being read aloud, discards
   // that reply as if unsaid. Later in the read-aloud, talking only stops the audio (dictation does
   // that) and the reply is kept, so an exclamation can't erase something already mostly heard.
   useEffect(() => {
@@ -172,7 +172,7 @@ export default function SessionPage() {
   }, [undo]);
 
   // Opening a live session picks up a reply still being written (the page was reloaded or the phone
-  // dropped it); otherwise a fresh session opens with eddy's greeting.
+  // dropped it); otherwise a fresh session opens with Eddy's greeting.
   useEffect(() => {
     if (!detail.data || ended || detail.data.note_pending || greetedRef.current) return;
     greetedRef.current = true;
@@ -440,7 +440,7 @@ export default function SessionPage() {
         </Button>
       {confirmEnd && !closing && !ended && (
         <Card className="basis-full space-y-2">
-          <p className="text-sm">End this session? eddy will write the session note, and you can't add to it afterwards.</p>
+          <p className="text-sm">End this session? Eddy will write the session note, and you can't add to it afterwards.</p>
           <div className="flex flex-wrap gap-2">
             <Button className="min-h-10" onClick={() => end.mutate(undefined, { onSuccess: () => (setJustEnded(true), setConfirmEnd(false)) })}>
               End and write the note
@@ -453,7 +453,7 @@ export default function SessionPage() {
       )}
       {confirmDelete && (
         <Card className="basis-full space-y-2">
-          <p className="text-sm">Delete this session for good? Its messages, note and commitments go, and eddy's memory is rebuilt without it.</p>
+          <p className="text-sm">Delete this session for good? Its messages, note and commitments go, and Eddy's memory is rebuilt without it.</p>
           <div className="flex flex-wrap gap-2">
             <Button
               className="min-h-10"
@@ -546,17 +546,17 @@ export default function SessionPage() {
                 handsFreeDefault={handsFreeDefault}
                 onHandsFreeDefault={(v) => {
                   setHandsFreeDefault(v);
-                  savePref("eddy.handsfree", v);
+                  savePref("eddystone.handsfree", v);
                 }}
                 autoSend={autoSend}
                 onAutoSend={(v) => {
                   setAutoSend(v);
-                  savePref("eddy.autosend", v);
+                  savePref("eddystone.autosend", v);
                 }}
                 readAloud={readAloud}
                 onReadAloud={(v) => {
                   setReadAloud(v);
-                  savePref("eddy.readaloud", v);
+                  savePref("eddystone.readaloud", v);
                 }}
               />
             ) : null
@@ -609,7 +609,7 @@ export default function SessionPage() {
             </section>
           )}
           {!note && railWaiting.length === 0 && (
-            <p className="text-sm text-muted">Commitments, goals and profile updates eddy suggests collect here for you to accept, edit or dismiss.</p>
+            <p className="text-sm text-muted">Commitments, goals and profile updates Eddy suggests collect here for you to accept, edit or dismiss.</p>
           )}
         </aside>
       )}

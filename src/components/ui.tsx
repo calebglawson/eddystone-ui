@@ -7,7 +7,7 @@ const ReactMarkdown = lazy(() => import("react-markdown"));
 
 export function Markdown({ children }: { children: string }) {
   return (
-    <div className="prose-eddy leading-relaxed">
+    <div className="prose-eddystone leading-relaxed">
       <Suspense fallback={<p className="whitespace-pre-wrap">{children}</p>}>
         <ReactMarkdown>{children}</ReactMarkdown>
       </Suspense>

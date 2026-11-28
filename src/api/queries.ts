@@ -257,7 +257,7 @@ export function useDeletePerson() {
   return useMutation({ mutationFn: (id: number) => api.del(`/people/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: keys.people }) });
 }
 
-/** Asks eddy to find people in past sessions; they arrive as suggestions. */
+/** Asks Eddy to find people in past sessions; they arrive as suggestions. */
 export function useFindPeople() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: () => api.post<ProfileSuggestion[]>("/people/find"), onSuccess: () => qc.invalidateQueries({ queryKey: keys.suggestions }) });

@@ -1,4 +1,4 @@
-/** Who the user is and what they call eddy. say_as is a sounds-like respelling of name for the voice. */
+/** Who the user is and what they call Eddy. say_as is a sounds-like respelling of name for the voice. */
 export type Identity = { name: string; say_as: string; pronouns: string; gender_identity: string; assistant_name: string };
 export type Profile = { about_md: string; updated_at: string } & Identity;
 
@@ -102,14 +102,14 @@ export type Skill = {
   sources: Source[];
   body: string;
   authored: boolean;
-  /** A built-in skill whose text was changed in eddy; it can be restored. */
+  /** A built-in skill whose text was changed in Eddystone; it can be restored. */
   edited: boolean;
 };
 export type MergeSuggestion = { id: number; slugs: string[]; reason: string };
 export type MergeResult = { slug: string; without_pages: string[] };
 
 export type Session = { id: number; title: string; started_at: string; ended_at: string | null; kind: "regular" | "setup" };
-/** A card eddy showed in a session: pick a voice, or take a questionnaire (code). */
+/** A card Eddy showed in a session: pick a voice, or take a questionnaire (code). */
 export type Offer = { id: number; kind: "voice" | "measure"; code: string; created_at: string };
 /** A session as listed: with its note's themes and summary once it has ended. */
 export type SessionListItem = Session & { themes: string[] | null; summary_md: string | null };

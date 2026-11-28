@@ -47,7 +47,7 @@ export default function TryingPage() {
 
   return (
     <div className="space-y-8">
-      <PageTitle subtitle="Your goals and the things you're trying toward them. eddy sees your active goals.">Trying</PageTitle>
+      <PageTitle subtitle="Your goals and the things you're trying toward them. Eddy sees your active goals.">Trying</PageTitle>
       <Status loading={goals.isLoading || commitments.isLoading} error={goals.error ?? commitments.error} />
       {nothing && goals.data && <p className="text-muted">Goals and commitments suggested in sessions show up here.</p>}
 
