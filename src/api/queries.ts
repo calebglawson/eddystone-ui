@@ -28,6 +28,7 @@ import type {
   MergeResult,
   MergeSuggestion,
   RetagPreview,
+  RetiredSkill,
   TagMap,
   Skill,
   TimelineEvent,
@@ -129,8 +130,9 @@ export const useRetiredSkill = (slug: string, enabled: boolean) =>
       api.get(`/library/${slug}`).then(
         () => null,
         (e: unknown) => {
-          const body = e instanceof ApiError ? (e.body as { retired?: boolean; merged_into?: string } | undefined) : undefined;
-          return body?.retired ? { mergedInto: body.merged_into ?? "" } : null;
+          // 410 Gone: removed from the library; 404: never existed.
+          if (!(e instanceof ApiError) || e.status !== 410) return null;
+          return { mergedInto: (e.body as RetiredSkill).merged_into };
         },
       ),
   });

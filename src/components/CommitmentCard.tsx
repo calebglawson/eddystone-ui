@@ -68,7 +68,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
               ))}
           </select>
           <div className="flex gap-2">
-            <Button onClick={() => save({ id: c.id, description, due_on: due || null, goal_id: goalId, status: c.status === "proposed" ? "active" : c.status })}>
+            <Button onClick={() => save({ id: c.id, description, due_on: due || null, goal_id: goalId || null, status: c.status === "proposed" ? "active" : c.status })}>
               Save
             </Button>
             <Button variant="ghost" onClick={() => setEditing(false)}>

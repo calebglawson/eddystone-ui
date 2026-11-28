@@ -105,6 +105,8 @@ export type Skill = {
   /** A built-in skill whose text was changed in Eddystone; it can be restored. */
   edited: boolean;
 };
+/** The 410 body for a skill removed from the library; merged_into is "" unless it was merged. */
+export type RetiredSkill = { error: string; merged_into: string };
 export type MergeSuggestion = { id: number; slugs: string[]; reason: string };
 export type MergeResult = { slug: string; without_pages: string[] };
 /** Renames from Claude: a framework or tag mapped to its canonical name; a tag mapped to "" is dropped. */
@@ -142,7 +144,8 @@ export type Commitment = {
   goal_id: number | null;
   created_at: string;
 };
-export type CommitmentPatch = Partial<Pick<Commitment, "description" | "due_on" | "status" | "outcome_md" | "helpfulness">> & { goal_id?: number };
+/** A PATCH: a key left out keeps the field, null clears it. */
+export type CommitmentPatch = Partial<Pick<Commitment, "description" | "due_on" | "status" | "outcome_md" | "helpfulness" | "goal_id">>;
 
 export type GoalStatus = "proposed" | "active" | "achieved" | "dropped";
 export type Goal = {
