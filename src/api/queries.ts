@@ -1,0 +1,444 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, ApiError } from "./client";
+import type {
+  BooksState,
+  Doc,
+  Estimate,
+  PageRange,
+  SkillDraft,
+  Commitment,
+  CommitmentPatch,
+  Goal,
+  GoalPatch,
+  ProfileSuggestion,
+  SuggestionPatch,
+  InstrumentDefinition,
+  InstrumentResponse,
+  InstrumentSummary,
+  Patterns,
+  Profile,
+  Identity,
+  Person,
+  PersonInput,
+  Reshaped,
+  Session,
+  SessionListItem,
+  SessionDetail,
+  Memory,
+  MergeResult,
+  MergeSuggestion,
+  Skill,
+  TimelineEvent,
+  TimelineInput,
+} from "./types";
+
+export const keys = {
+  app: ["app"],
+  profile: ["profile"],
+  people: ["people"],
+  memory: ["memory"],
+  timeline: ["timeline"],
+  instruments: ["instruments"],
+  responses: (code: string) => ["responses", code],
+  library: ["library"],
+  sessions: ["sessions"],
+  session: (id: number) => ["session", id],
+  commitments: ["commitments"],
+  goals: ["goals"],
+  suggestions: ["suggestions"],
+  documents: ["documents"],
+  document: (id: number) => ["document", id],
+  books: ["books"],
+  drafts: ["drafts"],
+};
+
+export type AppInfo = { notice_version: string; acknowledged: boolean; crisis_resources: string; safety_prompt: boolean };
+export const useApp = () => useQuery({ queryKey: keys.app, queryFn: () => api.get<AppInfo>("/app"), staleTime: Infinity });
+export const useAcknowledge = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (version: string) => api.post<void>("/app/acknowledge", { version }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.app }),
+  });
+};
+/** Lists the speaker labels in a transcript file, so the user can say which is them. */
+export const useTranscriptSpeakers = () =>
+  useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return api.upload<{ speakers: string[] }>("/documents/speakers", form);
+    },
+  });
+export const useProfile = () => useQuery({ queryKey: keys.profile, queryFn: () => api.get<Profile>("/profile") });
+export const useTimeline = () => useQuery({ queryKey: keys.timeline, queryFn: () => api.get<TimelineEvent[]>("/timeline") });
+// Lists that say what's due refetch when the app comes back into view, which on a phone may be hours later.
+export const useInstruments = () =>
+  useQuery({ queryKey: keys.instruments, queryFn: () => api.get<InstrumentSummary[]>("/instruments"), refetchOnWindowFocus: true });
+/** Switch a questionnaire on or off. */
+export const useSetMeasureActive = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, active }: { code: string; active: boolean }) => api.put<void>(`/instruments/${code}/active`, { active }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.instruments }),
+  });
+};
+export const useInstrument = (code: string) =>
+  useQuery({ queryKey: ["instrument", code], queryFn: () => api.get<InstrumentDefinition>(`/instruments/${code}`), staleTime: Infinity });
+export const useResponses = (code: string) =>
+  useQuery({ queryKey: keys.responses(code), queryFn: () => api.get<InstrumentResponse[]>(`/instruments/${code}/responses`) });
+export const usePatterns = () => useQuery({ queryKey: ["patterns"], queryFn: () => api.get<Patterns>("/progress/patterns") });
+export const useLibrary = () => useQuery({ queryKey: keys.library, queryFn: () => api.get<Skill[]>("/library") });
+/** Looks up a skill's title by slug, falling back to the slug while the library loads or for retired skills. */
+export function useSkillTitle() {
+  const lib = useLibrary();
+  return (slug: string) => lib.data?.find((s) => s.slug === slug)?.title ?? slug;
+}
+export type SessionMatch = { session_id: number; snippet: string };
+/** Full-text search over what was said in sessions and their notes; idle under 3 characters. */
+export const useSessionSearch = (q: string) =>
+  useQuery({
+    queryKey: ["session-search", q],
+    queryFn: () => api.get<SessionMatch[]>(`/sessions/search?q=${encodeURIComponent(q)}`),
+    enabled: q.length >= 3,
+    placeholderData: (prev) => prev,
+  });
+// --- library editing and merging
+
+const useLibraryMutation = <V, R = unknown>(fn: (v: V) => Promise<R>) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.library });
+      qc.invalidateQueries({ queryKey: ["skill-markdown"] });
+    },
+  });
+};
+export const useSkillMarkdown = (slug: string, enabled: boolean) =>
+  useQuery({ queryKey: ["skill-markdown", slug], queryFn: () => api.getText(`/library/${slug}/markdown`), enabled });
+/** A skill that isn't in the library: whether it was removed, and what it was merged into. */
+export const useRetiredSkill = (slug: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["skill", slug],
+    enabled,
+    retry: false,
+    queryFn: () =>
+      api.get(`/library/${slug}`).then(
+        () => null,
+        (e: unknown) => {
+          const body = e instanceof ApiError ? (e.body as { retired?: boolean; merged_into?: string } | undefined) : undefined;
+          return body?.retired ? { mergedInto: body.merged_into ?? "" } : null;
+        },
+      ),
+  });
+export const useEditSkill = () => useLibraryMutation(({ slug, markdown }: { slug: string; markdown: string }) => api.put<Skill>(`/library/${slug}`, { markdown }));
+export const useRetireSkill = () => useLibraryMutation((slug: string) => api.del(`/library/${slug}`));
+export const useRestoreSkill = () => useLibraryMutation((slug: string) => api.del(`/library/${slug}/edit`));
+export const useOverlaps = () => useQuery({ queryKey: ["overlaps"], queryFn: () => api.get<MergeSuggestion[]>("/library/overlaps") });
+export function useFindOverlaps() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<MergeSuggestion[]>("/library/overlaps"),
+    onSuccess: (data) => qc.setQueryData(["overlaps"], data),
+  });
+}
+export function useDismissOverlap() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.post(`/library/overlaps/${id}/dismiss`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["overlaps"] }),
+  });
+}
+export function useMergeSkills() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (slugs: string[]) => api.post<MergeResult>("/library/merge", { slugs }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.drafts }),
+  });
+}
+
+export const useSessions = () => useQuery({ queryKey: keys.sessions, queryFn: () => api.get<SessionListItem[]>("/sessions"), refetchOnWindowFocus: true });
+/** A session; polls while its note is being written. */
+export const useSession = (id: number) =>
+  useQuery({
+    queryKey: keys.session(id),
+    queryFn: () => api.get<SessionDetail>(`/sessions/${id}`),
+    refetchInterval: (q) => (q.state.data?.note_pending ? 2000 : false),
+  });
+/** Deletes a session for good; the server rebuilds the client memory if it had a note. */
+export function useDeleteSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.del(`/sessions/${id}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.sessions });
+      qc.invalidateQueries({ queryKey: keys.memory });
+      qc.invalidateQueries({ queryKey: keys.commitments });
+    },
+  });
+}
+export const useCommitments = (status?: string) =>
+  useQuery({
+    queryKey: [...keys.commitments, status ?? "all"],
+    queryFn: () => api.get<Commitment[]>(`/commitments${status ? `?status=${status}` : ""}`),
+    refetchOnWindowFocus: true,
+  });
+
+export const useGoals = () => useQuery({ queryKey: keys.goals, queryFn: () => api.get<Goal[]>("/goals") });
+export const useSuggestions = (filter: { status?: string; document_id?: number }) =>
+  useQuery({
+    queryKey: [...keys.suggestions, filter],
+    queryFn: () => {
+      const q = new URLSearchParams();
+      if (filter.status) q.set("status", filter.status);
+      if (filter.document_id) q.set("document_id", String(filter.document_id));
+      return api.get<ProfileSuggestion[]>(`/profile/suggestions?${q}`);
+    },
+  });
+
+export function useSaveGoal() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...patch }: GoalPatch & { id?: number }) => (id ? api.patch<Goal>(`/goals/${id}`, patch) : api.post<Goal>("/goals", patch)),
+    onSuccess: (g) => {
+      qc.invalidateQueries({ queryKey: keys.goals });
+      if (g.session_id) qc.invalidateQueries({ queryKey: keys.session(g.session_id) });
+    },
+  });
+}
+
+export function useResolveSuggestion() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...patch }: SuggestionPatch & { id: number }) => api.patch<ProfileSuggestion>(`/profile/suggestions/${id}`, patch),
+    onSuccess: (s) => {
+      qc.invalidateQueries({ queryKey: keys.suggestions });
+      qc.invalidateQueries({ queryKey: { about: keys.profile, identity: keys.profile, timeline: keys.timeline, person: keys.people }[s.kind] });
+      if (s.session_id) qc.invalidateQueries({ queryKey: keys.session(s.session_id) });
+    },
+  });
+}
+
+export const useMemory = () => useQuery({ queryKey: keys.memory, queryFn: () => api.get<Memory>("/memory") });
+
+export function useSaveMemory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body_md: string) => api.put<Memory>("/memory", { body_md }),
+    onSuccess: (m) => qc.setQueryData(keys.memory, m),
+  });
+}
+
+export function useSaveIdentity() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: Identity) => api.put<Profile>("/profile/identity", id),
+    onSuccess: (p) => qc.setQueryData(keys.profile, p),
+  });
+}
+
+/** Proposes a rewrite of About me; nothing is saved. */
+export const useReshapeAbout = () =>
+  useMutation({ mutationFn: (body: { text: string; instruction: string; fill_gaps: boolean }) => api.post<Reshaped>("/profile/reshape", body) });
+
+export const usePeople = () => useQuery({ queryKey: keys.people, queryFn: () => api.get<Person[]>("/people") });
+
+export function useSavePerson() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...p }: PersonInput & { id?: number }) => (id ? api.put<Person>(`/people/${id}`, p) : api.post<Person>("/people", p)),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.people }),
+  });
+}
+
+export function useDeletePerson() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: number) => api.del(`/people/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: keys.people }) });
+}
+
+/** Asks eddy to find people in past sessions; they arrive as suggestions. */
+export function useFindPeople() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: () => api.post<ProfileSuggestion[]>("/people/find"), onSuccess: () => qc.invalidateQueries({ queryKey: keys.suggestions }) });
+}
+
+export function useSaveProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (about_md: string) => api.put<Profile>("/profile", { about_md }),
+    onSuccess: (p) => qc.setQueryData(keys.profile, p),
+  });
+}
+
+export function useSaveTimelineEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...input }: TimelineInput & { id?: number }) =>
+      id ? api.put<TimelineEvent>(`/timeline/${id}`, input) : api.post<TimelineEvent>("/timeline", input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.timeline }),
+  });
+}
+
+export function useDeleteTimelineEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.del(`/timeline/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.timeline }),
+  });
+}
+
+export function useSubmitResponse(code: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (answers: Record<number, number>) => api.post<InstrumentResponse>(`/instruments/${code}/responses`, { answers }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.responses(code) });
+      qc.invalidateQueries({ queryKey: keys.instruments });
+    },
+  });
+}
+
+export function useExplain(code: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.post<{ explanation_md: string }>(`/instruments/${code}/responses/${id}/explain`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.responses(code) }),
+  });
+}
+
+export function useCreateSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (opts?: { setup?: boolean }) => api.post<Session>("/sessions", opts ?? {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.sessions }),
+  });
+}
+
+export function useEndSession(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    // The note is written in the background; the session polls until it lands.
+    mutationFn: () => api.post(`/sessions/${id}/end`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.session(id) }),
+  });
+}
+
+export function usePatchCommitment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...patch }: CommitmentPatch & { id: number }) => api.patch<Commitment>(`/commitments/${id}`, patch),
+    onSuccess: (c) => {
+      qc.invalidateQueries({ queryKey: keys.commitments });
+      if (c.session_id) qc.invalidateQueries({ queryKey: keys.session(c.session_id) });
+    },
+  });
+}
+
+export type NewCommitment = { description: string; goal_id?: number | null; due_on?: string | null; skill_slug?: string | null };
+export function useCreateCommitment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (c: NewCommitment) => api.post<Commitment>("/commitments", c),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.commitments }),
+  });
+}
+
+export const useDocuments = () =>
+  useQuery({
+    queryKey: keys.documents,
+    queryFn: () => api.get<Doc[]>("/documents"),
+    refetchInterval: (q) => (q.state.data?.some((d) => d.status === "pending") ? 3000 : false),
+  });
+export const useDocument = (id: number) =>
+  useQuery({
+    queryKey: keys.document(id),
+    queryFn: () => api.get<Doc>(`/documents/${id}`),
+    refetchInterval: (q) => (q.state.data?.status === "pending" ? 3000 : false),
+  });
+
+export function useUploadDocuments() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (form: FormData) => api.upload<Doc[]>("/documents", form),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.documents }),
+  });
+}
+
+export function useFinishRecording() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.post<Doc>(`/recordings/${id}/finish`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.documents }),
+  });
+}
+
+export function useRedigest() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.post(`/documents/${id}/digest`),
+    onSuccess: (_, id) => {
+      qc.invalidateQueries({ queryKey: keys.documents });
+      qc.invalidateQueries({ queryKey: keys.document(id) });
+    },
+  });
+}
+
+export function useDeleteDocument() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.del(`/documents/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.documents }),
+  });
+}
+
+export const useBooks = () =>
+  useQuery({
+    queryKey: keys.books,
+    queryFn: () => api.get<BooksState>("/books"),
+    refetchInterval: (q) => (q.state.data?.jobs.some((j) => j.status === "pending") ? 3000 : false),
+  });
+
+export function useUploadBook() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (form: FormData) => api.upload("/books", form),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.books }),
+  });
+}
+
+export const useEstimate = () =>
+  useMutation({ mutationFn: ({ bookId, range }: { bookId: number; range: PageRange }) => api.post<Estimate>(`/books/${bookId}/estimate`, range) });
+
+export function useCreateDraftJob() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ bookId, range }: { bookId: number; range: PageRange }) => api.post(`/books/${bookId}/jobs`, range),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.books }),
+  });
+}
+
+export function useRetryDraftJob() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.post(`/skill-jobs/${id}/retry`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.books }),
+  });
+}
+
+export const useDrafts = () => useQuery({ queryKey: keys.drafts, queryFn: () => api.get<SkillDraft[]>("/skill-drafts") });
+
+function useDraftMutation<V>(fn: (v: V) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.drafts });
+      qc.invalidateQueries({ queryKey: keys.library });
+    },
+  });
+}
+export const useSaveDraft = () =>
+  useDraftMutation(({ slug, markdown }: { slug: string; markdown: string }) => api.put<SkillDraft>(`/skill-drafts/${slug}`, { markdown }));
+export const useApproveDraft = () => useDraftMutation((slug: string) => api.post(`/skill-drafts/${slug}/approve`));
+export const useDeleteDraft = () => useDraftMutation((slug: string) => api.del(`/skill-drafts/${slug}`));

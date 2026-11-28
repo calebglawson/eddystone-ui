@@ -1,0 +1,48 @@
+export const inputClass = "w-full rounded-lg border border-line bg-card px-3 py-2 text-base focus:outline-2 focus:outline-water sm:text-sm";
+/** An inline text link: always underlined (touch has no hover) and tall enough to tap. */
+export const linkClass = "inline-flex min-h-10 items-center text-water underline underline-offset-2";
+
+export function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+/** Formats a YYYY-MM-DD date (or the date part of a timestamp) without timezone shifts. */
+export function formatDay(day: string) {
+  const [y, m, d] = day.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+/** Today as YYYY-MM-DD in local time, comparable with due dates. */
+export function localToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** An active commitment whose check-in date has passed. */
+export const isOverdue = (c: { status: string; due_on: string | null }) => c.status === "active" && Boolean(c.due_on) && c.due_on!.slice(0, 10) < localToday();
+
+/** Soonest check-in first; no date last; then newest first. */
+export const byDue = (a: { due_on: string | null; created_at: string }, b: { due_on: string | null; created_at: string }) =>
+  (a.due_on ?? "9999").localeCompare(b.due_on ?? "9999") || b.created_at.localeCompare(a.created_at);
+
+/** The first sentence of a Markdown summary, as plain text, for list rows. */
+export function firstSentence(md: string) {
+  const text = md.replace(/[#*_>`]/g, "").replace(/\s+/g, " ").trim();
+  const m = text.match(/^.+?[.!?](\s|$)/);
+  return (m ? m[0] : text).trim();
+}
+
+/**
+ * What the session bar says about context use: nothing below 75% of the model's limit,
+ * the percentage from there, and a nudge to start fresh from 95%.
+ */
+export function contextNotice(use: { tokens: number; window: number } | null | undefined) {
+  if (!use || use.window <= 0) return null;
+  const pct = Math.floor((use.tokens / use.window) * 100);
+  if (pct < 75) return null;
+  const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n % 1_000_000 ? 1 : 0)}M` : `${Math.round(n / 1000)}k`);
+  return {
+    label: pct >= 95 ? `Context ${pct}% · start a new session` : `Context ${pct}%`,
+    detail: `About ${k(use.tokens)} of ${k(use.window)} tokens. eddy carries its memory into the next session.`,
+  };
+}

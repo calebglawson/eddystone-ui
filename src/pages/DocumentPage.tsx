@@ -1,0 +1,96 @@
+import { Link, useParams } from "react-router-dom";
+import { useDocument, useRedigest, useSuggestions } from "../api/queries";
+import { SuggestionCard } from "../components/SuggestionCard";
+import { Button, Card, Markdown, Status } from "../components/ui";
+import { formatDay } from "../format";
+
+export default function DocumentPage() {
+  const id = Number(useParams().id);
+  const doc = useDocument(id);
+  const redigest = useRedigest();
+  const suggestions = useSuggestions({ document_id: id });
+
+  if (!doc.data) return <Status loading={doc.isLoading} error={doc.error} />;
+  const d = doc.data;
+  const g = d.digest;
+
+  return (
+    <article className="space-y-4">
+      <Link to="/you/history" className="text-sm text-muted">
+        ← History
+      </Link>
+      <div>
+        <h1 className="text-2xl font-semibold">{d.title}</h1>
+        <p className="text-sm text-muted">
+          {d.filename === "recording.json"
+            ? `Recorded session (you and ${d.other_label ?? "your therapist"})`
+            : d.kind === "transcript"
+              ? `Transcript${d.self_label ? ` (you are ${d.self_label})` : ""} · ${d.filename}`
+              : `Personal note · ${d.filename}`}
+          {d.occurred_on && ` · ${formatDay(d.occurred_on)}`}
+        </p>
+      </div>
+      {d.status === "pending" && <p className="text-muted">Summarizing...</p>}
+      {d.status === "recording" && <p className="text-muted">This recording hasn't been saved yet. Finish it from History.</p>}
+      {d.status === "failed" && <p className="text-danger">{d.error}</p>}
+      {g && (
+        <>
+          <Card>
+            <Markdown>{g.summary_md}</Markdown>
+            <p className="mt-2 text-sm text-muted">Themes: {g.themes.join(", ")}</p>
+          </Card>
+          <List title="Insights" items={g.insights} />
+          <List title="Homework and suggestions" items={g.homework} />
+          {g.key_moments.length > 0 && (
+            <section>
+              <h2 className="mb-2 font-semibold">Key moments</h2>
+              <ol className="list-decimal pl-7 marker:text-sm marker:text-muted space-y-2">
+                {g.key_moments.map((m, i) => (
+                  <li key={i}>
+                    <Card>
+                      <blockquote className="border-l-2 border-water pl-3 italic">
+                        "{m.quote}" <span className="not-italic text-muted">({m.speaker})</span>
+                      </blockquote>
+                      <p className="mt-1 text-sm text-muted">{m.why}</p>
+                    </Card>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+          {(suggestions.data?.length ?? 0) > 0 && (
+            <section>
+              <h2 className="mb-2 font-semibold">Suggested for your About me</h2>
+              <ol className="list-decimal pl-7 marker:text-sm marker:text-muted space-y-2">
+                {suggestions.data!.map((s) => (
+                  <li key={s.id}>
+                    <SuggestionCard suggestion={s} />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </>
+      )}
+      {d.status !== "pending" && (
+        <Button variant="ghost" disabled={redigest.isPending} onClick={() => redigest.mutate(d.id)}>
+          Summarize again
+        </Button>
+      )}
+    </article>
+  );
+}
+
+function List({ title, items }: { title: string; items: string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <section>
+      <h2 className="mb-1 font-semibold">{title}</h2>
+      <ol className="list-decimal space-y-1 pl-5 text-sm">
+        {items.map((x) => (
+          <li key={x}>{x}</li>
+        ))}
+      </ol>
+    </section>
+  );
+}

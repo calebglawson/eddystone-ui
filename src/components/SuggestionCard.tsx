@@ -1,0 +1,166 @@
+import { Fragment, useState } from "react";
+import { usePeople, useResolveSuggestion } from "../api/queries";
+import type { ProfileSuggestion } from "../api/types";
+import { formatDay, inputClass } from "../format";
+import { Button, Card } from "./ui";
+import { deferDelete, useHidden } from "../lib/undo";
+
+/** A proposed addition to About me, the timeline, your identity or people: accept, edit and accept, or dismiss. */
+export function SuggestionCard({ suggestion }: { suggestion: ProfileSuggestion }) {
+  return suggestion.kind === "identity" || suggestion.kind === "person" ? <FieldsSuggestion suggestion={suggestion} /> : <TextSuggestion suggestion={suggestion} />;
+}
+
+// The editable fields of identity and person suggestions, in display order. Lists are edited as comma-separated text.
+const FIELDS: Record<"identity" | "person", [key: string, label: string, list?: boolean][]> = {
+  identity: [["name", "Name"], ["say_as", "Said like"], ["pronouns", "Pronouns"], ["gender_identity", "Gender identity"], ["assistant_name", "Call eddy"]],
+  person: [
+    ["name", "Name"],
+    ["relationship", "Relationship"],
+    ["pronouns", "Pronouns"],
+    ["gender_identity", "Gender identity"],
+    ["say_as", "Said like"],
+    ["aliases", "Also called", true],
+    ["heard_as", "Fix when misheard as", true],
+    ["notes", "Add to notes"],
+  ],
+};
+
+const asText = (v: unknown) => (Array.isArray(v) ? v.join(", ") : typeof v === "string" ? v : "");
+
+function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
+  const resolve = useResolveSuggestion();
+  const people = usePeople();
+  const hidden = useHidden();
+  const kind = s.kind as "identity" | "person";
+  const [editing, setEditing] = useState(false);
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(FIELDS[kind].map(([k]) => [k, asText(s.fields[k])])));
+  if (hidden.has(`suggestion:${s.id}`)) return null;
+
+  const current = s.person_id ? people.data?.find((p) => p.id === s.person_id)?.name : undefined;
+  const heading = kind === "identity" ? "Save to your profile?" : s.person_id ? `Update ${current ?? "this person"}?` : `Add ${values.name || "someone"} to people?`;
+  if (s.status !== "proposed") {
+    return <p className="text-xs text-muted">✓ {s.status === "accepted" ? (kind === "identity" ? "Saved to your profile" : s.person_id ? `Updated ${current ?? "person"}` : `Added ${asText(s.fields.name)} to people`) : "Dismissed suggestion"}</p>;
+  }
+  const shown = FIELDS[kind].filter(([k]) => values[k]);
+  const accept = () => {
+    const fields = Object.fromEntries(FIELDS[kind].map(([k, , list]) => [k, list ? values[k].split(",").map((v) => v.trim()).filter(Boolean) : values[k].trim()]));
+    resolve.mutate({ id: s.id, status: "accepted", fields });
+  };
+  return (
+    <Card className="border-water bg-water-soft/40">
+      <div className="mb-1 text-xs uppercase tracking-wide text-muted">{heading}</div>
+      {editing ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {FIELDS[kind].map(([k, label]) => (
+            <label key={k} className={`text-xs text-muted ${k === "notes" ? "sm:col-span-2" : ""}`}>
+              {label}
+              <input className={`${inputClass} mt-0.5`} value={values[k]} onChange={(e) => setValues({ ...values, [k]: e.target.value })} />
+            </label>
+          ))}
+        </div>
+      ) : (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-sm">
+          {shown.map(([k, label]) => (
+            <Fragment key={k}>
+              <dt className="text-muted">{label}</dt>
+              <dd>{values[k]}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      )}
+      {s.reason && !editing && <p className="mt-1 text-xs text-muted">{s.reason}</p>}
+      <div className="mt-3 flex gap-2">
+        <Button disabled={resolve.isPending || (kind === "person" && !s.person_id && !values.name.trim())} onClick={accept}>
+          {editing ? "Save" : kind === "person" && !s.person_id ? "Add" : "Save"}
+        </Button>
+        {!editing && (
+          <Button variant="ghost" onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+        )}
+        <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolve.mutate({ id: s.id, status: "dismissed" }))}>
+          Dismiss
+        </Button>
+      </div>
+      {resolve.error && <p className="mt-2 text-sm text-danger">{resolve.error.message}</p>}
+    </Card>
+  );
+}
+
+function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
+  const resolve = useResolveSuggestion();
+  const [editing, setEditing] = useState(false);
+  const [about, setAbout] = useState(s.about_text);
+  const [title, setTitle] = useState(s.title);
+  const [body, setBody] = useState(s.body_md);
+  const [when, setWhen] = useState(s.occurred_on?.slice(0, 10) ?? "");
+  const [period, setPeriod] = useState(s.period_label);
+  const where = s.kind === "about" ? "About me" : "your timeline";
+  const hidden = useHidden();
+  if (hidden.has(`suggestion:${s.id}`)) return null;
+
+  if (s.status !== "proposed") {
+    return (
+      <p className="text-xs text-muted">
+        ✓ {s.status === "accepted" ? `Added to ${where}` : "Dismissed suggestion"}: {s.kind === "about" ? s.about_text : s.title}
+      </p>
+    );
+  }
+
+  const accept = () =>
+    resolve.mutate(
+      s.kind === "about"
+        ? { id: s.id, status: "accepted", about_text: about }
+        : {
+            id: s.id,
+            status: "accepted",
+            title,
+            body_md: body,
+            occurred_on: when || null,
+            period_label: period,
+          },
+    );
+
+  return (
+    <Card className="border-water bg-water-soft/40">
+      <div className="mb-1 text-xs uppercase tracking-wide text-muted">Add to {where}?</div>
+      {editing ? (
+        s.kind === "about" ? (
+          <textarea className={inputClass} rows={3} value={about} onChange={(e) => setAbout(e.target.value)} />
+        ) : (
+          <div className="space-y-2">
+            <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
+            <div className="flex gap-2">
+              <input type="date" className={inputClass} value={when} onChange={(e) => setWhen(e.target.value)} />
+              <input className={inputClass} value={period} onChange={(e) => setPeriod(e.target.value)} placeholder="or a period, e.g. Summer 2014" />
+            </div>
+            <textarea className={inputClass} rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Details" />
+          </div>
+        )
+      ) : s.kind === "about" ? (
+        <p className="text-sm">{s.about_text}</p>
+      ) : (
+        <p className="text-sm">
+          <span className="font-medium">{s.title}</span>
+          <span className="text-muted"> · {s.occurred_on ? formatDay(s.occurred_on) : s.period_label || "undated"}</span>
+          {s.body_md && <span className="block">{s.body_md}</span>}
+        </p>
+      )}
+      {s.reason && !editing && <p className="mt-1 text-xs text-muted">{s.reason}</p>}
+      <div className="mt-3 flex gap-2">
+        <Button disabled={resolve.isPending} onClick={accept}>
+          {editing ? "Save and add" : "Add"}
+        </Button>
+        {!editing && (
+          <Button variant="ghost" onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+        )}
+        <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolve.mutate({ id: s.id, status: "dismissed" }))}>
+          Dismiss
+        </Button>
+      </div>
+      {resolve.error && <p className="mt-2 text-sm text-danger">{resolve.error.message}</p>}
+    </Card>
+  );
+}

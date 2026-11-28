@@ -1,0 +1,203 @@
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Navigate, NavLink, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import Home from "./pages/Home";
+import { Tabs } from "./components/Tabs";
+import { PageTitle, Status } from "./components/ui";
+import { useDrafts } from "./api/queries";
+import { UndoToast } from "./components/UndoToast";
+import { useHidden } from "./lib/undo";
+import { Icon, type IconName } from "./components/icons";
+import { NoticeGate, SafetyPage } from "./components/Notice";
+
+// Every page but Home loads on first visit, so the initial bundle stays small.
+const SessionPage = lazy(() => import("./pages/Session"));
+const SessionsPage = lazy(() => import("./pages/Sessions"));
+const ProfilePage = lazy(() => import("./pages/Profile"));
+const MeasurePage = lazy(() => import("./pages/Measure"));
+const ProgressPage = lazy(() => import("./pages/Progress"));
+const LibraryPage = lazy(() => import("./pages/Library"));
+const DraftsPage = lazy(() => import("./pages/Drafts"));
+const SkillPage = lazy(() => import("./pages/Library").then((m) => ({ default: m.SkillPage })));
+const TryingPage = lazy(() => import("./pages/Trying"));
+const HistoryPage = lazy(() => import("./pages/History"));
+const DocumentPage = lazy(() => import("./pages/DocumentPage"));
+const RecordPage = lazy(() => import("./pages/Record"));
+
+/** Top-level sections; a section is active for any of its path prefixes. */
+const nav: { to: string; label: string; icon: IconName; prefixes: string[] }[] = [
+  { to: "/", label: "Home", icon: "home", prefixes: ["/sessions"] },
+  { to: "/trying", label: "Trying", icon: "trying", prefixes: ["/trying"] },
+  { to: "/library", label: "Library", icon: "library", prefixes: ["/library"] },
+  { to: "/progress", label: "Progress", icon: "progress", prefixes: ["/progress", "/measures"] },
+  { to: "/you", label: "You", icon: "you", prefixes: ["/you", "/history", "/record"] },
+];
+
+const BACKGROUND_MEASURES = ["/measures/ipip-neo-120", "/measures/ace"];
+
+function useSection() {
+  const path = useLocation().pathname;
+  if (BACKGROUND_MEASURES.some((p) => path.startsWith(p))) return "/you";
+  return nav.find((n) => (n.to === "/" ? path === "/" : false) || n.prefixes.some((p) => path.startsWith(p)))?.to ?? null;
+}
+
+export default function App() {
+  const section = useSection();
+  const link = (n: (typeof nav)[number], className: string, icon = false) => (
+    <NavLink key={n.to} to={n.to} aria-current={section === n.to ? "page" : undefined} className={`${className} ${section === n.to ? "font-semibold text-water" : "text-muted"}`}>
+      {icon && <Icon name={n.icon} className="h-5 w-5" />}
+      {n.label}
+    </NavLink>
+  );
+  return (
+    <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-(--gutter)">
+      <header className="-mx-(--gutter) flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-6 border-b border-line bg-paper px-(--gutter) pt-[env(safe-area-inset-top)] md:sticky md:top-0 md:z-30">
+        <NavLink to="/" className="text-xl font-semibold text-water">
+          eddy
+        </NavLink>
+        <nav className="hidden gap-5 md:flex">{nav.map((n) => link(n, "text-sm"))}</nav>
+      </header>
+      <main className="flex-1 pb-[calc(var(--tabbar-h)+1.5rem)] pt-6">
+        <PageErrors resetKey={useLocation().pathname}>
+        <Suspense fallback={<Status loading />}>
+          <NoticeGate>
+          <Routes>
+            <Route path="/safety" element={<SafetyPage />} />
+            <Route path="/" element={<Home />} />
+            <Route path="/sessions" element={<SessionsPage />} />
+            <Route path="/sessions/:id" element={<SessionPage />} />
+            <Route path="/trying" element={<TryingPage />} />
+            <Route path="/goals" element={<Navigate to="/trying" replace />} />
+            <Route path="/commitments" element={<Navigate to="/trying" replace />} />
+            <Route path="/library" element={<LibraryLayout />}>
+              <Route index element={<LibraryPage />} />
+              <Route path="drafts" element={<DraftsPage />} />
+            </Route>
+            <Route path="/library/:slug" element={<SkillPage />} />
+            <Route path="/progress" element={<ProgressPage />} />
+            <Route path="/measures/:code" element={<MeasurePage />} />
+            <Route path="/you" element={<YouLayout />}>
+              <Route index element={<Navigate to="profile" replace />} />
+              <Route path="profile" element={<ProfilePage />} />
+              <Route path="background" element={<Navigate to="/you/profile" replace />} />
+              <Route path="history" element={<HistoryPage />} />
+            </Route>
+            <Route path="/profile" element={<Navigate to="/you/profile" replace />} />
+            <Route path="/profile/big-five" element={<Navigate to="/measures/ipip-neo-120" replace />} />
+            <Route path="/history" element={<Navigate to="/you/history" replace />} />
+            <Route path="/history/:id" element={<DocumentPage />} />
+            <Route path="/record" element={<RecordPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+          </NoticeGate>
+        </Suspense>
+        </PageErrors>
+        <footer className="mt-10 border-t border-line pt-4 text-xs text-muted">
+          <NavLink to="/safety" className="underline">
+            Not medical care · Crisis help
+          </NavLink>
+        </footer>
+      </main>
+      <nav className="tabbar fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] md:hidden">
+        {nav.map((n) => link(n, "flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs", true))}
+      </nav>
+      <BackToTop />
+      <UndoToast />
+    </div>
+  );
+}
+
+function YouLayout() {
+  return (
+    <div>
+      <PageTitle>You</PageTitle>
+      <Tabs
+        items={[
+          { to: "/you/profile", label: "Personality & background" },
+          { to: "/you/history", label: "History" },
+        ]}
+      />
+      <Outlet />
+    </div>
+  );
+}
+
+function LibraryLayout() {
+  const drafts = useDrafts();
+  const hidden = useHidden();
+  const count = drafts.data?.filter((d) => !hidden.has(`draft:${d.slug}`)).length ?? 0;
+  return (
+    <div>
+      <PageTitle>Skill library</PageTitle>
+      <Tabs
+        items={[
+          { to: "/library", label: "Skills", end: true },
+          { to: "/library/drafts", label: count ? `Drafts & books (${count})` : "Drafts & books" },
+        ]}
+      />
+      <Outlet />
+    </div>
+  );
+}
+
+/** Appears once the page is scrolled well down; sits above any bottom bars (see --bottom-bar, --tabbar-h). */
+function BackToTop() {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShown(window.scrollY > 600);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  if (!shown) return null;
+  return (
+    <button
+      type="button"
+      aria-label="Back to top"
+      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      style={{ bottom: "calc(var(--bottom-bar, 0px) + var(--tabbar-h, 0px) + 1rem)" }}
+      className="fixed right-4 z-20 min-h-10 rounded-full border border-line bg-paper px-3 text-sm text-muted shadow hover:text-ink"
+    >
+      ↑ Top
+    </button>
+  );
+}
+
+/**
+ * Catches a page that fails to render. The usual cause is a tab left open across a deploy: its
+ * lazy pages' old file names are gone, so the import fails until the app reloads.
+ */
+class PageErrors extends Component<{ resetKey: string; children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  componentDidUpdate(prev: { resetKey: string }) {
+    if (prev.resetKey !== this.props.resetKey && this.state.error) this.setState({ error: null });
+  }
+  render() {
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    const stale = /dynamically imported module|importing a module script|module script failed|error loading dynamically/i.test(error.message);
+    return (
+      <div className="space-y-3">
+        <p className="font-medium">{stale ? "eddy was updated." : "Something went wrong on this page."}</p>
+        {!stale && <p className="text-sm text-muted">{error.message}</p>}
+        <button type="button" className="min-h-10 rounded-lg bg-water px-4 text-sm font-medium text-on-water" onClick={() => location.reload()}>
+          Reload
+        </button>
+      </div>
+    );
+  }
+}
+
+function NotFound() {
+  return (
+    <div className="space-y-2">
+      <PageTitle>Nothing here</PageTitle>
+      <p className="text-muted">This page doesn't exist, or it moved.</p>
+      <NavLink to="/" className="text-water underline">
+        Go home
+      </NavLink>
+    </div>
+  );
+}

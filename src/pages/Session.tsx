@@ -1,0 +1,770 @@
+import { Fragment, useEffect, useRef, useState } from "react";
+import { DictatedTextarea } from "../components/Dictation";
+import { insertAt } from "../lib/text";
+import { SpeakButton } from "../components/SpeakButton";
+import { SessionBar, type BarState } from "../components/SessionBar";
+import { VoiceControls } from "../components/VoiceControls";
+import { readAloudVoice } from "../voice/prefs";
+import { warm } from "../voice/api";
+import { bargeIns, cancel, dictationState, interruptions, setHandsFree, startOnce, type DictationState } from "../voice/dictation";
+import { useDictation, usePlayer, useVoiceStatus } from "../voice/hooks";
+import { begin, end as endSpeech, playedMs, playerState, push, stopSpeaking, type PlayerState } from "../voice/player";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Icon } from "../components/icons";
+import { useWide } from "../lib/useMedia";
+import { api, Disconnected, resumeStream, streamGreeting, streamMessage } from "../api/client";
+import { keys, useDeleteSession, useEndSession, useSession, useSkillTitle } from "../api/queries";
+import { deferDelete } from "../lib/undo";
+import type { Commitment, ContextUse, Goal, Message, Offer, ProfileSuggestion, Note, SessionDetail, StreamEvent } from "../api/types";
+import { CommitmentCard } from "../components/CommitmentCard";
+import { GoalCard } from "../components/GoalCard";
+import { OfferCard } from "../components/OfferCard";
+import { SuggestionCard } from "../components/SuggestionCard";
+import { Button, Card, Markdown, Status } from "../components/ui";
+import { firstSentence, formatDate, formatDay } from "../format";
+
+type Pending = { user: string; reply: string; commitments: Commitment[]; goals: Goal[]; suggestions: ProfileSuggestion[]; offers: Offer[]; tools: string[]; error?: string };
+
+// Read-aloud time after which talking over a reply stops the audio but keeps the reply.
+const KEEP_REPLY_AFTER_MS = 10_000;
+const WARM_EVERY_MS = 5 * 60_000;
+// How long "Sent · Undo" stays up after a hands-free auto-send.
+const UNDO_MS = 5_000;
+// A pause this long between exchanges gets a time divider in the transcript.
+const DIVIDER_GAP_MS = 10 * 60_000;
+
+// Voice preferences default on: sessions are full-auto unless turned off in settings.
+const pref = (key: string) => localStorage.getItem(key) !== "0";
+const savePref = (key: string, on: boolean) => localStorage.setItem(key, on ? "1" : "0");
+
+const postDiscard = (id: number, text: string, undo: boolean) => api.post(`/sessions/${id}/discard-reply`, { text, undo }).catch(() => {});
+const postStop = (id: number) => api.post(`/sessions/${id}/stop`).catch(() => {});
+
+const emptyPending = (user = ""): Pending => ({ user, reply: "", commitments: [], goals: [], suggestions: [], offers: [], tools: [] });
+// Reattach attempts after a dropped connection, with a growing pause between them.
+const RESUME_TRIES = 5;
+
+/** Folds one reply event into what's shown while the reply comes in. */
+function apply(p: Pending, ev: StreamEvent): Pending {
+  switch (ev.type) {
+    case "text": return { ...p, reply: p.reply + ev.text };
+    case "commitment": return { ...p, commitments: [...p.commitments, ev.commitment] };
+    case "goal": return { ...p, goals: [...p.goals, ev.goal] };
+    case "suggestion": return { ...p, suggestions: [...p.suggestions, ev.suggestion] };
+    case "offer": return { ...p, offers: [...p.offers, ev.offer] };
+    case "error": return { ...p, error: ev.text };
+    case "tool": return { ...p, tools: [...p.tools, ev.text] };
+    default: return p;
+  }
+}
+
+/** Resolves once the page is visible and online again (a locked phone, a dropped network), or the signal aborts. */
+function backInView(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const check = () => {
+      if (signal.aborted || (!document.hidden && navigator.onLine)) {
+        document.removeEventListener("visibilitychange", check);
+        window.removeEventListener("online", check);
+        signal.removeEventListener("abort", check);
+        resolve();
+      }
+    };
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("online", check);
+    signal.addEventListener("abort", check);
+    check();
+  });
+}
+
+const isNetworkError = (e: unknown) => e instanceof Disconnected || e instanceof TypeError;
+const draftKey = (id: number) => `eddy.draft.${id}`;
+// With a mouse and keyboard, Enter sends (Shift+Enter for a new line); on touch, Enter is a new line.
+const enterSends = () => window.matchMedia("(pointer: fine)").matches;
+
+export default function SessionPage() {
+  const id = Number(useParams().id);
+  const qc = useQueryClient();
+  const detail = useSession(id);
+  const end = useEndSession(id);
+  const navigate = useNavigate();
+  // Desktop: cards waiting for a decision, and the note, sit in a side rail beside the conversation.
+  const wide = useWide();
+  // The draft survives a reload or leaving the page, per session.
+  const [draft, setDraft] = useState(() => localStorage.getItem(draftKey(id)) ?? "");
+  const [pending, setPending] = useState<Pending | null>(null);
+  const bottom = useRef<HTMLDivElement>(null);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const voice = useVoiceStatus();
+  const dictation = useDictation();
+  const player = usePlayer();
+  const [handsFreeDefault, setHandsFreeDefault] = useState(() => pref("eddy.handsfree"));
+  // Pause/Resume changes only this visit; the default lives in settings.
+  const [handsFree, setHandsFreeOn] = useState(handsFreeDefault);
+  const [autoSend, setAutoSend] = useState(() => pref("eddy.autosend"));
+  const [readAloud, setReadAloud] = useState(() => pref("eddy.readaloud"));
+  const [typing, setTyping] = useState(false);
+  // The text of the last auto-sent message while it can still be undone.
+  const [undo, setUndo] = useState<string | null>(null);
+  // Hands-free calls send() from a long-lived callback; refs keep it reading current values.
+  const readAloudRef = useRef(readAloud);
+  readAloudRef.current = readAloud;
+  const pendingRef = useRef(false);
+  // Interrupting a reply aborts it and asks the server to forget it; the next send waits for that.
+  const abortRef = useRef<{ ctrl: AbortController; text: string } | null>(null);
+  const discardingRef = useRef<Promise<unknown> | null>(null);
+  const lastUserTextRef = useRef("");
+  const greetedRef = useRef(false);
+  // Ended while on the page: the note goes after the conversation, where the user is looking.
+  const [justEnded, setJustEnded] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const del = useDeleteSession();
+
+  const messages = detail.data?.messages ?? [];
+  const ended = Boolean(detail.data?.session.ended_at);
+  // The note is being written in the background; the conversation is closed meanwhile.
+  const closing = !ended && (end.isPending || Boolean(detail.data?.note_pending));
+
+  // A live session takes the whole phone screen: the tab bar hides (see index.css) and the header has a back button.
+  useEffect(() => {
+    if (ended) return;
+    document.documentElement.dataset.immersive = "";
+    return () => void delete document.documentElement.dataset.immersive;
+  }, [ended]);
+  // The latest reply's context size; the server's copy covers a reload.
+  const [liveContext, setLiveContext] = useState<ContextUse | null>(null);
+  lastUserTextRef.current = messages.filter((m) => m.role === "user").at(-1)?.text ?? "";
+  const micOn = handsFree && Boolean(voice.data?.dictation) && !ended;
+
+  // Talking over eddy while a reply streams, or in its first seconds of being read aloud, discards
+  // that reply as if unsaid. Later in the read-aloud, talking only stops the audio (dictation does
+  // that) and the reply is kept, so an exclamation can't erase something already mostly heard.
+  useEffect(() => {
+    const unsubscribe = interruptions.subscribe(() => {
+      const streaming = abortRef.current;
+      const p = playerState.get();
+      const reading = (p.phase === "loading" || p.phase === "playing") && p.key.startsWith("reply-");
+      if (!streaming && (!reading || playedMs() >= KEEP_REPLY_AFTER_MS)) return;
+      const text = streaming ? streaming.text : lastUserTextRef.current;
+      streaming?.ctrl.abort();
+      abortRef.current = null;
+      if (!text) {
+        // The greeting: nothing to discard, but the server would otherwise finish and keep it.
+        if (streaming) discardingRef.current = postStop(id);
+        return;
+      }
+      discardingRef.current = postDiscard(id, text, false).then(() => qc.invalidateQueries({ queryKey: keys.session(id) }));
+    });
+    return () => void unsubscribe();
+  }, [id, qc]);
+
+  useEffect(() => {
+    if (draft) localStorage.setItem(draftKey(id), draft);
+    else localStorage.removeItem(draftKey(id));
+  }, [id, draft]);
+
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(t);
+  }, [undo]);
+
+  // Opening a live session picks up a reply still being written (the page was reloaded or the phone
+  // dropped it); otherwise a fresh session opens with eddy's greeting.
+  useEffect(() => {
+    if (!detail.data || ended || detail.data.note_pending || greetedRef.current) return;
+    greetedRef.current = true;
+    void reattachOrGreet(detail.data);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detail.data, ended]);
+
+  const noteText = detail.data?.note?.summary_md;
+  // Cards arriving mid-reply should scroll into view, not wait for the next bit of text.
+  const cards =
+    (pending ? pending.commitments.length + pending.goals.length + pending.suggestions.length + pending.offers.length : 0) +
+    (detail.data ? detail.data.commitments.length + detail.data.goals.length + detail.data.suggestions.length + (detail.data.offers?.length ?? 0) : 0);
+  // Live sessions follow the newest message; an ended one opens at the top, on its note.
+  useEffect(() => {
+    if (ended && !justEnded) return void window.scrollTo({ top: 0 });
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [ended, messages.length, pending?.reply, cards, justEnded && noteText]);
+
+  // Wake the on-demand speech services while the user reads or types, and keep them up while
+  // replies are read aloud: the containers stop after 10 idle minutes and take seconds to start.
+  useEffect(() => {
+    if (ended || (!voice.data?.dictation && !voice.data?.speech)) return;
+    warm();
+    if (!readAloud || !voice.data.speech) return;
+    const t = setInterval(warm, WARM_EVERY_MS);
+    return () => clearInterval(t);
+  }, [voice.data, readAloud, ended]);
+
+  const appendToDraft = (t: string) => setDraft((d) => insertAt(d, t, null));
+
+  // Hands-free: the mic stays open; each utterance goes into the draft, or is sent.
+  useEffect(() => {
+    if (!micOn) return;
+    setHandsFree(true, "composer", (t) => {
+      // While a reply is still coming, keep what was said in the draft instead of dropping it.
+      if (autoSend && !pendingRef.current) void send(insertAt(draftRef.current, t, null), true);
+      else appendToDraft(t);
+    });
+    return () => cancel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [micOn, autoSend]);
+
+  // Space starts dictation when no text field has focus; Esc cancels.
+  useEffect(() => {
+    if (ended) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      const inField = el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(el.tagName);
+      if (e.key === "Escape") cancel();
+      else if (e.key === " " && !e.repeat && !inField && voice.data?.dictation && !micOn) {
+        e.preventDefault();
+        startOnce("composer", appendToDraft);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [voice.data, micOn, ended]);
+
+  async function send(override?: string, auto = false) {
+    const text = (override ?? draft).trim();
+    if (!text || pendingRef.current) return;
+    pendingRef.current = true;
+    setDraft("");
+    if (auto) setUndo(text);
+    const interruptedAt = bargeIns.get();
+    setPending(emptyPending(text));
+    await discardingRef.current;
+    const ctrl = new AbortController();
+    abortRef.current = { ctrl, text };
+    const speech = speechFor(interruptedAt);
+    const p = await follow(() => streamMessage(id, text, spoken(), ctrl.signal), emptyPending(text), ctrl, speech);
+    if (abortRef.current?.ctrl === ctrl) abortRef.current = null;
+    if (ctrl.signal.aborted) {
+      // Interrupted or undone: the reply is gone. Refresh once the server has forgotten it.
+      speech.cancel();
+      await discardingRef.current;
+      await qc.invalidateQueries({ queryKey: keys.session(id) });
+      setPending(null);
+      pendingRef.current = false;
+      return;
+    }
+    if (p.error) speech.cancel();
+    else speech.finish(spokenCards(p));
+    await qc.invalidateQueries({ queryKey: keys.session(id) });
+    // A message that never reached the server goes back in the draft instead of vanishing.
+    const stored = qc.getQueryData<SessionDetail>(keys.session(id))?.messages.some((m) => m.role === "user" && m.text === text);
+    if (p.error && !stored) setDraft((d) => insertAt(d, text, null));
+    setPending(p.error ? { ...p, user: "", reply: "", error: stored ? p.error : `${p.error} Your message is back in the box.` } : null);
+    pendingRef.current = false;
+  }
+
+  /**
+   * Shows a reply as it streams in. If the connection drops (a locked phone, a network change), the
+   * reply carries on server-side: wait until the page is back, then replay it from the start, speaking
+   * only what hasn't been spoken yet. Returns what was shown last.
+   */
+  async function follow(open: () => AsyncGenerator<StreamEvent>, base: Pending, ctrl: AbortController, speech: ReturnType<typeof speechFor>): Promise<Pending> {
+    let p = base;
+    let heard = 0;
+    let stream: AsyncGenerator<StreamEvent> | null = open();
+    for (let attempt = 0; ; attempt++) {
+      if (!stream) return p; // nothing to resume: the reply finished a while ago and is stored
+      let q = base;
+      try {
+        for await (const ev of stream) {
+          q = apply(q, ev);
+          if (ev.type === "usage") setLiveContext({ tokens: ev.context, window: ev.window });
+          if (ev.type === "text" && q.reply.length > heard) {
+            speech.text(q.reply.slice(heard));
+            heard = q.reply.length;
+          }
+          p = q;
+          setPending(p);
+          if (ctrl.signal.aborted) return p;
+        }
+        return p;
+      } catch (e) {
+        if (ctrl.signal.aborted) return p;
+        if (!isNetworkError(e) || attempt >= RESUME_TRIES) {
+          const lost = isNetworkError(e) || !(e instanceof Error);
+          p = { ...p, error: lost ? "Connection lost. Reload to see whether the reply finished." : (e as Error).message };
+          setPending(p);
+          return p;
+        }
+        setPending({ ...p, tools: [...p.tools, "Reconnecting…"] });
+        await backInView(ctrl.signal);
+        await new Promise((r) => setTimeout(r, attempt * 1000));
+        if (ctrl.signal.aborted) return p;
+        stream = await resumeStream(id, ctrl.signal).catch(() => null);
+        if (stream) setPending(p);
+      }
+    }
+  }
+
+  /**
+   * Speaks a reply sentence by sentence as it streams in. It starts only if read-aloud is on and the
+   * user isn't talking and hasn't interrupted (or undone the send) since asking.
+   */
+  function speechFor(interruptedAt: number) {
+    const key = `reply-${Date.now()}`;
+    let started = false;
+    const start = () => {
+      const talking = ["recording", "transcribing"].includes(dictationState.get().phase);
+      if (!started && spoken() && !talking && bargeIns.get() === interruptedAt) {
+        begin(key, readAloudVoice(voice.data!.default_voice));
+        started = true;
+      }
+    };
+    return {
+      text(t: string) {
+        start();
+        if (started) push(key, t);
+      },
+      finish(tail = "") {
+        if (tail.trim()) start();
+        if (started) endSpeech(key, tail);
+      },
+      cancel() {
+        if (started) stopSpeaking(key);
+      },
+    };
+  }
+
+  /** Whether replies will be read aloud, so the server asks for plain spoken sentences. */
+  const spoken = () => readAloudRef.current && Boolean(voice.data?.speech);
+
+  async function greet() {
+    const c = new AbortController();
+    await run(() => streamGreeting(id, spoken(), c.signal), c);
+  }
+
+  /** Picks up a reply the server is still writing; greets a session that has nothing yet. */
+  async function reattachOrGreet(d: SessionDetail) {
+    const c = new AbortController();
+    const stream = await resumeStream(id, c.signal).catch(() => null);
+    if (stream) await run(() => stream, c);
+    else if (d.messages.length === 0) await greet();
+  }
+
+  /** Shows a reply that has no user message to go with it: the greeting, or one picked up after a reload. */
+  async function run(open: () => AsyncGenerator<StreamEvent>, c: AbortController) {
+    if (pendingRef.current) return;
+    pendingRef.current = true;
+    const interruptedAt = bargeIns.get();
+    setPending(emptyPending());
+    // No user text: interrupting just stops it, and nothing was stored to discard.
+    abortRef.current = { ctrl: c, text: "" };
+    const speech = speechFor(interruptedAt);
+    const p = await follow(open, emptyPending(), c, speech);
+    if (abortRef.current?.ctrl === c) abortRef.current = null;
+    if (c.signal.aborted || p.error) speech.cancel();
+    else speech.finish();
+    await discardingRef.current;
+    await qc.invalidateQueries({ queryKey: keys.session(id) });
+    setPending(p.error && !c.signal.aborted ? { ...p, reply: "" } : null);
+    pendingRef.current = false;
+  }
+
+  /** Takes back an auto-sent message: stops its reply, removes both, and puts the text back in the draft. */
+  function undoSend() {
+    const text = undo;
+    if (!text) return;
+    setUndo(null);
+    bargeIns.set(bargeIns.get() + 1); // keeps a reply that is about to finish from being read aloud
+    stopSpeaking();
+    abortRef.current?.ctrl.abort();
+    abortRef.current = null;
+    discardingRef.current = postDiscard(id, text, true).then(() => qc.invalidateQueries({ queryKey: keys.session(id) }));
+    appendToDraft(text);
+    setTyping(true);
+  }
+
+  if (detail.isLoading || detail.error) return <Status loading={detail.isLoading} error={detail.error} />;
+  const { session, note, commitments, goals, suggestions } = detail.data!;
+  const offers = detail.data!.offers ?? [];
+  const exs = exchanges(messages, commitments, goals, suggestions, offers);
+  const lastReplyId = messages.filter((m) => m.role === "assistant").at(-1)?.id;
+  const speaking = (player.phase === "loading" || player.phase === "playing") && player.key.startsWith("reply-");
+  const hasVoice = Boolean(voice.data && (voice.data.dictation || voice.data.speech));
+  // Cards waiting for a decision: inline under the conversation on a phone, in the rail on a desktop.
+  // On a desktop the ones already stored in the session move here from their exchange too.
+  const railWaiting = [
+    ...(wide ? commitments.filter((c) => c.status === "proposed").map((c) => <CommitmentCard key={`c${c.id}`} commitment={c} />) : []),
+    ...(wide ? goals.filter((g) => g.status === "proposed").map((g) => <GoalCard key={`g${g.id}`} goal={g} />) : []),
+    ...(wide ? suggestions.filter((sg) => sg.status === "proposed").map((sg) => <SuggestionCard key={`s${sg.id}`} suggestion={sg} />) : []),
+    ...(wide && !ended ? offers.map((o) => <OfferCard key={`o${o.id}`} offer={o} />) : []),
+    ...(pending?.commitments.filter((c) => !commitments.some((x) => x.id === c.id)).map((c) => <CommitmentCard key={`pc${c.id}`} commitment={c} />) ?? []),
+    ...(pending?.goals.filter((g) => !goals.some((x) => x.id === g.id)).map((g) => <GoalCard key={`pg${g.id}`} goal={g} />) ?? []),
+    ...(pending?.suggestions.filter((sg) => !suggestions.some((x) => x.id === sg.id)).map((sg) => <SuggestionCard key={`ps${sg.id}`} suggestion={sg} />) ?? []),
+    ...(pending?.offers.filter((o) => !offers.some((x) => x.id === o.id)).map((o) => <OfferCard key={`po${o.id}`} offer={o} />) ?? []),
+  ];
+  const waiting = <>{railWaiting}</>;
+  // With the mic on, typing is tucked away; it opens on demand, or when there's text waiting to send.
+  const composerOpen = typing || !micOn || draft !== "";
+
+  return (
+    <div className="flex flex-col gap-4">
+      <header className="sticky top-[var(--topbar-h,0px)] z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-4 py-2">
+        <button
+          type="button"
+          aria-label="Back"
+          // Back where you came from, or Home when the session was opened directly.
+          onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/"))}
+          className="-ml-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-water-soft md:hidden"
+        >
+          <Icon name="back" />
+        </button>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-lg font-semibold">{session.title || "Session"}</h1>
+          <p className="text-xs text-muted">{formatDate(session.started_at)}</p>
+        </div>
+        {!ended ? (
+          <Button
+            variant="ghost"
+            className="min-h-10 shrink-0"
+            disabled={Boolean(pending) || closing || !messages.some((m) => m.role === "user")}
+            aria-expanded={confirmEnd}
+            onClick={() => setConfirmEnd(!confirmEnd)}
+          >
+            {closing ? "Writing note…" : "End session"}
+          </Button>
+        ) : null}
+        <Button variant="ghost" className="min-h-10 shrink-0 text-muted" disabled={closing} aria-expanded={confirmDelete} onClick={() => setConfirmDelete(!confirmDelete)}>
+          Delete
+        </Button>
+      {confirmEnd && !closing && !ended && (
+        <Card className="basis-full space-y-2">
+          <p className="text-sm">End this session? eddy will write the session note, and you can't add to it afterwards.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button className="min-h-10" onClick={() => end.mutate(undefined, { onSuccess: () => (setJustEnded(true), setConfirmEnd(false)) })}>
+              End and write the note
+            </Button>
+            <Button variant="ghost" className="min-h-10" onClick={() => setConfirmEnd(false)}>
+              Keep talking
+            </Button>
+          </div>
+        </Card>
+      )}
+      {confirmDelete && (
+        <Card className="basis-full space-y-2">
+          <p className="text-sm">Delete this session for good? Its messages, note and commitments go, and eddy's memory is rebuilt without it.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              className="min-h-10"
+              onClick={() => {
+                deferDelete(`Deleted "${session.title || "Session"}"`, [`session:${id}`], () => del.mutate(id));
+                navigate("/sessions");
+              }}
+            >
+              Delete session
+            </Button>
+            <Button variant="ghost" className="min-h-10" onClick={() => setConfirmDelete(false)}>
+              Keep it
+            </Button>
+          </div>
+        </Card>
+      )}
+      </header>
+      <Status error={end.error} />
+      {detail.data?.note_error && !closing && !ended && <p className="text-sm text-danger">{detail.data.note_error}</p>}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+
+      {note && !justEnded && !wide && <NoteCard note={note} foldOnMobile />}
+
+      {messages.length === 0 && !pending && (
+        <p className="text-muted">Start wherever you like. What happened, how you're feeling, what keeps coming back.</p>
+      )}
+
+      {exs.map((ex, i) => (
+        <Fragment key={ex.messages[0].id}>
+          {i > 0 && <Divider label={dividerLabel(exs[i - 1], ex)} />}
+          {ex.messages.map((m) => (
+            <Bubble key={m.id} id={m.id} role={m.role} text={m.text} speakable={!ended && m.id === lastReplyId && !pending} />
+          ))}
+          {ex.commitments.map((c) =>
+            c.status === "proposed" ? (wide ? null : <CommitmentCard key={c.id} commitment={c} />) : (
+              <Folded key={c.id} label={commitmentLabel(c)}>
+                <CommitmentCard commitment={c} />
+              </Folded>
+            ),
+          )}
+          {ex.goals.map((g) =>
+            g.status === "proposed" ? (wide ? null : <GoalCard key={g.id} goal={g} />) : (
+              <Folded key={g.id} label={goalLabel(g)}>
+                <GoalCard goal={g} />
+              </Folded>
+            ),
+          )}
+          {ex.suggestions.map((sg) => (wide && sg.status === "proposed" ? null : <SuggestionCard key={sg.id} suggestion={sg} />))}
+          {!ended && !wide && ex.offers.map((o) => <OfferCard key={o.id} offer={o} />)}
+        </Fragment>
+      ))}
+      {pending?.user && <Bubble role="user" text={pending.user} />}
+      {pending?.tools.map((t, i) => (
+        <p key={i} className="text-xs text-muted">
+          {t}
+        </p>
+      ))}
+      {pending && pending.reply && <Bubble role="assistant" text={pending.reply} />}
+      {pending?.error && <p className="text-sm text-danger">{pending.error}</p>}
+      {player.phase === "error" && player.key.startsWith("reply-") && <p className="text-sm text-danger">Couldn't read the reply aloud: {player.message}</p>}
+      {!wide && waiting}
+
+      {note && justEnded && !wide && <NoteCard note={note} />}
+      {closing && (
+        <Card className="bg-water-soft/50">
+          <p className="font-medium">Writing the session note…</p>
+          <p className="text-sm text-muted">This takes a minute. You can leave; it'll be here when it's done.</p>
+        </Card>
+      )}
+
+      <div ref={bottom} />
+
+      {!ended && !closing && (
+        <SessionBar
+          state={barState(dictation, player, pending)}
+          speaking={speaking}
+          onStopSpeaking={stopSpeaking}
+          mic={voice.data?.dictation ? (micOn ? "on" : "paused") : null}
+          onToggleMic={() => setHandsFreeOn(!handsFree)}
+          undo={undo !== null}
+          onUndo={undoSend}
+          composerOpen={composerOpen}
+          onToggleComposer={micOn ? () => setTyping(!typing) : null}
+          context={ended ? null : (liveContext ?? detail.data?.context ?? null)}
+          settings={
+            hasVoice && voice.data ? (
+              <VoiceControls
+                status={voice.data}
+                handsFreeDefault={handsFreeDefault}
+                onHandsFreeDefault={(v) => {
+                  setHandsFreeDefault(v);
+                  savePref("eddy.handsfree", v);
+                }}
+                autoSend={autoSend}
+                onAutoSend={(v) => {
+                  setAutoSend(v);
+                  savePref("eddy.autosend", v);
+                }}
+                readAloud={readAloud}
+                onReadAloud={(v) => {
+                  setReadAloud(v);
+                  savePref("eddy.readaloud", v);
+                }}
+              />
+            ) : null
+          }
+        >
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <DictatedTextarea
+                owner="composer"
+                noDictation={micOn}
+                rows={1}
+                autoGrow
+                autoFocus={typing}
+                className="resize-none"
+                placeholder={
+                  (voice.data?.dictation && !micOn ? "Write or dictate (Space when not typing)" : "Write here") +
+                  (enterSends() ? ". Enter to send, Shift+Enter for a new line." : "")
+                }
+                value={draft}
+                onValue={setDraft}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey || (enterSends() && !e.shiftKey && !e.nativeEvent.isComposing))) {
+                    e.preventDefault();
+                    void send();
+                  }
+                }}
+              />
+            </div>
+            <button
+              type="button"
+              aria-label="Send"
+              title="Send"
+              disabled={!draft.trim() || Boolean(pending)}
+              onClick={() => void send()}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-water text-on-water hover:opacity-90 disabled:opacity-40"
+            >
+              <Icon name="send" />
+            </button>
+          </div>
+        </SessionBar>
+      )}
+      </div>
+      {wide && (
+        <aside className="sticky top-[calc(var(--topbar-h)+4.5rem)] max-h-[calc(100vh-var(--topbar-h)-6rem)] space-y-4 overflow-y-auto pb-4">
+          {note && <NoteCard note={note} />}
+          {railWaiting.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="font-semibold">Waiting for you</h2>
+              {waiting}
+            </section>
+          )}
+          {!note && railWaiting.length === 0 && (
+            <p className="text-sm text-muted">Commitments, goals and profile updates eddy suggests collect here for you to accept, edit or dismiss.</p>
+          )}
+        </aside>
+      )}
+      </div>
+    </div>
+  );
+}
+
+/** What the session is doing right now, most urgent first; null when there's nothing to show. */
+function barState(d: DictationState, p: PlayerState, pending: Pending | null): BarState | null {
+  const composerMic = d.owner === "composer";
+  if (composerMic && d.phase === "recording") return { label: "Hearing you…", tone: "live" };
+  if (composerMic && d.phase === "transcribing") return { label: "Transcribing…", tone: "busy" };
+  if (p.phase === "playing" && p.key.startsWith("reply-")) return { label: "Speaking", tone: "speak" };
+  if (p.phase === "loading" && p.key.startsWith("reply-")) return { label: "Getting ready to speak…", tone: "busy" };
+  if (pending && !pending.error) return { label: pending.reply ? "Replying…" : "Thinking…", tone: "busy" };
+  if (composerMic && d.phase === "error") return { label: d.error || "Mic error", tone: "error" };
+  if (composerMic && d.notice) return { label: d.notice, tone: "error" };
+  if (composerMic && d.phase === "starting") return { label: "Starting mic…", tone: "busy" };
+  if (composerMic && d.phase === "listening") return { label: "Listening", tone: "idle" };
+  return null;
+}
+
+/** A spoken pointer to cards the reply put on screen, since a hands-free user may not be looking. */
+function spokenCards(p: Pending): string {
+  const n = (count: number, one: string, many: string) => (count === 0 ? [] : [count === 1 ? one : `${count} ${many}`]);
+  const parts = [
+    ...n(p.commitments.length, "a suggested commitment", "suggested commitments"),
+    ...n(p.goals.length, "a suggested goal", "suggested goals"),
+    ...n(p.suggestions.length, "a suggested profile update", "suggested profile updates"),
+  ];
+  if (parts.length === 0) return "";
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+  return `\n\nI've put ${list} on screen for you to accept, edit or dismiss.`;
+}
+
+const isNarrow = () => window.matchMedia("(max-width: 639px)").matches;
+
+/** The session note. foldOnMobile: on a phone, show only its first line until opened, so the conversation stays in view. */
+function NoteCard({ note, foldOnMobile = false }: { note: Note; foldOnMobile?: boolean }) {
+  const skillTitle = useSkillTitle();
+  const [folded, setFolded] = useState(() => foldOnMobile && isNarrow());
+  if (folded)
+    return (
+      <Card className="bg-water-soft/50">
+        <h2 className="mb-1 font-semibold">Session note</h2>
+        <p className="text-sm">{firstSentence(note.summary_md)}</p>
+        {note.themes.length > 0 && <p className="mt-1 text-xs text-muted">{note.themes.join(" · ")}</p>}
+        <button type="button" className="mt-1 min-h-10 text-sm text-water underline" onClick={() => setFolded(false)}>
+          Read note
+        </button>
+      </Card>
+    );
+  return (
+    <Card className="bg-water-soft/50">
+      <h2 className="mb-1 font-semibold">Session note</h2>
+      <Markdown>{note.summary_md}</Markdown>
+      {note.themes.length > 0 && <p className="mt-2 text-sm text-muted">Themes: {note.themes.join(", ")}</p>}
+      {note.feelings.length > 0 && (
+        <p className="text-sm text-muted">Feelings: {note.feelings.map((f) => `${f.name}${f.about ? ` about ${f.about}` : ""} (${f.intensity}/10)`).join(", ")}</p>
+      )}
+      {note.skills_discussed.length > 0 && (
+        <p className="text-sm text-muted">
+          Skills:{" "}
+          {note.skills_discussed.map((s, i) => (
+            <span key={s}>
+              {i > 0 && ", "}
+              <Link className="underline" to={`/library/${s}`}>
+                {skillTitle(s)}
+              </Link>
+            </span>
+          ))}
+        </p>
+      )}
+    </Card>
+  );
+}
+
+function Divider({ label }: { label: string | null }) {
+  if (!label) return null;
+  return (
+    <div className="flex items-center gap-3 text-xs text-muted">
+      <span className="h-px flex-1 bg-line" />
+      {label}
+      <span className="h-px flex-1 bg-line" />
+    </div>
+  );
+}
+
+/** A time label when there was a long pause between two exchanges, with the date if the day changed. */
+function dividerLabel(prev: Exchange, ex: Exchange): string | null {
+  const a = new Date(prev.messages[prev.messages.length - 1].created_at);
+  const b = new Date(ex.messages[0].created_at);
+  if (b.getTime() - a.getTime() < DIVIDER_GAP_MS) return null;
+  const time = b.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return a.toDateString() === b.toDateString() ? time : `${formatDate(ex.messages[0].created_at)}, ${time}`;
+}
+
+function Bubble({ id, role, text, speakable = false }: { id?: number; role: "user" | "assistant"; text: string; speakable?: boolean }) {
+  return role === "user" ? (
+    <div className="ml-10 self-end whitespace-pre-wrap rounded-xl bg-water-soft px-4 py-2">{text}</div>
+  ) : (
+    <div className="mr-6">
+      <Markdown>{text}</Markdown>
+      {speakable && id !== undefined && <SpeakButton id={`m${id}`} text={text} />}
+    </div>
+  );
+}
+
+type Exchange = { messages: Message[]; commitments: Commitment[]; goals: Goal[]; suggestions: ProfileSuggestion[]; offers: Offer[] };
+
+/**
+ * Groups messages into exchanges (a user message and the replies after it) and puts each card
+ * under the exchange it was proposed in: the last one whose user message came before the card.
+ */
+function exchanges(messages: Message[], commitments: Commitment[], goals: Goal[], suggestions: ProfileSuggestion[], offers: Offer[]): Exchange[] {
+  const out: (Exchange & { at: number })[] = [];
+  for (const m of messages) {
+    if (m.role === "user" || out.length === 0) out.push({ at: Date.parse(m.created_at), messages: [], commitments: [], goals: [], suggestions: [], offers: [] });
+    out[out.length - 1].messages.push(m);
+  }
+  const home = (createdAt: string) => {
+    const t = Date.parse(createdAt);
+    for (let i = out.length - 1; i > 0; i--) if (out[i].at <= t) return out[i];
+    return out[0];
+  };
+  if (out.length > 0) {
+    commitments.forEach((c) => home(c.created_at).commitments.push(c));
+    goals.forEach((g) => home(g.created_at).goals.push(g));
+    suggestions.forEach((sg) => home(sg.created_at).suggestions.push(sg));
+    offers.forEach((o) => home(o.created_at).offers.push(o));
+  }
+  return out;
+}
+
+const commitmentLabel = (c: Commitment) =>
+  ({ active: "Commitment", done: "Done", dropped: "Dropped", proposed: "Suggested" })[c.status] +
+  `: ${c.description}` +
+  (c.status === "active" && c.due_on ? ` (check in ${formatDay(c.due_on)})` : "");
+
+const goalLabel = (g: Goal) => ({ active: "Goal", achieved: "Achieved", dropped: "Dismissed goal", proposed: "Suggested goal" })[g.status] + `: ${g.title}`;
+
+/** A card the user has already acted on, shown as one line until clicked. */
+function Folded({ label, children }: { label: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return open ? (
+    <div className="space-y-1">
+      {children}
+      <button type="button" className="min-h-10 text-sm text-muted hover:underline" onClick={() => setOpen(false)}>
+        Hide
+      </button>
+    </div>
+  ) : (
+    <button type="button" className="min-h-10 self-start text-left text-sm text-muted hover:underline" onClick={() => setOpen(true)}>
+      ✓ {label}
+    </button>
+  );
+}
