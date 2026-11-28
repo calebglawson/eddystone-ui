@@ -2,19 +2,15 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   useCommitments,
-  useDismissOverlap,
   useEditSkill,
-  useFindOverlaps,
   useLibrary,
-  useMergeSkills,
-  useOverlaps,
   useRestoreSkill,
   useRetiredSkill,
   useRetireSkill,
   useSkillMarkdown,
   useSkillTitle,
 } from "../api/queries";
-import type { MergeSuggestion, Skill } from "../api/types";
+import type { Skill } from "../api/types";
 import { parseDraft } from "../components/Authoring";
 import { BackLink, Button, Card, Chip, Markdown, PageTitle, Status, SubHead } from "../components/ui";
 import { buttonClass, formatDay, inputClass } from "../format";
@@ -95,9 +91,6 @@ export default function LibraryPage() {
           </div>
         </details>
       ))}
-      <div className="border-t border-line pt-4">
-        <Overlaps />
-      </div>
     </div>
   );
 }
@@ -110,61 +103,6 @@ function SkillRow({ skill: s }: { skill: Skill }) {
         <p className="mt-1 text-sm text-muted">{s.when_to_use}</p>
       </Card>
     </Link>
-  );
-}
-
-/** Groups of skills Claude found overlapping, each with Merge (writes a draft for review) and Dismiss. */
-function Overlaps() {
-  const overlaps = useOverlaps();
-  const find = useFindOverlaps();
-  const list = overlaps.data ?? [];
-  return (
-    <section className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        {list.length > 0 && <h2 className="font-semibold">Possible overlaps ({list.length})</h2>}
-        <Button variant="ghost" className="min-h-10" disabled={find.isPending} onClick={() => find.mutate()}>
-          {find.isPending ? "Looking for overlaps…" : list.length ? "Look again" : "Find overlapping skills"}
-        </Button>
-        {find.data && list.length === 0 && <span className="text-sm text-muted">No overlaps found.</span>}
-      </div>
-      <Status error={find.error ?? overlaps.error} />
-      {list.map((g) => (
-        <OverlapCard key={g.id} group={g} />
-      ))}
-    </section>
-  );
-}
-
-function OverlapCard({ group: g }: { group: MergeSuggestion }) {
-  const skillTitle = useSkillTitle();
-  const merge = useMergeSkills();
-  const dismiss = useDismissOverlap();
-  const navigate = useNavigate();
-  const hidden = useHidden();
-  if (hidden.has(`overlap:${g.id}`)) return null;
-  return (
-    <Card className="border-water bg-water-soft/40">
-      <p className="text-sm">
-        {g.slugs.map((s, i) => (
-          <span key={s}>
-            {i > 0 && " + "}
-            <Link to={`/library/${s}`} className="font-medium underline">
-              {skillTitle(s)}
-            </Link>
-          </span>
-        ))}
-      </p>
-      <p className="mt-1 text-sm text-muted">{g.reason}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button disabled={merge.isPending} onClick={() => merge.mutate(g.slugs, { onSuccess: () => navigate("/library/drafts") })}>
-          {merge.isPending ? "Merging, reading the book pages…" : "Merge into a draft"}
-        </Button>
-        <Button variant="ghost" disabled={merge.isPending} onClick={() => deferDelete("Dismissed overlap", [`overlap:${g.id}`], () => dismiss.mutate(g.id))}>
-          Dismiss
-        </Button>
-      </div>
-      <Status error={merge.error} />
-    </Card>
   );
 }
 

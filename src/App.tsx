@@ -131,7 +131,7 @@ function LibraryLayout() {
       <Tabs
         items={[
           { to: "/library", label: "Skills", end: true },
-          { to: "/library/drafts", label: count ? `Drafts & books (${count})` : "Drafts & books" },
+          { to: "/library/drafts", label: count ? `Drafts & upkeep (${count})` : "Drafts & upkeep" },
         ]}
       />
       <Outlet />

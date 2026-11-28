@@ -365,25 +365,37 @@ function DraftEditor({ draft, selected, onToggle }: { draft: SkillDraft; selecte
   );
 }
 
-/** For a merged draft: the skills it will replace, each expandable so nothing lost goes unnoticed. */
+/** For a merged draft: one line naming the skills it replaces; Compare opens each in full so nothing lost goes unnoticed. */
 function Replaces({ slugs }: { slugs: string[] }) {
   const lib = useLibrary();
+  const [open, setOpen] = useState(false);
+  const title = (slug: string) => lib.data?.find((s) => s.slug === slug)?.title ?? slug;
   return (
-    <div className="mt-2 space-y-1 rounded-lg bg-paper p-2 text-sm">
-      <p className="text-xs text-muted">Approving replaces these skills; their commitments move to this one.</p>
-      {slugs.map((slug) => {
-        const sk = lib.data?.find((s) => s.slug === slug);
-        return (
-          <details key={slug}>
-            <summary className="min-h-8 cursor-pointer">{sk?.title ?? slug}</summary>
-            {sk && (
-              <div className="mt-1 border-l-2 border-line pl-3">
-                <Markdown>{sk.body}</Markdown>
-              </div>
-            )}
-          </details>
-        );
-      })}
+    <div className="mt-2 text-sm">
+      <p className="text-muted">
+        Replaces {slugs.map(title).join(", ")}.{" "}
+        <button type="button" className="text-water underline underline-offset-2" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "Hide" : "Compare"}
+        </button>
+      </p>
+      {open && (
+        <div className="mt-2 space-y-1 rounded-lg bg-paper p-2">
+          <p className="text-xs text-muted">Approving retires these; their commitments move to the merged skill.</p>
+          {slugs.map((slug) => {
+            const sk = lib.data?.find((s) => s.slug === slug);
+            return (
+              <details key={slug}>
+                <summary className="min-h-8 cursor-pointer">{title(slug)}</summary>
+                {sk && (
+                  <div className="mt-1 border-l-2 border-line pl-3">
+                    <Markdown>{sk.body}</Markdown>
+                  </div>
+                )}
+              </details>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

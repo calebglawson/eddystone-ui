@@ -107,6 +107,11 @@ export type Skill = {
 };
 export type MergeSuggestion = { id: number; slugs: string[]; reason: string };
 export type MergeResult = { slug: string; without_pages: string[] };
+/** Renames from Claude: a framework or tag mapped to its canonical name; a tag mapped to "" is dropped. */
+export type TagMap = { frameworks: Record<string, string>; tags: Record<string, string> };
+export type TagSet = { framework: string; tags: string[] };
+export type TagChange = { slug: string; title: string; draft: boolean; from: TagSet; to: TagSet };
+export type RetagPreview = { map: TagMap; changes: TagChange[] };
 
 export type Session = { id: number; title: string; started_at: string; ended_at: string | null; kind: "regular" | "setup" };
 /** A card Eddy showed in a session: pick a voice, or take a questionnaire (code). */

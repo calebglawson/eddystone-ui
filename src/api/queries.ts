@@ -27,6 +27,8 @@ import type {
   Memory,
   MergeResult,
   MergeSuggestion,
+  RetagPreview,
+  TagMap,
   Skill,
   TimelineEvent,
   TimelineInput,
@@ -155,6 +157,19 @@ export function useMergeSkills() {
   return useMutation({
     mutationFn: (slugs: string[]) => api.post<MergeResult>("/library/merge", { slugs }),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.drafts }),
+  });
+}
+
+/** Asks Claude for a consolidated framework and tag vocabulary; nothing is saved. */
+export const usePreviewRetag = () => useMutation({ mutationFn: () => api.post<RetagPreview>("/library/retag/preview") });
+export function useApplyRetag() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (map: TagMap) => api.post<{ changed: number }>("/library/retag/apply", { map }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.library });
+      qc.invalidateQueries({ queryKey: keys.drafts });
+    },
   });
 }
 
