@@ -95,7 +95,18 @@ export function SessionBar(props: {
         )}
         {props.speaking && <IconButton icon="stop" label="Stop speaking" onClick={props.onStopSpeaking} />}
         {props.mic && <IconButton icon={props.mic === "on" ? "mic" : "micOff"} label={props.mic === "on" ? "Pause mic" : "Resume mic"} pressed={props.mic === "on"} onClick={props.onToggleMic} />}
-        {props.onToggleComposer && <IconButton icon="keyboard" label={props.composerOpen ? "Hide typing" : "Type"} expanded={props.composerOpen} onClick={props.onToggleComposer} />}
+        {/* With the mic on you can still type: a labelled button, so it's easy to find. */}
+        {props.onToggleComposer && (
+          <button
+            type="button"
+            aria-expanded={props.composerOpen}
+            onClick={props.onToggleComposer}
+            className={`${barButton} inline-flex shrink-0 items-center gap-1.5 ${props.composerOpen ? "border-water text-water" : ""}`}
+          >
+            <Icon name="keyboard" className="h-5 w-5" />
+            {props.composerOpen ? "Hide" : "Type"}
+          </button>
+        )}
         {props.settings && <IconButton icon="gear" label="Voice settings" expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} />}
       </div>
       {props.composerOpen && props.children}

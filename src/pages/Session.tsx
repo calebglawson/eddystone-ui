@@ -4,7 +4,7 @@ import { insertAt } from "../lib/text";
 import { SpeakButton } from "../components/SpeakButton";
 import { SessionBar, type BarState } from "../components/SessionBar";
 import { VoiceControls } from "../components/VoiceControls";
-import { readAloudVoice } from "../voice/prefs";
+import { READ_ALOUD_KEY, readAloudOn, readAloudVoice, readVoiceMode, saveVoiceMode } from "../voice/prefs";
 import { warm } from "../voice/api";
 import { bargeIns, cancel, dictationState, interruptions, setHandsFree, startOnce, type DictationState } from "../voice/dictation";
 import { useDictation, usePlayer, useVoiceStatus } from "../voice/hooks";
@@ -34,9 +34,6 @@ const UNDO_MS = 5_000;
 // A pause this long between exchanges gets a time divider in the transcript.
 const DIVIDER_GAP_MS = 10 * 60_000;
 
-// Voice preferences default on: sessions are full-auto unless turned off in settings.
-const pref = (key: string) => localStorage.getItem(key) !== "0";
-const savePref = (key: string, on: boolean) => localStorage.setItem(key, on ? "1" : "0");
 
 const postDiscard = (id: number, text: string, undo: boolean) => api.post(`/sessions/${id}/discard-reply`, { text, undo }).catch(() => {});
 const postStop = (id: number) => api.post(`/sessions/${id}/stop`).catch(() => {});
@@ -99,11 +96,12 @@ export default function SessionPage() {
   const voice = useVoiceStatus();
   const dictation = useDictation();
   const player = usePlayer();
-  const [handsFreeDefault, setHandsFreeDefault] = useState(() => pref("eddystone.handsfree"));
-  // Pause/Resume changes only this visit; the default lives in settings.
-  const [handsFree, setHandsFreeOn] = useState(handsFreeDefault);
-  const [autoSend, setAutoSend] = useState(() => pref("eddystone.autosend"));
-  const [readAloud, setReadAloud] = useState(() => pref("eddystone.readaloud"));
+  const [mode, setMode] = useState(readVoiceMode);
+  // Pause/Resume changes only this visit; the mode in settings sets how a session starts.
+  const [handsFree, setHandsFreeOn] = useState(mode === "talk");
+  // Talk sends what you say when you stop; in Type, a mic you turn on fills the draft instead.
+  const autoSend = mode === "talk";
+  const [readAloud, setReadAloud] = useState(readAloudOn);
   const [typing, setTyping] = useState(false);
   // The text of the last auto-sent message while it can still be undone.
   const [undo, setUndo] = useState<string | null>(null);
@@ -543,20 +541,16 @@ export default function SessionPage() {
             hasVoice && voice.data ? (
               <VoiceControls
                 status={voice.data}
-                handsFreeDefault={handsFreeDefault}
-                onHandsFreeDefault={(v) => {
-                  setHandsFreeDefault(v);
-                  savePref("eddystone.handsfree", v);
-                }}
-                autoSend={autoSend}
-                onAutoSend={(v) => {
-                  setAutoSend(v);
-                  savePref("eddystone.autosend", v);
+                mode={mode}
+                onMode={(m) => {
+                  setMode(m);
+                  saveVoiceMode(m);
+                  setHandsFreeOn(m === "talk");
                 }}
                 readAloud={readAloud}
                 onReadAloud={(v) => {
                   setReadAloud(v);
-                  savePref("eddystone.readaloud", v);
+                  localStorage.setItem(READ_ALOUD_KEY, v ? "1" : "0");
                 }}
               />
             ) : null
