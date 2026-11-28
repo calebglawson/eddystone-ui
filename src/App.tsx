@@ -91,7 +91,7 @@ export default function App() {
           </NoticeGate>
         </Suspense>
         </PageErrors>
-        <footer className="mt-10 border-t border-line pt-4 text-xs text-muted">
+        <footer className="-mx-(--gutter) mt-10 border-t border-line px-(--gutter) pt-4 text-xs text-muted">
           <NavLink to="/safety" className="underline">
             Not medical care · Crisis help
           </NavLink>
