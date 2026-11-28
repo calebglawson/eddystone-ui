@@ -104,6 +104,14 @@ function Questionnaire({ def, onDone }: { def: QuestionnaireDefinition; onDone: 
 
   return (
     <div className="space-y-4">
+      {def.about && answered === 0 && (
+        <Card className="bg-water-soft/40 text-sm">
+          <h2 className="mb-1 font-semibold">About this questionnaire</h2>
+          <p>
+            {def.about} {items.length} questions.
+          </p>
+        </Card>
+      )}
       <p className="text-sm">{def.instructions}</p>
       {def.optional_prompt && (
         <SwitchRow checked={skipOptional} onChange={setSkipOptional} label={def.optional_prompt} />

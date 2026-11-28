@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useDeleteDocument, useDocuments, useFinishRecording, useResummarize, useTranscriptSpeakers, useUploadDocuments } from "../api/queries";
 import { ConsentCheckbox } from "../components/Consent";
 import { useRecorder } from "../voice/hooks";
-import { Button, Card, Chip, FileButton, Status } from "../components/ui";
+import { Button, Card, Checkbox, Chip, FileButton, Status } from "../components/ui";
 import { buttonClass, formatDay, inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 import type { Doc } from "../api/types";
@@ -15,13 +15,15 @@ const canRecord =
   !/Mobi|Android/.test(navigator.userAgent) &&
   typeof navigator.mediaDevices?.getDisplayMedia === "function";
 
-type Kind = "recorded" | "transcript" | "note";
-const docKind = (d: Doc): Kind => (d.filename === "recording.json" ? "recorded" : d.kind === "transcript" ? "transcript" : "note");
-const kindLabel: Record<Kind, string> = { recorded: "Recorded session", transcript: "Uploaded transcript", note: "Note" };
+type Kind = "recorded" | "transcript" | "conversation" | "note";
+const docKind = (d: Doc): Kind =>
+  d.filename === "recording.json" ? "recorded" : d.kind === "transcript" ? "transcript" : d.kind === "conversation" ? "conversation" : "note";
+const kindLabel: Record<Kind, string> = { recorded: "Recorded session", transcript: "Uploaded transcript", conversation: "Conversation", note: "Note" };
 const kinds: ["all" | Kind, string][] = [
   ["all", "All"],
   ["recorded", "Recorded"],
   ["transcript", "Transcripts"],
+  ["conversation", "Conversations"],
   ["note", "Notes"],
 ];
 
@@ -62,6 +64,7 @@ export default function HistoryPage() {
           )}
         </Card>
         <UploadTranscript />
+        <UploadTranscript conversation />
         <ImportNotes />
       </div>
       <section>
@@ -172,8 +175,12 @@ function ImportNotes() {
   );
 }
 
-/** A transcript from Zoom, Teams, Meet, Vibe or a "Name: text" file: pick which speaker is you, confirm consent, upload. */
-function UploadTranscript() {
+/**
+ * A transcript from Zoom, Teams, Meet, Vibe or a "Name: text" file: pick which speaker is you, confirm consent, upload.
+ * With conversation, a chat with someone instead: a chat export (.json, or its folder zipped with photos and voice
+ * messages) or "Name: text" lines, and the user confirms they took part.
+ */
+function UploadTranscript({ conversation = false }: { conversation?: boolean }) {
   const speakers = useTranscriptSpeakers();
   const upload = useUploadDocuments();
   const [file, setFile] = useState<File | null>(null);
@@ -194,7 +201,7 @@ function UploadTranscript() {
   function submit() {
     if (!file || !self || !consent) return;
     const form = new FormData();
-    form.append("kind", "transcript");
+    form.append("kind", conversation ? "conversation" : "transcript");
     form.append("files", file);
     form.append("self_label", self);
     form.append("consent", "true");
@@ -212,15 +219,33 @@ function UploadTranscript() {
 
   return (
     <Card className="space-y-3">
-      <h2 className="font-semibold">Upload a transcript</h2>
-      <p className="text-xs text-muted">
-        Zoom, Teams or Google Meet captions (.vtt), a{" "}
-        <a href="https://github.com/thewh1teagle/vibe" target="_blank" rel="noreferrer" className="underline">
-          Vibe
-        </a>{" "}
-        export (.json, or text with speakers), or lines like "Name: what they said" (.txt, .md). Works in any browser.
-      </p>
-      <FileButton key={formKey} accept=".vtt,.json,.txt,.md" label="Choose file…" files={file ? [file] : []} onFiles={choose} />
+      {conversation ? (
+        <>
+          <h2 className="font-semibold">Add a conversation</h2>
+          <p className="text-xs text-muted">
+            A conversation you had with someone, to talk through with Eddy: a chat export (.json, or the export folder zipped to include photos,
+            stickers and voice messages), or lines like "Name: what they said" (.txt, .md). Export just the stretch you want to talk about.
+          </p>
+        </>
+      ) : (
+        <>
+          <h2 className="font-semibold">Upload a transcript</h2>
+          <p className="text-xs text-muted">
+            Zoom, Teams or Google Meet captions (.vtt), a{" "}
+            <a href="https://github.com/thewh1teagle/vibe" target="_blank" rel="noreferrer" className="underline">
+              Vibe
+            </a>{" "}
+            export (.json, or text with speakers), or lines like "Name: what they said" (.txt, .md). Works in any browser.
+          </p>
+        </>
+      )}
+      <FileButton
+        key={formKey}
+        accept={conversation ? ".json,.zip,.txt,.md" : ".vtt,.json,.txt,.md"}
+        label="Choose file…"
+        files={file ? [file] : []}
+        onFiles={choose}
+      />
       <Status loading={speakers.isPending} error={speakers.error} />
       {speakers.data && (
         <fieldset className="space-y-1">
@@ -239,9 +264,21 @@ function UploadTranscript() {
           <input type="date" className={`${inputClass} mt-1`} value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
       )}
-      <ConsentCheckbox checked={consent} onChange={setConsent} />
+      {conversation ? (
+        <div className="space-y-1.5 rounded-lg border-l-4 border-l-water bg-water-soft/40 px-3 py-2.5">
+          <Checkbox checked={consent} onChange={setConsent}>
+            I took part in this conversation.
+          </Checkbox>
+          <p className="pl-8 text-xs text-muted">
+            It's summarized by Claude. Photos and stickers are described by Claude and voice messages transcribed by your speech-to-text server, once;
+            the descriptions are kept and the files aren't.
+          </p>
+        </div>
+      ) : (
+        <ConsentCheckbox checked={consent} onChange={setConsent} />
+      )}
       <Button disabled={!file || !self || !consent || upload.isPending} onClick={submit}>
-        {upload.isPending ? "Uploading…" : "Upload transcript"}
+        {upload.isPending ? "Uploading…" : conversation ? "Add conversation" : "Upload transcript"}
       </Button>
       <Status error={upload.error} />
     </Card>

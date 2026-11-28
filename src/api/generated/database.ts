@@ -61,6 +61,31 @@ export interface MergeSuggestion {
 }
 
 //////////
+// source: debriefs.go
+
+/**
+ * StagedMedia is a chat export's image or audio waiting to be described or transcribed.
+ */
+export interface StagedMedia {
+  Path: string;
+  Kind: string; // image | audio
+  SHA256: string;
+  Data: string /* []byte */;
+}
+/**
+ * MediaText is what a chat export's image or audio was turned into: a description or
+ * transcript, or "" when it couldn't be.
+ */
+export interface MediaText {
+  kind: string;
+  text: string;
+}
+export interface Preferences {
+  DebriefOffers: boolean;
+  DebriefOffersAskedAt: string /* RFC 3339 */ | null;
+}
+
+//////////
 // source: enums.go
 
 export const SessionKindRegular = "regular";
@@ -93,7 +118,8 @@ export const SuggestionStatusDismissed = "dismissed";
 export type SuggestionStatus = typeof SuggestionStatusProposed | typeof SuggestionStatusAccepted | typeof SuggestionStatusDismissed;
 export const DocumentKindTranscript = "transcript";
 export const DocumentKindPersonalNote = "personal_note";
-export type DocumentKind = typeof DocumentKindTranscript | typeof DocumentKindPersonalNote;
+export const DocumentKindConversation = "conversation";
+export type DocumentKind = typeof DocumentKindTranscript | typeof DocumentKindPersonalNote | typeof DocumentKindConversation;
 export const DocumentStatusRecording = "recording";
 export const DocumentStatusPending = "pending";
 export const DocumentStatusDigested = "digested";
@@ -165,10 +191,15 @@ export interface Document {
   digest: Digest | null;
   other_label: string | null;
   /**
-   * ConsentConfirmedAt is when the user confirmed everyone agreed to be recorded (transcripts only).
+   * ConsentConfirmedAt is when the user confirmed everyone agreed to be recorded (transcripts),
+   * or that they took part (conversations).
    */
   consent_confirmed_at: string /* RFC 3339 */ | null;
   created_at: string /* RFC 3339 */;
+  /**
+   * UntranscribedAudio counts a conversation's voice messages and audio that couldn't be transcribed.
+   */
+  untranscribed_audio: number /* int */;
 }
 export interface NewDocument {
   Kind: string;
@@ -198,7 +229,7 @@ export interface DocumentIndexEntry {
   Themes: string[];
 }
 export interface SearchHit {
-  Source: string; // transcript | personal_note | session
+  Source: string; // transcript | personal_note | conversation | session
   RefID: number /* int64 */;
   Title: string;
   Date: string /* RFC 3339 */ | null;
@@ -218,6 +249,7 @@ export interface SearchSources {
   Transcripts: boolean;
   Notes: boolean;
   Sessions: boolean;
+  Conversations: boolean;
 }
 
 //////////
@@ -393,6 +425,10 @@ export interface Session {
   started_at: string /* RFC 3339 */;
   ended_at: string /* RFC 3339 */ | null;
   kind: SessionKind; // regular | setup
+  /**
+   * DocumentID is the transcript or conversation this session debriefs, if any.
+   */
+  document_id: number /* int64 */ | null;
 }
 export interface Message {
   id: number /* int64 */;

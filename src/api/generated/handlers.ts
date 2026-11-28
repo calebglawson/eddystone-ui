@@ -27,11 +27,20 @@ export interface SessionDetail {
   suggestions: database.ProfileSuggestion[];
   offers: database.Offer[];
   /**
+   * Debrief is the transcript or conversation the session talks through, if any.
+   */
+  debrief: DebriefRef | null;
+  /**
    * Context is the latest context size; null until a reply since the API started.
    */
   context: { tokens: number; window: number } | null;
   note_pending: boolean;
   note_error: string;
+}
+export interface DebriefRef {
+  id: number /* int64 */;
+  title: string;
+  kind: any /* database.DocumentKind */;
 }
 export interface DiscardResult {
   removed: number /* int64 */;
@@ -95,6 +104,11 @@ export interface QuestionnaireSummary {
   name: string;
   cadence_days: number /* int */;
   last_completed: string /* RFC 3339 */ | null;
+  /**
+   * About says what the questionnaire measures, so it can be read before taking it.
+   */
+  about: string;
+  item_count: number /* int */;
   /**
    * Active is whether the user does this questionnaire; one that is off is never due.
    */

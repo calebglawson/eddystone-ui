@@ -421,7 +421,17 @@ export default function SessionPage() {
         </button>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-semibold">{session.title || "Session"}</h1>
-          <p className="text-xs text-muted">{formatDate(session.started_at)}</p>
+          <p className="text-xs text-muted">
+            {formatDate(session.started_at)}
+            {detail.data!.debrief && (
+              <>
+                {" · "}
+                <Link to={`/history/${detail.data!.debrief.id}`} className="underline">
+                  Debrief: {detail.data!.debrief.title}
+                </Link>
+              </>
+            )}
+          </p>
         </div>
         {!ended ? (
           <Button

@@ -46,9 +46,20 @@ function QuestionnaireChoices({ all, titled }: { all: QuestionnaireSummary[]; ti
       <p className="mb-1 text-xs text-muted">Switch on the ones you want to do. Switched-off ones never come due.</p>
       <ul className="divide-y divide-line rounded-xl border border-line bg-card">
         {all.map((i) => (
-          <li key={i.code} className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm">
+          <li key={i.code} className="flex min-h-11 items-start gap-3 px-4 py-2 text-sm">
             <Switch label={`Do ${i.name}`} checked={i.active} disabled={set.isPending} onChange={(active) => set.mutate({ code: i.code, active })} />
-            <span className={`min-w-0 flex-1 ${i.active ? "" : "text-muted"}`}>{i.name}</span>
+            {i.about ? (
+              <details className={`min-w-0 flex-1 ${i.active ? "" : "text-muted"}`}>
+                <summary className="cursor-pointer" title="What it measures">
+                  {i.name}
+                </summary>
+                <p className="mt-1 text-xs text-muted">
+                  {i.about} {i.item_count} questions.
+                </p>
+              </details>
+            ) : (
+              <span className={`min-w-0 flex-1 ${i.active ? "" : "text-muted"}`}>{i.name}</span>
+            )}
             <span className="shrink-0 text-xs text-muted">
               {i.cadence_days ? `every ${i.cadence_days} days` : "any time"}
               {i.last_completed && ` · last ${formatDay(i.last_completed)}`}

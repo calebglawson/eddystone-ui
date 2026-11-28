@@ -25,7 +25,9 @@ export default function DocumentPage() {
             ? `Recorded session (you and ${d.other_label ?? "your therapist"})`
             : d.kind === "transcript"
               ? `Transcript${d.self_label ? ` (you are ${d.self_label})` : ""} · ${d.filename}`
-              : `Personal note · ${d.filename}`}
+              : d.kind === "conversation"
+                ? `Conversation${d.self_label ? ` (you are ${d.self_label})` : ""}`
+                : `Personal note · ${d.filename}`}
           {d.occurred_on && ` · ${formatDay(d.occurred_on)}`}
             </>
           }
@@ -36,6 +38,12 @@ export default function DocumentPage() {
       {d.status === "pending" && <p className="text-muted">Summarizing…</p>}
       {d.status === "recording" && <p className="text-muted">This recording hasn't been saved yet. Finish it from History.</p>}
       {d.status === "failed" && <p className="text-danger">{d.error}</p>}
+      {d.untranscribed_audio > 0 && (
+        <p className="text-sm text-muted">
+          {d.untranscribed_audio === 1 ? "1 voice message wasn't" : `${d.untranscribed_audio} voice messages weren't`} transcribed: speech-to-text
+          isn't set up, or the audio was too long.
+        </p>
+      )}
       {g && (
         <>
           <Card>
