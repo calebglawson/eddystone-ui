@@ -92,6 +92,10 @@ function Questionnaire({ def, onDone }: { def: QuestionnaireDefinition; onDone: 
     const nextItem = pageItems.find((it) => it.id !== id && next[it.id] === undefined && pageItems.indexOf(it) > pageItems.findIndex((x) => x.id === id));
     if (nextItem) setTimeout(() => document.getElementById(`q-${nextItem.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
   };
+  const goToPage = (p: number) => {
+    setPage(p);
+    window.scrollTo({ top: 0 });
+  };
   const send = () => {
     const payload = Object.fromEntries(items.filter((it) => answers[it.id] !== undefined).map((it) => [it.id, answers[it.id]]));
     submit.mutate(payload, {
@@ -158,11 +162,11 @@ function Questionnaire({ def, onDone }: { def: QuestionnaireDefinition; onDone: 
         );
       })}
       <div className="flex justify-between">
-        <Button variant="ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>
+        <Button variant="ghost" disabled={page === 0} onClick={() => goToPage(page - 1)}>
           Back
         </Button>
         {page < pages - 1 ? (
-          <Button disabled={!pageDone} onClick={() => setPage(page + 1)}>
+          <Button disabled={!pageDone} onClick={() => goToPage(page + 1)}>
             Next
           </Button>
         ) : (
