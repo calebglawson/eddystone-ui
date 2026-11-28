@@ -761,7 +761,7 @@ function exchanges(messages: Message[], commitments: Commitment[], goals: Goal[]
 const commitmentLabel = (c: Commitment) =>
   ({ active: "Commitment", done: "Done", dropped: "Dropped", proposed: "Suggested" })[c.status] +
   `: ${c.description}` +
-  (c.status === "active" && c.due_on ? ` (check in ${formatDay(c.due_on)})` : "");
+  (c.status === "active" && c.due_on ? ` (due ${formatDay(c.due_on)})` : "");
 
 const goalLabel = (g: Goal) => ({ active: "Goal", achieved: "Achieved", dropped: "Dismissed goal", proposed: "Suggested goal" })[g.status] + `: ${g.title}`;
 

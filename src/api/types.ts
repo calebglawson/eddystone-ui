@@ -34,9 +34,9 @@ export type TimelineEvent = {
 export type TimelineInput = Omit<TimelineEvent, "id">;
 
 export type Scored = { code: string; name: string; raw: number; min: number; max: number; band?: string; band_source?: string; parent?: string };
-export type MeasureResult = { scores: Scored[]; skipped?: number; safety_concern?: boolean };
-export type InstrumentResponse = { id: number; instrument_code: string; scores: MeasureResult; completed_at: string; explanation_md: string | null };
-export type InstrumentSummary = {
+export type QuestionnaireResult = { scores: Scored[]; skipped?: number; safety_concern?: boolean };
+export type QuestionnaireResponse = { id: number; questionnaire_code: string; scores: QuestionnaireResult; completed_at: string; explanation_md: string | null };
+export type QuestionnaireSummary = {
   code: string;
   name: string;
   cadence_days: number;
@@ -47,7 +47,7 @@ export type InstrumentSummary = {
   /** Each past result's top-level scores, oldest first. */
   history: { date: string; scores: Scored[] }[];
 };
-export type InstrumentDefinition = {
+export type QuestionnaireDefinition = {
   code: string;
   name: string;
   citation: string;
@@ -113,11 +113,11 @@ export type MergeResult = { slug: string; without_pages: string[] };
 export type TagMap = { frameworks: Record<string, string>; tags: Record<string, string> };
 export type TagSet = { framework: string; tags: string[] };
 export type TagChange = { slug: string; title: string; draft: boolean; from: TagSet; to: TagSet };
-export type RetagPreview = { map: TagMap; changes: TagChange[] };
+export type TidyTagsPreview = { map: TagMap; changes: TagChange[] };
 
 export type Session = { id: number; title: string; started_at: string; ended_at: string | null; kind: "regular" | "setup" };
 /** A card Eddy showed in a session: pick a voice, or take a questionnaire (code). */
-export type Offer = { id: number; kind: "voice" | "measure"; code: string; created_at: string };
+export type Offer = { id: number; kind: "voice" | "questionnaire"; code: string; created_at: string };
 /** A session as listed: with its note's themes and summary once it has ended. */
 export type SessionListItem = Session & { themes: string[] | null; summary_md: string | null };
 export type Message = { id: number; role: "user" | "assistant"; text: string; created_at: string };

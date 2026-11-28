@@ -12,9 +12,9 @@ import type {
   GoalPatch,
   ProfileSuggestion,
   SuggestionPatch,
-  InstrumentDefinition,
-  InstrumentResponse,
-  InstrumentSummary,
+  QuestionnaireDefinition,
+  QuestionnaireResponse,
+  QuestionnaireSummary,
   Patterns,
   Profile,
   Identity,
@@ -27,7 +27,7 @@ import type {
   Memory,
   MergeResult,
   MergeSuggestion,
-  RetagPreview,
+  TidyTagsPreview,
   RetiredSkill,
   TagMap,
   Skill,
@@ -41,7 +41,8 @@ export const keys = {
   people: ["people"],
   memory: ["memory"],
   timeline: ["timeline"],
-  instruments: ["instruments"],
+  questionnaires: ["questionnaires"],
+  questionnaire: (code: string) => ["questionnaire", code],
   responses: (code: string) => ["responses", code],
   library: ["library"],
   sessions: ["sessions"],
@@ -76,21 +77,21 @@ export const useTranscriptSpeakers = () =>
 export const useProfile = () => useQuery({ queryKey: keys.profile, queryFn: () => api.get<Profile>("/profile") });
 export const useTimeline = () => useQuery({ queryKey: keys.timeline, queryFn: () => api.get<TimelineEvent[]>("/timeline") });
 // Lists that say what's due refetch when the app comes back into view, which on a phone may be hours later.
-export const useInstruments = () =>
-  useQuery({ queryKey: keys.instruments, queryFn: () => api.get<InstrumentSummary[]>("/instruments"), refetchOnWindowFocus: true });
+export const useQuestionnaires = () =>
+  useQuery({ queryKey: keys.questionnaires, queryFn: () => api.get<QuestionnaireSummary[]>("/questionnaires"), refetchOnWindowFocus: true });
 /** Switch a questionnaire on or off. */
-export const useSetMeasureActive = () => {
+export const useSetQuestionnaireActive = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ code, active }: { code: string; active: boolean }) => api.put<void>(`/instruments/${code}/active`, { active }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.instruments }),
+    mutationFn: ({ code, active }: { code: string; active: boolean }) => api.put<void>(`/questionnaires/${code}/active`, { active }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.questionnaires }),
   });
 };
-export const useInstrument = (code: string) =>
-  useQuery({ queryKey: ["instrument", code], queryFn: () => api.get<InstrumentDefinition>(`/instruments/${code}`), staleTime: Infinity });
-export const useResponses = (code: string) =>
-  useQuery({ queryKey: keys.responses(code), queryFn: () => api.get<InstrumentResponse[]>(`/instruments/${code}/responses`) });
-export const usePatterns = () => useQuery({ queryKey: ["patterns"], queryFn: () => api.get<Patterns>("/progress/patterns") });
+export const useQuestionnaire = (code: string) =>
+  useQuery({ queryKey: keys.questionnaire(code), queryFn: () => api.get<QuestionnaireDefinition>(`/questionnaires/${code}`), staleTime: Infinity });
+export const useQuestionnaireResponses = (code: string) =>
+  useQuery({ queryKey: keys.responses(code), queryFn: () => api.get<QuestionnaireResponse[]>(`/questionnaires/${code}/responses`) });
+export const usePatterns = () => useQuery({ queryKey: ["patterns"], queryFn: () => api.get<Patterns>("/insights/patterns") });
 export const useLibrary = () => useQuery({ queryKey: keys.library, queryFn: () => api.get<Skill[]>("/library") });
 /** Looks up a skill's title by slug, falling back to the slug while the library loads or for retired skills. */
 export function useSkillTitle() {
@@ -138,7 +139,7 @@ export const useRetiredSkill = (slug: string, enabled: boolean) =>
   });
 export const useEditSkill = () => useLibraryMutation(({ slug, markdown }: { slug: string; markdown: string }) => api.put<Skill>(`/library/${slug}`, { markdown }));
 export const useRetireSkill = () => useLibraryMutation((slug: string) => api.del(`/library/${slug}`));
-export const useRestoreSkill = () => useLibraryMutation((slug: string) => api.del(`/library/${slug}/edit`));
+export const useRestoreSkill = () => useLibraryMutation((slug: string) => api.post(`/library/${slug}/restore`));
 export const useOverlaps = () => useQuery({ queryKey: ["overlaps"], queryFn: () => api.get<MergeSuggestion[]>("/library/overlaps") });
 export function useFindOverlaps() {
   const qc = useQueryClient();
@@ -163,11 +164,11 @@ export function useMergeSkills() {
 }
 
 /** Asks Claude for a consolidated framework and tag vocabulary; nothing is saved. */
-export const usePreviewRetag = () => useMutation({ mutationFn: () => api.post<RetagPreview>("/library/retag/preview") });
-export function useApplyRetag() {
+export const usePreviewTidyTags = () => useMutation({ mutationFn: () => api.post<TidyTagsPreview>("/library/tidy-tags/preview") });
+export function useApplyTidyTags() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (map: TagMap) => api.post<{ changed: number }>("/library/retag/apply", { map }),
+    mutationFn: (map: TagMap) => api.post<{ changed: number }>("/library/tidy-tags/apply", { map }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: keys.library });
       qc.invalidateQueries({ queryKey: keys.drafts });
@@ -308,10 +309,10 @@ export function useDeleteTimelineEvent() {
 export function useSubmitResponse(code: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (answers: Record<number, number>) => api.post<InstrumentResponse>(`/instruments/${code}/responses`, { answers }),
+    mutationFn: (answers: Record<number, number>) => api.post<QuestionnaireResponse>(`/questionnaires/${code}/responses`, { answers }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: keys.responses(code) });
-      qc.invalidateQueries({ queryKey: keys.instruments });
+      qc.invalidateQueries({ queryKey: keys.questionnaires });
     },
   });
 }
@@ -319,7 +320,7 @@ export function useSubmitResponse(code: string) {
 export function useExplain(code: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api.post<{ explanation_md: string }>(`/instruments/${code}/responses/${id}/explain`),
+    mutationFn: (id: number) => api.post<{ explanation_md: string }>(`/questionnaires/${code}/responses/${id}/explain`),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.responses(code) }),
   });
 }
@@ -390,10 +391,10 @@ export function useFinishRecording() {
   });
 }
 
-export function useRedigest() {
+export function useResummarize() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api.post(`/documents/${id}/digest`),
+    mutationFn: (id: number) => api.post(`/documents/${id}/summarize`),
     onSuccess: (_, id) => {
       qc.invalidateQueries({ queryKey: keys.documents });
       qc.invalidateQueries({ queryKey: keys.document(id) });
@@ -438,7 +439,7 @@ export function useCreateDraftJob() {
 export function useRetryDraftJob() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api.post(`/skill-jobs/${id}/retry`),
+    mutationFn: (id: number) => api.post(`/books/jobs/${id}/retry`),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.books }),
   });
 }

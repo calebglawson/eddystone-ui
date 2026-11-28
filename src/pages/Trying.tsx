@@ -186,7 +186,7 @@ function CommitmentForm({ goalId, onClose }: { goalId?: number; onClose: () => v
       <textarea className={inputClass} autoFocus rows={2} placeholder="Something to try, in your words" value={description} onChange={(e) => setDescription(e.target.value)} />
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="text-xs text-muted">
-          Check in on
+          Due
           <input type="date" className={`${inputClass} mt-1`} value={due} onChange={(e) => setDue(e.target.value)} />
         </label>
         {goalId === undefined && (

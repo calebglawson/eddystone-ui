@@ -1,20 +1,20 @@
 import { Link } from "react-router-dom";
-import { useInstrument, useResponses } from "../api/queries";
+import { useQuestionnaire, useQuestionnaireResponses } from "../api/queries";
 import { Card } from "./ui";
 import { formatDate, linkClass } from "../format";
 
 /** Personality and childhood experiences: traits and history, taken once or rarely. */
 export function PersonalitySection() {
-  const responses = useResponses("ipip-neo-120");
-  const def = useInstrument("ipip-neo-120");
-  const ace = useResponses("ace");
+  const responses = useQuestionnaireResponses("ipip-neo-120");
+  const def = useQuestionnaire("ipip-neo-120");
+  const ace = useQuestionnaireResponses("ace");
   const latest = responses.data?.[responses.data.length - 1];
   return (
     <section className="space-y-3">
       <div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
           <h2 className="font-semibold">Personality: Big Five (IPIP-NEO-120)</h2>
-          <Link to={latest ? "/measures/ipip-neo-120" : "/measures/ipip-neo-120?take=1"} className={`${linkClass} text-sm`}>
+          <Link to={latest ? "/questionnaires/ipip-neo-120" : "/questionnaires/ipip-neo-120?take=1"} className={`${linkClass} text-sm`}>
             {latest ? "See results" : "Take it (about 15 minutes)"}
           </Link>
         </div>
@@ -42,7 +42,7 @@ export function PersonalitySection() {
         <span>
           Adverse Childhood Experiences <span className="text-muted">(optional, taken once; sensitive)</span>
         </span>
-        <Link to="/measures/ace" className={linkClass}>
+        <Link to="/questionnaires/ace" className={linkClass}>
           {ace.data?.length ? "See result" : "Open"}
         </Link>
       </div>

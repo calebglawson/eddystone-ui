@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { useInstruments, useSetMeasureActive } from "../api/queries";
-import type { InstrumentSummary, Scored } from "../api/types";
+import { useQuestionnaires, useSetQuestionnaireActive } from "../api/queries";
+import type { QuestionnaireSummary, Scored } from "../api/types";
 import { Sparkline } from "../components/Charts";
 import { Card, Status, Switch } from "../components/ui";
 import { formatDay, linkClass } from "../format";
@@ -10,10 +10,10 @@ const BACKGROUND = new Set(["ace", "ipip-neo-120"]);
 
 /** Check-in questionnaires: what's due, the scores over time, and which ones you do. */
 export default function CheckInsPage() {
-  const instruments = useInstruments();
-  const list = (instruments.data ?? []).filter((i) => !BACKGROUND.has(i.code));
+  const questionnaires = useQuestionnaires();
+  const list = (questionnaires.data ?? []).filter((i) => !BACKGROUND.has(i.code));
   // Cards for questionnaires with results: due first, then the ones you do, then switched-off ones.
-  const rank = (i: InstrumentSummary) => Number(i.due) * 2 + Number(i.active);
+  const rank = (i: QuestionnaireSummary) => Number(i.due) * 2 + Number(i.active);
   const taken = list.filter((i) => i.history.length > 0).sort((a, b) => rank(b) - rank(a));
   // Check-ins without a card yet, each with its own switch.
   const rest = list.filter((i) => !taken.includes(i));
@@ -21,24 +21,24 @@ export default function CheckInsPage() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">Questionnaires you take on a schedule, and how the scores change.</p>
-      <Status loading={instruments.isLoading} error={instruments.error} />
+      <Status loading={questionnaires.isLoading} error={questionnaires.error} />
       {taken.length > 0 && (
         <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {taken.map((i) => (
             <li key={i.code}>
-              <CheckIn instrument={i} />
+              <CheckIn questionnaire={i} />
             </li>
           ))}
         </ol>
       )}
-      <MeasureChoices all={rest} titled={taken.length > 0} />
+      <QuestionnaireChoices all={rest} titled={taken.length > 0} />
     </div>
   );
 }
 
 /** Questionnaires without a card, each with a switch for whether you do it. Ones that are off are never due. */
-function MeasureChoices({ all, titled }: { all: InstrumentSummary[]; titled: boolean }) {
-  const set = useSetMeasureActive();
+function QuestionnaireChoices({ all, titled }: { all: QuestionnaireSummary[]; titled: boolean }) {
+  const set = useSetQuestionnaireActive();
   if (all.length === 0) return null;
   return (
     <div className={titled ? "mt-4" : ""}>
@@ -53,7 +53,7 @@ function MeasureChoices({ all, titled }: { all: InstrumentSummary[]; titled: boo
               {i.cadence_days ? `every ${i.cadence_days} days` : "any time"}
               {i.last_completed && ` · last ${formatDay(i.last_completed)}`}
             </span>
-            <Link to={`/measures/${i.code}?take=1`} className={`${linkClass} -my-2 shrink-0 px-1 text-xs`}>
+            <Link to={`/questionnaires/${i.code}?take=1`} className={`${linkClass} -my-2 shrink-0 px-1 text-xs`}>
               Take ›
             </Link>
           </li>
@@ -65,14 +65,14 @@ function MeasureChoices({ all, titled }: { all: InstrumentSummary[]; titled: boo
 }
 
 /** One questionnaire: latest scores with a trend, the change since last time in plain words, and when it's next due. */
-function CheckIn({ instrument: i }: { instrument: InstrumentSummary }) {
+function CheckIn({ questionnaire: i }: { questionnaire: QuestionnaireSummary }) {
   const latest = i.history.at(-1);
   const previous = i.history.at(-2);
-  const set = useSetMeasureActive();
+  const set = useSetQuestionnaireActive();
   return (
     <Card className="flex h-full flex-col gap-2">
       <div className="flex items-start justify-between gap-3">
-        <Link to={`/measures/${i.code}`} className={`font-medium underline underline-offset-2 ${i.active ? "" : "text-muted"}`}>
+        <Link to={`/questionnaires/${i.code}`} className={`font-medium underline underline-offset-2 ${i.active ? "" : "text-muted"}`}>
           {i.name}
         </Link>
         <Switch label={i.active ? `Switch off ${i.name}` : `Switch on ${i.name}`} checked={i.active} disabled={set.isPending} onChange={(active) => set.mutate({ code: i.code, active })} />
@@ -110,7 +110,7 @@ function CheckIn({ instrument: i }: { instrument: InstrumentSummary }) {
       <div className="mt-auto flex items-center justify-between gap-2 pt-1 text-xs text-muted">
         <span>{dueText(i)}</span>
         {(i.due || !latest) && (
-          <Link to={`/measures/${i.code}?take=1`} className="inline-flex min-h-10 items-center rounded-lg bg-water px-3 text-sm font-medium text-on-water">
+          <Link to={`/questionnaires/${i.code}?take=1`} className="inline-flex min-h-10 items-center rounded-lg bg-water px-3 text-sm font-medium text-on-water">
             Take now
           </Link>
         )}
@@ -129,7 +129,7 @@ function change(before: Scored, now: Scored, since: string) {
   return `${d > 0 ? "Up" : "Down"} ${fmt(Math.abs(d))} since ${formatDay(since)}`;
 }
 
-function dueText(i: InstrumentSummary) {
+function dueText(i: QuestionnaireSummary) {
   if (!i.active) return "Switched off";
   if (!i.last_completed) return i.cadence_days ? `Every ${i.cadence_days} days` : "Take any time";
   if (i.due) return "Due now";

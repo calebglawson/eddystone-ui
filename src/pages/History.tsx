@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useDeleteDocument, useDocuments, useFinishRecording, useRedigest, useTranscriptSpeakers, useUploadDocuments } from "../api/queries";
+import { useDeleteDocument, useDocuments, useFinishRecording, useResummarize, useTranscriptSpeakers, useUploadDocuments } from "../api/queries";
 import { ConsentCheckbox } from "../components/Consent";
 import { useRecorder } from "../voice/hooks";
 import { Button, Card, Chip, FileButton, Status } from "../components/ui";
@@ -40,7 +40,7 @@ export default function HistoryPage() {
   const [kind, setKind] = useState<"all" | Kind>("all");
   const docs = useDocuments();
   const hidden = useHidden();
-  const redigest = useRedigest();
+  const resummarize = useResummarize();
   const del = useDeleteDocument();
   const finish = useFinishRecording();
   const rec = useRecorder();
@@ -109,8 +109,8 @@ export default function HistoryPage() {
                       </>
                     ))}
                   {d.status === "failed" && (
-                    <Button variant="ghost" disabled={redigest.isPending} onClick={() => redigest.mutate(d.id)}>
-                      {redigest.isPending && redigest.variables === d.id ? "Retrying…" : "Retry"}
+                    <Button variant="ghost" disabled={resummarize.isPending} onClick={() => resummarize.mutate(d.id)}>
+                      {resummarize.isPending && resummarize.variables === d.id ? "Retrying…" : "Retry"}
                     </Button>
                   )}
                   <Button variant="link" onClick={() => deferDelete(`Deleted "${d.title}"`, [`doc:${d.id}`], () => del.mutate(d.id))}>
@@ -123,7 +123,7 @@ export default function HistoryPage() {
         </ol>
           </div>
         ))}
-        <Status error={finish.error ?? redigest.error} />
+        <Status error={finish.error ?? resummarize.error} />
       </section>
     </div>
   );

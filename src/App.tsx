@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
-import { Navigate, NavLink, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 import Home from "./pages/Home";
 import { Tabs } from "./components/Tabs";
 import { PageTitle, Status } from "./components/ui";
@@ -13,7 +13,7 @@ import { NoticeGate, SafetyPage } from "./components/Notice";
 const SessionPage = lazy(() => import("./pages/Session"));
 const SessionsPage = lazy(() => import("./pages/Sessions"));
 const ProfilePage = lazy(() => import("./pages/Profile"));
-const MeasurePage = lazy(() => import("./pages/Measure"));
+const QuestionnairePage = lazy(() => import("./pages/QuestionnairePage"));
 const CheckInsPage = lazy(() => import("./pages/CheckIns"));
 const PatternsPage = lazy(() => import("./pages/Patterns"));
 const LibraryPage = lazy(() => import("./pages/Library"));
@@ -29,15 +29,15 @@ const nav: { to: string; label: string; icon: IconName; prefixes: string[] }[] =
   { to: "/", label: "Home", icon: "home", prefixes: ["/sessions"] },
   { to: "/trying", label: "Trying", icon: "trying", prefixes: ["/trying"] },
   { to: "/library", label: "Library", icon: "library", prefixes: ["/library"] },
-  { to: "/insights", label: "Insights", icon: "progress", prefixes: ["/insights", "/progress", "/measures"] },
+  { to: "/insights", label: "Insights", icon: "insights", prefixes: ["/insights", "/progress", "/questionnaires"] },
   { to: "/you", label: "You", icon: "you", prefixes: ["/you", "/history", "/record"] },
 ];
 
-const BACKGROUND_MEASURES = ["/measures/ipip-neo-120", "/measures/ace"];
+const BACKGROUND_QUESTIONNAIRES = ["/questionnaires/ipip-neo-120", "/questionnaires/ace"];
 
 function useSection() {
   const path = useLocation().pathname;
-  if (BACKGROUND_MEASURES.some((p) => path.startsWith(p))) return "/you";
+  if (BACKGROUND_QUESTIONNAIRES.some((p) => path.startsWith(p))) return "/you";
   return nav.find((n) => (n.to === "/" ? path === "/" : false) || n.prefixes.some((p) => path.startsWith(p)))?.to ?? null;
 }
 
@@ -79,7 +79,8 @@ export default function App() {
               <Route path="patterns" element={<PatternsPage />} />
             </Route>
             <Route path="/progress" element={<Navigate to="/insights" replace />} />
-            <Route path="/measures/:code" element={<MeasurePage />} />
+            <Route path="/questionnaires/:code" element={<QuestionnairePage />} />
+            <Route path="/measures/:code" element={<RedirectMeasure />} />
             <Route path="/you" element={<YouLayout />}>
               <Route index element={<Navigate to="profile" replace />} />
               <Route path="profile" element={<ProfilePage />} />
@@ -87,7 +88,7 @@ export default function App() {
               <Route path="history" element={<HistoryPage />} />
             </Route>
             <Route path="/profile" element={<Navigate to="/you/profile" replace />} />
-            <Route path="/profile/big-five" element={<Navigate to="/measures/ipip-neo-120" replace />} />
+            <Route path="/profile/big-five" element={<Navigate to="/questionnaires/ipip-neo-120" replace />} />
             <Route path="/history" element={<Navigate to="/you/history" replace />} />
             <Route path="/history/:id" element={<DocumentPage />} />
             <Route path="/record" element={<RecordPage />} />
@@ -222,4 +223,11 @@ function NotFound() {
       </NavLink>
     </div>
   );
+}
+
+/** Questionnaires lived at /measures/:code; old links keep working. */
+function RedirectMeasure() {
+  const { code } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`/questionnaires/${code}${search}`} replace />;
 }

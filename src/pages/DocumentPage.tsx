@@ -1,5 +1,5 @@
 import { useParams } from "react-router-dom";
-import { useDocument, useRedigest, useSuggestions } from "../api/queries";
+import { useDocument, useResummarize, useSuggestions } from "../api/queries";
 import { SuggestionCard } from "../components/SuggestionCard";
 import { BackLink, Button, Card, Markdown, PageTitle, Status } from "../components/ui";
 import { formatDay } from "../format";
@@ -7,7 +7,7 @@ import { formatDay } from "../format";
 export default function DocumentPage() {
   const id = Number(useParams().id);
   const doc = useDocument(id);
-  const redigest = useRedigest();
+  const resummarize = useResummarize();
   const suggestions = useSuggestions({ document_id: id });
 
   if (!doc.data) return <Status loading={doc.isLoading} error={doc.error} />;
@@ -77,10 +77,10 @@ export default function DocumentPage() {
       )}
       {d.status !== "pending" && (
         <div>
-          <Button variant="ghost" disabled={redigest.isPending} onClick={() => redigest.mutate(d.id)}>
-            {redigest.isPending ? "Summarizing…" : "Summarize again"}
+          <Button variant="ghost" disabled={resummarize.isPending} onClick={() => resummarize.mutate(d.id)}>
+            {resummarize.isPending ? "Summarizing…" : "Summarize again"}
           </Button>
-          <Status error={redigest.error} />
+          <Status error={resummarize.error} />
         </div>
       )}
     </article>

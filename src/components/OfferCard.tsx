@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useInstrument } from "../api/queries";
+import { useQuestionnaire } from "../api/queries";
 import type { Offer } from "../api/types";
 import { usePlayer, useVoices, useVoiceStatus } from "../voice/hooks";
 import { play, stopSpeaking } from "../voice/player";
@@ -11,7 +11,7 @@ const SAMPLE = "Hi, this is how I'd sound reading replies to you.";
 
 /** A card Eddy showed: choose a read-aloud voice, or open a questionnaire. */
 export function OfferCard({ offer }: { offer: Offer }) {
-  return offer.kind === "voice" ? <VoiceOffer id={offer.id} /> : <MeasureOffer code={offer.code} />;
+  return offer.kind === "voice" ? <VoiceOffer id={offer.id} /> : <QuestionnaireOffer code={offer.code} />;
 }
 
 // Kokoro voice ids look like "af_heart": a = American, b = British; f/m = female/male voice.
@@ -66,13 +66,13 @@ function VoiceOffer({ id }: { id: number }) {
   );
 }
 
-function MeasureOffer({ code }: { code: string }) {
-  const def = useInstrument(code);
+function QuestionnaireOffer({ code }: { code: string }) {
+  const def = useQuestionnaire(code);
   return (
     <Card className="border-water bg-water-soft/40">
       <div className="mb-1 text-xs uppercase tracking-wide text-muted">Questionnaire</div>
       <p className="text-sm font-medium">{def.data?.name ?? code}</p>
-      <Link to={`/measures/${code}?take=1`} className="mt-2 inline-flex min-h-10 items-center text-sm text-water underline">
+      <Link to={`/questionnaires/${code}?take=1`} className="mt-2 inline-flex min-h-10 items-center text-sm text-water underline">
         Take it now ›
       </Link>
     </Card>

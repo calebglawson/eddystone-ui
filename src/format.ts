@@ -18,10 +18,10 @@ export function localToday() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** An active commitment whose check-in date has passed. */
+/** An active commitment whose due date has passed. */
 export const isOverdue = (c: { status: string; due_on: string | null }) => c.status === "active" && Boolean(c.due_on) && c.due_on! < localToday();
 
-/** Soonest check-in first; no date last; then newest first. */
+/** Soonest due date first; no date last; then newest first. */
 export const byDue = (a: { due_on: string | null; created_at: string }, b: { due_on: string | null; created_at: string }) =>
   (a.due_on ?? "9999").localeCompare(b.due_on ?? "9999") || b.created_at.localeCompare(a.created_at);
 

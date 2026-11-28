@@ -43,7 +43,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
         )}
         {c.due_on && (
           <span className={`whitespace-nowrap normal-case ${isOverdue(c) ? "font-medium text-danger" : ""}`}>
-            {isOverdue(c) ? "overdue · " : ""}check in {formatDay(c.due_on)}
+            {isOverdue(c) ? "overdue · " : ""}due {formatDay(c.due_on)}
           </span>
         )}
         {goal && (

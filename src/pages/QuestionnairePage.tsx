@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { useExplain, useInstrument, useResponses, useSubmitResponse } from "../api/queries";
-import type { InstrumentDefinition, InstrumentResponse, ScoreMeta, Scored } from "../api/types";
+import { useExplain, useQuestionnaire, useQuestionnaireResponses, useSubmitResponse } from "../api/queries";
+import type { QuestionnaireDefinition, QuestionnaireResponse, ScoreMeta, Scored } from "../api/types";
 import { LineChart } from "../components/LineChart";
 import { BackLink, Button, Card, Markdown, PageTitle, Status, SwitchRow } from "../components/ui";
 import { formatDate } from "../format";
@@ -10,11 +10,11 @@ import { CrisisCard } from "../components/Notice";
 const PAGE_SIZE = 10;
 const storageKey = (code: string) => `eddystone.measure.${code}.answers`;
 
-export default function MeasurePage() {
+export default function QuestionnairePage() {
   const code = useParams().code!;
   const [params, setParams] = useSearchParams();
-  const def = useInstrument(code);
-  const responses = useResponses(code);
+  const def = useQuestionnaire(code);
+  const responses = useQuestionnaireResponses(code);
   if (!def.data || !responses.data) return <Status loading={def.isLoading || responses.isLoading} error={def.error ?? responses.error} />;
   const taking = params.get("take") === "1" || responses.data.length === 0;
   const background = code === "ace" || code === "ipip-neo-120";
@@ -35,7 +35,7 @@ export default function MeasurePage() {
   );
 }
 
-function About({ def }: { def: InstrumentDefinition }) {
+function About({ def }: { def: QuestionnaireDefinition }) {
   return (
     <Card className="text-xs text-muted">
       {def.note && <p className="mb-2">{def.note}</p>}
@@ -58,7 +58,7 @@ function loadAnswers(code: string): Record<number, number> {
   }
 }
 
-function Questionnaire({ def, onDone }: { def: InstrumentDefinition; onDone: () => void }) {
+function Questionnaire({ def, onDone }: { def: QuestionnaireDefinition; onDone: () => void }) {
   const submit = useSubmitResponse(def.code);
   const [answers, setAnswers] = useState<Record<number, number>>(() => loadAnswers(def.code));
   const [skipOptional, setSkipOptional] = useState(false);
@@ -168,7 +168,7 @@ function Questionnaire({ def, onDone }: { def: InstrumentDefinition; onDone: () 
   );
 }
 
-function Results({ def, responses, onRetake }: { def: InstrumentDefinition; responses: InstrumentResponse[]; onRetake: () => void }) {
+function Results({ def, responses, onRetake }: { def: QuestionnaireDefinition; responses: QuestionnaireResponse[]; onRetake: () => void }) {
   const latest = responses[responses.length - 1];
   const tops = latest.scores.scores.filter((s) => !s.parent);
   return (
@@ -283,7 +283,7 @@ function Interpretation({ score: s, meta }: { score: Scored; meta: ScoreMeta }) 
 }
 
 /** Claude's plain-language reading of a result, written on request and kept. */
-function Explanation({ code, response }: { code: string; response: InstrumentResponse }) {
+function Explanation({ code, response }: { code: string; response: QuestionnaireResponse }) {
   const explain = useExplain(code);
   return (
     <Card className="space-y-2">

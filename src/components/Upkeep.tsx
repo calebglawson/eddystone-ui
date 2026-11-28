@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useApplyRetag, useDismissOverlap, useFindOverlaps, useMergeSkills, useOverlaps, usePreviewRetag, useSkillTitle } from "../api/queries";
+import { useApplyTidyTags, useDismissOverlap, useFindOverlaps, useMergeSkills, useOverlaps, usePreviewTidyTags, useSkillTitle } from "../api/queries";
 import type { MergeSuggestion, TagChange } from "../api/types";
 import { deferDelete, useHidden } from "../lib/undo";
 import { Button, Card, Status } from "./ui";
@@ -62,8 +62,8 @@ function OverlapRow({ group: g }: { group: MergeSuggestion }) {
 
 /** Claude proposes one vocabulary for frameworks and tags; you see every change before it's saved. */
 export function TidyTags() {
-  const preview = usePreviewRetag();
-  const apply = useApplyRetag();
+  const preview = usePreviewTidyTags();
+  const apply = useApplyTidyTags();
   const [shown, setShown] = useState(true);
   const data = shown ? preview.data : undefined;
   return (

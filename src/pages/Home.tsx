@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useCommitments, useCreateSession, useInstruments, useSessions } from "../api/queries";
+import { useCommitments, useCreateSession, useQuestionnaires, useSessions } from "../api/queries";
 import { SessionRow } from "../components/SessionRow";
 import { Button, Card, SectionHead, Status } from "../components/ui";
 import { byDue, formatDate, formatDay, isOverdue } from "../format";
@@ -13,7 +13,7 @@ export default function Home() {
   const create = useCreateSession();
   const sessions = useSessions();
   const active = useCommitments("active");
-  const due = (useInstruments().data ?? []).filter((i) => i.due);
+  const due = (useQuestionnaires().data ?? []).filter((i) => i.due);
 
   // The server makes a first session a setup session; Profile offers setup again.
   const start = () => create.mutate({}, { onSuccess: (s) => navigate(`/sessions/${s.id}`) });
@@ -52,7 +52,7 @@ export default function Home() {
             <p className="mb-1 text-sm text-muted">Check-ins due</p>
             <div className="flex flex-wrap gap-2">
               {due.map((i) => (
-                <Link key={i.code} to={`/measures/${i.code}?take=1`} className="inline-flex min-h-10 items-center rounded-full border border-water px-3 text-sm text-water hover:bg-water-soft">
+                <Link key={i.code} to={`/questionnaires/${i.code}?take=1`} className="inline-flex min-h-10 items-center rounded-full border border-water px-3 text-sm text-water hover:bg-water-soft">
                   {i.name}
                 </Link>
               ))}
@@ -70,7 +70,7 @@ export default function Home() {
                 <p className="line-clamp-2 text-sm">{c.description}</p>
                 {c.due_on && (
                   <p className={`text-xs ${isOverdue(c) ? "font-medium text-danger" : "text-muted"}`}>
-                    {isOverdue(c) ? "Overdue: check in was " : "Check in "}
+                    {isOverdue(c) ? "Overdue: was due " : "Due "}
                     {formatDay(c.due_on)}
                   </p>
                 )}
