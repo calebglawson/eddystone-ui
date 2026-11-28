@@ -93,7 +93,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
   const [about, setAbout] = useState(s.about_text);
   const [title, setTitle] = useState(s.title);
   const [body, setBody] = useState(s.body_md);
-  const [when, setWhen] = useState(s.occurred_on?.slice(0, 10) ?? "");
+  const [when, setWhen] = useState(s.occurred_on ?? "");
   const [period, setPeriod] = useState(s.period_label);
   const where = s.kind === "about" ? "About me" : "your timeline";
   const hidden = useHidden();

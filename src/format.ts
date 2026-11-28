@@ -19,7 +19,7 @@ export function localToday() {
 }
 
 /** An active commitment whose check-in date has passed. */
-export const isOverdue = (c: { status: string; due_on: string | null }) => c.status === "active" && Boolean(c.due_on) && c.due_on!.slice(0, 10) < localToday();
+export const isOverdue = (c: { status: string; due_on: string | null }) => c.status === "active" && Boolean(c.due_on) && c.due_on! < localToday();
 
 /** Soonest check-in first; no date last; then newest first. */
 export const byDue = (a: { due_on: string | null; created_at: string }, b: { due_on: string | null; created_at: string }) =>

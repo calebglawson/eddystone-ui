@@ -18,7 +18,7 @@ export function GoalCard({ goal: g, children }: { goal: Goal; children?: React.R
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(g.title);
   const [why, setWhy] = useState(g.why_md);
-  const [target, setTarget] = useState(g.target_on?.slice(0, 10) ?? "");
+  const [target, setTarget] = useState(g.target_on ?? "");
   const patch = (p: GoalPatch) => save.mutate({ id: g.id, ...p }, { onSuccess: () => setEditing(false) });
   const hidden = useHidden();
   if (hidden.has(`goal:${g.id}`)) return null;

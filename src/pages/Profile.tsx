@@ -225,7 +225,7 @@ function Timeline() {
             <input
               type="date"
               className={inputClass}
-              value={editing.occurred_on?.slice(0, 10) ?? ""}
+              value={editing.occurred_on ?? ""}
               onChange={(e) => setEditing({ ...editing, occurred_on: e.target.value || null })}
             />
             <input className={inputClass} placeholder="Period (e.g. childhood, 2015-2018)" value={editing.period_label} onChange={(e) => setEditing({ ...editing, period_label: e.target.value })} />
@@ -277,7 +277,7 @@ function Timeline() {
               </div>
               {e.body_md && <Markdown>{e.body_md}</Markdown>}
               <div className="mt-1 flex gap-2">
-                <Button variant="link" onClick={() => setEditing({ ...e, occurred_on: e.occurred_on?.slice(0, 10) ?? null })}>
+                <Button variant="link" onClick={() => setEditing(e)}>
                   Edit
                 </Button>
                 <Button variant="link" onClick={() => deferDelete(`Deleted "${e.title}"`, [`timeline:${e.id}`], () => del.mutate(e.id))}>

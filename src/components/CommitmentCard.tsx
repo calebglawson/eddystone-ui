@@ -15,7 +15,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const [goalId, setGoalId] = useState(c.goal_id ?? 0);
   const [editing, setEditing] = useState(false);
   const [description, setDescription] = useState(c.description);
-  const [due, setDue] = useState(c.due_on?.slice(0, 10) ?? "");
+  const [due, setDue] = useState(c.due_on ?? "");
   const [followUp, setFollowUp] = useState(false);
   const [outcome, setOutcome] = useState(c.outcome_md ?? "");
   const [rating, setRating] = useState<number | null>(c.helpfulness);
