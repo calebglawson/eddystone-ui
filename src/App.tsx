@@ -147,7 +147,9 @@ function LibraryLayout() {
   const count = drafts.data?.filter((d) => !hidden.has(`draft:${d.slug}`)).length ?? 0;
   return (
     <div>
-      <PageTitle>Library</PageTitle>
+      <PageTitle subtitle="Widely taught skills from approaches like ACT, DBT and NVC, each citing its source. Claude draws on these in every session, so its suggestions come from established practice rather than improvisation.">
+        Library
+      </PageTitle>
       <Tabs
         items={[
           { to: "/library", label: "Skills", end: true },
