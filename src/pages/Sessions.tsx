@@ -6,10 +6,10 @@ import { BackLink, Chip, PageTitle, Status } from "../components/ui";
 import { inputClass } from "../format";
 import { useHidden } from "../lib/undo";
 
-type Filter = "all" | "noted" | "open";
+// Ending a session writes its note, so every ended session has one; the only split worth filtering is in progress.
+type Filter = "all" | "open";
 const filters: [Filter, string][] = [
   ["all", "All"],
-  ["noted", "Has note"],
   ["open", "In progress"],
 ];
 
@@ -29,7 +29,7 @@ export default function SessionsPage() {
   const shown = (sessions.data ?? []).filter(
     (s) =>
       !hidden.has(`session:${s.id}`) &&
-      (filter === "all" || (filter === "noted" ? Boolean(s.summary_md) : !s.ended_at)) &&
+      (filter === "all" || !s.ended_at) &&
       (!q || snippets.has(s.id) || [s.title, s.summary_md ?? "", ...(s.themes ?? [])].some((t) => t.toLowerCase().includes(q))),
   );
 
