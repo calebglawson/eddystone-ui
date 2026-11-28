@@ -22,7 +22,7 @@ export default function MeasurePage() {
   return (
     <div className="space-y-4">
       <div>
-        {background ? <BackLink to="/you/profile">Profile</BackLink> : <BackLink to="/progress">Progress</BackLink>}
+        {background ? <BackLink to="/you/profile">Profile</BackLink> : <BackLink to="/insights">Check-ins</BackLink>}
         <PageTitle>{def.data.name}</PageTitle>
       </div>
       {taking ? (

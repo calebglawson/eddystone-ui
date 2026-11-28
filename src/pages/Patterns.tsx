@@ -1,182 +1,49 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useInstruments, useLibrary, usePatterns, usePeople, useSetMeasureActive } from "../api/queries";
-import type { InstrumentSummary, Person, Scored } from "../api/types";
-import { MultiLineChart, Sparkline, type Series } from "../components/Charts";
-import { Card, PageTitle, Status, Switch } from "../components/ui";
-import { formatDay, linkClass } from "../format";
+import { usePatterns, usePeople } from "../api/queries";
+import type { Person } from "../api/types";
+import { MultiLineChart, type Series } from "../components/Charts";
+import { Status } from "../components/ui";
+import { formatDay } from "../format";
 
-// Taken once or rarely, and about who you are rather than change: these live under You and are always on (no switch).
-const BACKGROUND = new Set(["ace", "ipip-neo-120"]);
 const TOP_FEELINGS = 5;
 
-/** How things are changing: check-ins, feelings and themes over time, and what helped. */
-export default function ProgressPage() {
-  const instruments = useInstruments();
+/** What keeps coming up in sessions: feelings, the people and topics they were about, and themes. Inferred, not measured. */
+export default function PatternsPage() {
   const patterns = usePatterns();
-  const lib = useLibrary();
-  const list = (instruments.data ?? []).filter((i) => !BACKGROUND.has(i.code));
-  // Cards for questionnaires with results: due first, then the ones you do, then switched-off ones.
-  const rank = (i: InstrumentSummary) => Number(i.due) * 2 + Number(i.active);
-  const taken = list.filter((i) => i.history.length > 0).sort((a, b) => rank(b) - rank(a));
-  // Check-ins without a card yet, each with its own switch.
-  const rest = list.filter((i) => !taken.includes(i));
-  const skillTitle = (slug: string) => lib.data?.find((s) => s.slug === slug)?.title ?? slug;
+  const people = usePeople();
+  const feelings = patterns.data?.feelings ?? [];
+  const about = subjects(feelings, people.data ?? []);
 
   return (
     <div className="space-y-8">
-      <PageTitle subtitle="How things are changing: check-in questionnaires and patterns from your sessions.">Progress</PageTitle>
-      <Status loading={instruments.isLoading} error={instruments.error} />
-
-      <section>
-        <h2 className="mb-2 font-semibold">Check-ins</h2>
-        {taken.length > 0 && (
-          <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {taken.map((i) => (
-              <li key={i.code}>
-                <CheckIn instrument={i} />
-              </li>
-            ))}
-          </ol>
-        )}
-        <MeasureChoices all={rest} titled={taken.length > 0} />
-      </section>
+      <p className="text-sm text-muted">Estimated from your session notes and imported summaries, not measured.</p>
+      <Status loading={patterns.isLoading} error={patterns.error} />
 
       <section>
         <h2 className="mb-1 font-semibold">Feelings over time</h2>
-        <p className="mb-2 text-xs text-muted">The {TOP_FEELINGS} feelings named most often in session notes, 0-10, highest per day. Estimated from your words unless you rated them yourself.</p>
-        {patterns.data?.feelings.length === 0 ? <p className="text-sm text-muted">Feelings appear after sessions end.</p> : <Feelings points={patterns.data?.feelings ?? []} />}
+        <p className="mb-2 text-xs text-muted">The {TOP_FEELINGS} feelings named most often, 0-10, highest per day. Your own rating where you gave one.</p>
+        {patterns.data?.feelings.length === 0 ? <p className="text-sm text-muted">Feelings appear after sessions end.</p> : <Feelings points={feelings} />}
+      </section>
+
+      <section className="space-y-4">
+        <div>
+          <h2 className="mb-1 font-semibold">People and topics</h2>
+          <p className="text-xs text-muted">Who and what your feelings were about in the last {ABOUT_DAYS} days.</p>
+        </div>
+        {patterns.data && about.length === 0 && <p className="text-sm text-muted">Nothing named yet.</p>}
+        <SubjectList title="People" items={about.filter((s) => s.person)} />
+        <SubjectList title="Also on your mind" items={about.filter((s) => !s.person)} />
       </section>
 
       <section>
         <h2 className="mb-1 font-semibold">Recurring themes</h2>
-        <p className="mb-2 text-xs text-muted">How often each theme appears in session notes and imported summaries, by month.</p>
+        <p className="mb-2 text-xs text-muted">How often each theme appears, by month.</p>
         {patterns.data?.themes.length === 0 && <p className="text-sm text-muted">Themes appear after sessions end or imports are summarized.</p>}
         <Themes themes={patterns.data?.themes ?? []} />
       </section>
-
-      <section>
-        <h2 className="mb-1 font-semibold">What you found helpful</h2>
-        <p className="mb-2 text-xs text-muted">From commitments you completed: your own 1-5 ratings, not a validated measure.</p>
-        {patterns.data?.skills.length === 0 && <p className="text-sm text-muted">No completed commitments with a skill yet.</p>}
-        <div className="space-y-1">
-          {patterns.data?.skills.map((s) => (
-            <div key={s.slug} className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
-              <Link to={`/library/${s.slug}`} className={linkClass}>
-                {skillTitle(s.slug)}
-              </Link>
-              <span className="text-muted">
-                {s.completed} tried{s.average !== null && ` · average ${s.average} from ${s.rated} rating${s.rated === 1 ? "" : "s"}`}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   );
-}
-
-/** Questionnaires without a card, each with a switch for whether you do it. Ones that are off are never due. */
-function MeasureChoices({ all, titled }: { all: InstrumentSummary[]; titled: boolean }) {
-  const set = useSetMeasureActive();
-  if (all.length === 0) return null;
-  return (
-    <div className={titled ? "mt-4" : ""}>
-      <h3 className="text-sm font-semibold">More questionnaires</h3>
-      <p className="mb-1 text-xs text-muted">Switch on the ones you want to do. Switched-off ones never come due.</p>
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card">
-        {all.map((i) => (
-          <li key={i.code} className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm">
-            <Switch label={`Do ${i.name}`} checked={i.active} disabled={set.isPending} onChange={(active) => set.mutate({ code: i.code, active })} />
-            <span className={`min-w-0 flex-1 ${i.active ? "" : "text-muted"}`}>{i.name}</span>
-            <span className="shrink-0 text-xs text-muted">
-              {i.cadence_days ? `every ${i.cadence_days} days` : "any time"}
-              {i.last_completed && ` · last ${formatDay(i.last_completed)}`}
-            </span>
-            <Link to={`/measures/${i.code}?take=1`} className={`${linkClass} -my-2 shrink-0 px-1 text-xs`}>
-              Take ›
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {set.error && <p className="mt-1 text-xs text-danger">{set.error.message}</p>}
-    </div>
-  );
-}
-
-/** One questionnaire: latest scores with a trend, the change since last time in plain words, and when it's next due. */
-function CheckIn({ instrument: i }: { instrument: InstrumentSummary }) {
-  const latest = i.history.at(-1);
-  const previous = i.history.at(-2);
-  const set = useSetMeasureActive();
-  return (
-    <Card className="flex h-full flex-col gap-2">
-      <div className="flex items-start justify-between gap-3">
-        <Link to={`/measures/${i.code}`} className={`font-medium underline underline-offset-2 ${i.active ? "" : "text-muted"}`}>
-          {i.name}
-        </Link>
-        <Switch label={i.active ? `Switch off ${i.name}` : `Switch on ${i.name}`} checked={i.active} disabled={set.isPending} onChange={(active) => set.mutate({ code: i.code, active })} />
-      </div>
-      {set.error && <p className="text-xs text-danger">{set.error.message}</p>}
-      <div className={`flex flex-1 flex-col gap-2 ${i.active ? "" : "opacity-60"}`}>
-      {latest ? (
-        latest.scores.map((s) => {
-          const points = i.history.flatMap((h) => {
-            const v = h.scores.find((x) => x.code === s.code)?.raw;
-            return v === undefined ? [] : [{ date: h.date, value: v }];
-          });
-          const before = previous?.scores.find((x) => x.code === s.code);
-          return (
-            <div key={s.code}>
-              <div className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="min-w-0 truncate" title={s.name}>{latest.scores.length > 1 ? s.name : "Latest"}</span>
-                <span className="shrink-0">
-                  <span className="font-semibold">{fmt(s.raw)}</span>
-                  <span className="text-xs text-muted">
-                    {" "}
-                    / {s.max}
-                    {s.band && ` · ${s.band}`}
-                  </span>
-                </span>
-              </div>
-              {points.length > 1 && <Sparkline points={points} min={s.min} max={s.max} label={s.name} />}
-              {before && previous && <p className="text-xs text-muted">{change(before, s, previous.date)}</p>}
-            </div>
-          );
-        })
-      ) : (
-        <p className="text-sm text-muted">Not taken yet.</p>
-      )}
-      <div className="mt-auto flex items-center justify-between gap-2 pt-1 text-xs text-muted">
-        <span>{dueText(i)}</span>
-        {(i.due || !latest) && (
-          <Link to={`/measures/${i.code}?take=1`} className="inline-flex min-h-10 items-center rounded-lg bg-water px-3 text-sm font-medium text-on-water">
-            Take now
-          </Link>
-        )}
-      </div>
-      </div>
-    </Card>
-  );
-}
-
-const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
-
-/** The change since the last result, without judging it: "down 3 since Oct 2, 2026" or "about the same". */
-function change(before: Scored, now: Scored, since: string) {
-  const d = now.raw - before.raw;
-  if (Math.abs(d) < 1 || Math.abs(d) < 0.05 * (now.max - now.min)) return `About the same as ${formatDay(since)}`;
-  return `${d > 0 ? "Up" : "Down"} ${fmt(Math.abs(d))} since ${formatDay(since)}`;
-}
-
-function dueText(i: InstrumentSummary) {
-  if (!i.active) return "Switched off";
-  if (!i.last_completed) return i.cadence_days ? `Every ${i.cadence_days} days` : "Take any time";
-  if (i.due) return "Due now";
-  if (!i.cadence_days) return `Taken ${formatDay(i.last_completed)}`;
-  const next = Date.parse(i.last_completed) + i.cadence_days * 86_400_000;
-  const days = Math.max(1, Math.ceil((next - Date.now()) / 86_400_000));
-  return `Next in ${days} day${days === 1 ? "" : "s"}`;
 }
 
 type FeelingPoint = { date: string; session_id: number; name: string; about: string; intensity: number };
@@ -282,15 +149,11 @@ function SubjectList({ title, items }: { title: string; items: Subject[] }) {
 }
 
 function Feelings({ points }: { points: FeelingPoint[] }) {
-  const people = usePeople();
   const { series, once } = feelingSeries(points);
-  const all = subjects(points, people.data ?? []);
   return (
     <div className="space-y-4">
       {series.length > 0 ? <MultiLineChart series={series} max={10} unit="/10" /> : <p className="text-sm text-muted">Lines appear once a feeling comes up on two different days.</p>}
       {once.length > 0 && <p className="text-xs text-muted">Also named once: {once.join(", ")}</p>}
-      <SubjectList title="People" items={all.filter((s) => s.person)} />
-      <SubjectList title="Also on your mind" items={all.filter((s) => !s.person)} />
     </div>
   );
 }

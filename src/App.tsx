@@ -14,7 +14,8 @@ const SessionPage = lazy(() => import("./pages/Session"));
 const SessionsPage = lazy(() => import("./pages/Sessions"));
 const ProfilePage = lazy(() => import("./pages/Profile"));
 const MeasurePage = lazy(() => import("./pages/Measure"));
-const ProgressPage = lazy(() => import("./pages/Progress"));
+const CheckInsPage = lazy(() => import("./pages/CheckIns"));
+const PatternsPage = lazy(() => import("./pages/Patterns"));
 const LibraryPage = lazy(() => import("./pages/Library"));
 const DraftsPage = lazy(() => import("./pages/Drafts"));
 const SkillPage = lazy(() => import("./pages/Library").then((m) => ({ default: m.SkillPage })));
@@ -28,7 +29,7 @@ const nav: { to: string; label: string; icon: IconName; prefixes: string[] }[] =
   { to: "/", label: "Home", icon: "home", prefixes: ["/sessions"] },
   { to: "/trying", label: "Trying", icon: "trying", prefixes: ["/trying"] },
   { to: "/library", label: "Library", icon: "library", prefixes: ["/library"] },
-  { to: "/progress", label: "Progress", icon: "progress", prefixes: ["/progress", "/measures"] },
+  { to: "/insights", label: "Insights", icon: "progress", prefixes: ["/insights", "/progress", "/measures"] },
   { to: "/you", label: "You", icon: "you", prefixes: ["/you", "/history", "/record"] },
 ];
 
@@ -73,7 +74,11 @@ export default function App() {
               <Route path="drafts" element={<DraftsPage />} />
             </Route>
             <Route path="/library/:slug" element={<SkillPage />} />
-            <Route path="/progress" element={<ProgressPage />} />
+            <Route path="/insights" element={<InsightsLayout />}>
+              <Route index element={<CheckInsPage />} />
+              <Route path="patterns" element={<PatternsPage />} />
+            </Route>
+            <Route path="/progress" element={<Navigate to="/insights" replace />} />
             <Route path="/measures/:code" element={<MeasurePage />} />
             <Route path="/you" element={<YouLayout />}>
               <Route index element={<Navigate to="profile" replace />} />
@@ -114,6 +119,21 @@ function YouLayout() {
         items={[
           { to: "/you/profile", label: "Profile" },
           { to: "/you/history", label: "History" },
+        ]}
+      />
+      <Outlet />
+    </div>
+  );
+}
+
+function InsightsLayout() {
+  return (
+    <div>
+      <PageTitle>Insights</PageTitle>
+      <Tabs
+        items={[
+          { to: "/insights", label: "Check-ins", end: true },
+          { to: "/insights/patterns", label: "Patterns" },
         ]}
       />
       <Outlet />

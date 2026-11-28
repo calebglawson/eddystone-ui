@@ -4,13 +4,14 @@ import {
   useCommitments,
   useEditSkill,
   useLibrary,
+  usePatterns,
   useRestoreSkill,
   useRetiredSkill,
   useRetireSkill,
   useSkillMarkdown,
   useSkillTitle,
 } from "../api/queries";
-import type { Skill } from "../api/types";
+import type { Patterns, Skill } from "../api/types";
 import { parseDraft } from "../components/Authoring";
 import { BackLink, Button, Card, Chip, Markdown, PageTitle, Status, SubHead } from "../components/ui";
 import { buttonClass, formatDay, inputClass } from "../format";
@@ -35,6 +36,8 @@ export default function LibraryPage() {
   const [framework, setFramework] = useState<string | null>(null);
   const [tag, setTag] = useState<string | null>(null);
   const [allTags, setAllTags] = useState(false);
+  const [triedOnly, setTriedOnly] = useState(false);
+  const tried = new Map((usePatterns().data?.skills ?? []).map((t) => [t.slug, t]));
   const skills = (lib.data ?? []).filter((s) => !hidden.has(`skill:${s.slug}`));
   const frameworks = [...new Set(skills.map((s) => frameworkLabel(s.framework)))].sort();
   const tagCounts = new Map<string, number>();
@@ -45,8 +48,15 @@ export default function LibraryPage() {
     (s) =>
       (!framework || frameworkLabel(s.framework) === framework) &&
       (!tag || s.tags.includes(tag)) &&
+      (!triedOnly || tried.has(s.slug)) &&
       (!q || [s.title, s.when_to_use, s.framework, ...s.tags].some((t) => t.toLowerCase().includes(q))),
   );
+  // Tried: one list, most helpful first (unrated last), then most tried.
+  const byHelp = (a: Skill, b: Skill) => {
+    const x = tried.get(a.slug)!;
+    const y = tried.get(b.slug)!;
+    return (y.average ?? -1) - (x.average ?? -1) || y.completed - x.completed;
+  };
   const groups = frameworks.map((f) => [f, shown.filter((s) => frameworkLabel(s.framework) === f)] as const).filter(([, list]) => list.length > 0);
 
   const chip = (label: string, active: boolean, onClick: () => void) => (
@@ -66,6 +76,7 @@ export default function LibraryPage() {
       />
       <Status loading={lib.isLoading} error={lib.error} />
       <div className="-mx-(--gutter) flex gap-1.5 overflow-x-auto px-(--gutter) pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        {tried.size > 0 && chip(`Tried (${tried.size})`, triedOnly, () => setTriedOnly(!triedOnly))}
         {frameworks.map((f) => chip(f, framework === f, () => setFramework(framework === f ? null : f)))}
       </div>
       <div className="-mx-(--gutter) flex items-center gap-1.5 overflow-x-auto px-(--gutter) pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
@@ -77,7 +88,13 @@ export default function LibraryPage() {
         )}
       </div>
       {lib.data && shown.length === 0 && <p className="text-sm text-muted">No skills match.</p>}
-      {groups.map(([f, list]) => (
+      {triedOnly ? (
+        <div className="space-y-2">
+          {[...shown].sort(byHelp).map((s) => (
+            <SkillRow key={s.slug} skill={s} tried={tried.get(s.slug)} />
+          ))}
+        </div>
+      ) : groups.map(([f, list]) => (
         // Closed until filtering, so the page opens as a short list of frameworks.
         <details key={`${f}-${!q && !tag && !framework}`} open={Boolean(q || tag || framework)} className="group">
           <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-semibold">
@@ -86,7 +103,7 @@ export default function LibraryPage() {
           </summary>
           <div className="mt-2 space-y-2">
             {list.map((s) => (
-              <SkillRow key={s.slug} skill={s} />
+              <SkillRow key={s.slug} skill={s} tried={tried.get(s.slug)} />
             ))}
           </div>
         </details>
@@ -95,11 +112,22 @@ export default function LibraryPage() {
   );
 }
 
-function SkillRow({ skill: s }: { skill: Skill }) {
+/** Your record with a skill, from completed commitments: your own 1-5 ratings, not a validated measure. */
+type Tried = Patterns["skills"][number];
+
+function SkillRow({ skill: s, tried: t }: { skill: Skill; tried?: Tried }) {
   return (
     <Link to={`/library/${s.slug}`} className="block">
       <Card className="hover:border-water">
-        <span className="font-medium">{s.title}</span>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="font-medium">{s.title}</span>
+          {t && (
+            <span className="text-xs text-muted">
+              tried {t.completed}
+              {t.average !== null && ` · average ${t.average}/5 from ${t.rated} rating${t.rated === 1 ? "" : "s"}`}
+            </span>
+          )}
+        </div>
         <p className="mt-1 text-sm text-muted">{s.when_to_use}</p>
       </Card>
     </Link>
