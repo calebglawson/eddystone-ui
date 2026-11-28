@@ -52,7 +52,7 @@ export const keys = {
   drafts: ["drafts"],
 };
 
-export type AppInfo = { notice_version: string; acknowledged: boolean; crisis_resources: string; safety_prompt: boolean };
+export type AppInfo = { notice_version: string; acknowledged: boolean; crisis_resources: string };
 export const useApp = () => useQuery({ queryKey: keys.app, queryFn: () => api.get<AppInfo>("/app"), staleTime: Infinity });
 export const useAcknowledge = () => {
   const qc = useQueryClient();
