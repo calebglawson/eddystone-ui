@@ -10,6 +10,10 @@ export interface AppInfo {
   notice_version: string;
   acknowledged: boolean;
   crisis_resources: string;
+  /**
+   * APIContract identifies the API's JSON types; see contract.go.
+   */
+  api_contract: string;
 }
 /**
  * SessionDetail is a session with everything shown on its page.

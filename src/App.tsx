@@ -3,7 +3,8 @@ import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useParams } from
 import Home from "./pages/Home";
 import { Tabs } from "./components/Tabs";
 import { PageTitle, Status } from "./components/ui";
-import { useDrafts } from "./api/queries";
+import { useApp, useDrafts } from "./api/queries";
+import { API_CONTRACT } from "./api/generated/contract";
 import { UndoToast } from "./components/UndoToast";
 import { useHidden } from "./lib/undo";
 import { Icon, type IconName } from "./components/icons";
@@ -58,6 +59,7 @@ export default function App() {
         <nav className="hidden gap-5 md:flex">{nav.map((n) => link(n, "text-sm"))}</nav>
       </header>
       <main className="flex-1 pb-[calc(var(--tabbar-h)+1.5rem)] pt-6">
+        <ContractBanner />
         <PageErrors resetKey={useLocation().pathname}>
         <Suspense fallback={<Status loading />}>
           <NoticeGate>
@@ -230,4 +232,18 @@ function RedirectMeasure() {
   const { code } = useParams();
   const { search } = useLocation();
   return <Navigate to={`/questionnaires/${code}${search}`} replace />;
+}
+
+/** Warns when this UI was built for a different API (the repos are on different releases). */
+function ContractBanner() {
+  const app = useApp();
+  if (!app.data || app.data.api_contract === API_CONTRACT) return null;
+  return (
+    <div role="alert" className="mb-6 rounded-lg border border-line border-l-4 border-l-danger bg-card p-3 text-sm">
+      <p className="font-medium">This UI doesn't match the API it's talking to.</p>
+      <p className="text-muted">
+        Some pages may fail. Put both repos on the same release (<code>scripts/update.sh</code> in eddystone), then rebuild and restart both.
+      </p>
+    </div>
+  );
 }
