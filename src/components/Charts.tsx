@@ -2,7 +2,7 @@ import { useState } from "react";
 import { formatDay } from "../format";
 
 /** Categorical slots in fixed order (validated on the card surface); identity also carried by legend and table. */
-export const SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"];
+const SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"];
 const GRID = "var(--color-line)";
 
 /** note: extra context for the value, e.g. "about Priya". */

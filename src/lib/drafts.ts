@@ -1,0 +1,15 @@
+/** Title, framework, when-to-use and body of a draft's Markdown, for triage without reading YAML. */
+export function parseDraft(md: string) {
+  const m = md.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+  const fm = m?.[1] ?? "";
+  const field = (k: string) =>
+    fm
+      .match(new RegExp(`^${k}:\\s*"?(.*?)"?\\s*$`, "m"))?.[1]
+      ?.replace(/\\"/g, '"') ?? "";
+  return {
+    title: field("title"),
+    framework: field("framework"),
+    when: field("when_to_use"),
+    body: (m?.[2] ?? md).trim(),
+  };
+}

@@ -12,7 +12,7 @@ import {
   useSkillTitle,
 } from "../api/queries";
 import type { Patterns, Skill } from "../api/types";
-import { parseDraft } from "../components/Authoring";
+import { parseDraft } from "../lib/drafts";
 import { BackLink, Button, Card, Chip, Markdown, PageTitle, Status, SubHead } from "../components/ui";
 import { buttonClass, formatDay, inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";

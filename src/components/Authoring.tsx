@@ -16,6 +16,7 @@ import type { Book, DraftJob, PageRange, SkillDraft } from "../api/types";
 import { inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 import { Button, Card, Checkbox, FileButton, Markdown, Status, SubHead } from "./ui";
+import { parseDraft } from "../lib/drafts";
 
 /** Books to draft from: one row each with its drafting status, and a page-range form opened from the row. */
 export function Books() {
@@ -222,14 +223,6 @@ function RangeForm({ book, start, batchPages, onDone }: { book: Book; start: num
       <Status error={estimate.error ?? create.error} />
     </div>
   );
-}
-
-/** Title, framework, when-to-use and body of a draft's Markdown, for triage without reading YAML. */
-export function parseDraft(md: string) {
-  const m = md.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
-  const fm = m?.[1] ?? "";
-  const field = (k: string) => fm.match(new RegExp(`^${k}:\\s*"?(.*?)"?\\s*$`, "m"))?.[1]?.replace(/\\"/g, '"') ?? "";
-  return { title: field("title"), framework: field("framework"), when: field("when_to_use"), body: (m?.[2] ?? md).trim() };
 }
 
 export function Drafts() {
