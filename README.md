@@ -4,6 +4,18 @@
 
 The web app for [Eddystone](https://github.com/calebglawson/eddystone): React, TypeScript, Vite, Tailwind and TanStack Query. It talks to eddystone-api through `/api`.
 
+## Screenshots
+
+<p>
+  <img src="https://raw.githubusercontent.com/calebglawson/eddystone/main/docs/screenshots/01-session-reply.png" width="260" alt="Eddystone chat where the assistant drafts a short, low-pressure text for reconnecting with an old college friend">
+  <img src="https://raw.githubusercontent.com/calebglawson/eddystone/main/docs/screenshots/02-suggestion-cards.png" width="260" alt="A suggested commitment to send the text before Sunday dinner, and a card offering to remember the friend for future sessions">
+  <img src="https://raw.githubusercontent.com/calebglawson/eddystone/main/docs/screenshots/03-home.png" width="260" alt="Home screen with a Start a session button, optional check-ins, and a list of things the user is trying">
+  <img src="https://raw.githubusercontent.com/calebglawson/eddystone/main/docs/screenshots/04-trying.png" width="260" alt="Goals screen: reach out to one friend or family member each week, finish a first half-marathon, phones away at dinner">
+  <img src="https://raw.githubusercontent.com/calebglawson/eddystone/main/docs/screenshots/05-sessions.png" width="260" alt="Past sessions, each with a title, a short summary and themes, plus search across everything said">
+</p>
+
+From a demo install with a made-up user. None of it is real.
+
 ## About this project
 
 Eddystone isn't a therapy app. It's a reflection journal I built for myself, and it's meant for personal use only.
