@@ -267,11 +267,12 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
       {conversation ? (
         <div className="space-y-1.5 rounded-lg border-l-4 border-l-water bg-water-soft/40 px-3 py-2.5">
           <Checkbox checked={consent} onChange={setConsent}>
-            I took part in this conversation.
+            I took part in this conversation, and I'm responsible for having the right to share it here.
           </Checkbox>
           <p className="pl-8 text-xs text-muted">
-            It's summarized by Claude. Photos and stickers are described by Claude and voice messages transcribed by your speech-to-text server, once;
-            the descriptions are kept and the files aren't.
+            Claude summarizes it and describes its photos and stickers; your speech-to-text server transcribes its voice messages. Each happens once:
+            the descriptions and transcripts are kept, the files aren't. The other person's messages go to Claude too, so leave out anything they told
+            you in confidence.
           </p>
         </div>
       ) : (
