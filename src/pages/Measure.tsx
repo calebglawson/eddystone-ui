@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { useExplain, useInstrument, useResponses, useSubmitResponse } from "../api/queries";
 import type { InstrumentDefinition, InstrumentResponse, ScoreMeta, Scored } from "../api/types";
 import { LineChart } from "../components/LineChart";
-import { BackLink, Button, Card, Checkbox, Markdown, PageTitle, Status } from "../components/ui";
+import { BackLink, Button, Card, Markdown, PageTitle, Status, SwitchRow } from "../components/ui";
 import { formatDate } from "../format";
 import { CrisisCard } from "../components/Notice";
 
@@ -106,9 +106,7 @@ function Questionnaire({ def, onDone }: { def: InstrumentDefinition; onDone: () 
     <div className="space-y-4">
       <p className="text-sm">{def.instructions}</p>
       {def.optional_prompt && (
-        <Checkbox className="text-muted" checked={skipOptional} onChange={setSkipOptional}>
-          {def.optional_prompt}
-        </Checkbox>
+        <SwitchRow checked={skipOptional} onChange={setSkipOptional} label={def.optional_prompt} />
       )}
       <div className="h-2 rounded-full bg-line">
         <div className="h-2 rounded-full bg-water" style={{ width: `${(answered / items.length) * 100}%` }} />

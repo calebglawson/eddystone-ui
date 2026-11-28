@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAcknowledge, useApp } from "../api/queries";
-import { Button, Card, PageTitle, Status } from "./ui";
+import { Button, Card, Checkbox, PageTitle, Status } from "./ui";
 
 /** What Eddystone is and isn't. Shown before first use and on the Safety page. */
 export function NoticeText() {
@@ -41,10 +41,9 @@ export function NoticeGate({ children }: { children: ReactNode }) {
         <NoticeText />
       </Card>
       <CrisisCard />
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-water)]" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+      <Checkbox checked={checked} onChange={setChecked}>
         I understand Eddystone is a reflection tool, not medical care or emergency help.
-      </label>
+      </Checkbox>
       <Button disabled={!checked || accept.isPending} onClick={() => accept.mutate(app.data.notice_version)}>
         Continue
       </Button>
