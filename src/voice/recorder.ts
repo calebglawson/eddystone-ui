@@ -1,6 +1,5 @@
 import type { MicVAD } from "@ricky0123/vad-web";
-import { ApiError, api } from "../api/client";
-import type { Doc } from "../api/types";
+import { ApiError, addRecordingSegment, createRecording, finishRecording } from "../api/client";
 import { encodeWav } from "../lib/wav";
 import { warm } from "./api";
 import { cancel as cancelDictation } from "./dictation";
@@ -46,13 +45,14 @@ async function pump() {
   while (queue.length > 0) {
     const item = queue[0];
     const { docId } = recorderState.get();
+    if (docId === null) break; // speech is only queued once the recording exists
     const form = new FormData();
     form.append("speaker", item.speaker);
     form.append("start_ms", String(item.startMs));
     form.append("audio", item.wav, "utterance.wav");
     for (let delay = 1000; ; delay = Math.min(delay * 2, 30_000)) {
       try {
-        const { text } = await api.upload<{ text: string }>(`/recordings/${docId}/segments`, form);
+        const { text } = await addRecordingSegment(docId, form);
         if (text) set({ segments: [...recorderState.get().segments, { speaker: item.speaker, text }] });
         break;
       } catch (e) {
@@ -153,7 +153,7 @@ export async function startRecording(input: { title: string; otherLabel: string;
     // Ending the share from Chrome's bar stops the recording and saves it.
     tabAudio[0].addEventListener("ended", () => void stopRecording());
 
-    const doc = await api.post<Doc>("/recordings", { title: input.title, other_label: input.otherLabel, occurred_on: input.occurredOn || null, consent: true });
+    const doc = await createRecording({ title: input.title, other_label: input.otherLabel, occurred_on: input.occurredOn || null, consent: true });
     set({ docId: doc.id, startedAt: Date.now() });
     await listen("you", mic);
     await listen("them", tab);
@@ -173,8 +173,9 @@ export async function stopRecording(): Promise<number | null> {
   if (uploading || queue.length > 0) await new Promise<void>((r) => (drained = r));
   drained = null;
   const { docId } = recorderState.get();
+  if (docId === null) return null; // phase "recording" is only set once the recording exists
   try {
-    await api.post(`/recordings/${docId}/finish`);
+    await finishRecording(docId);
     set({ phase: "done" });
     return docId;
   } catch (e) {

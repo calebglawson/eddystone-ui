@@ -13,7 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../components/icons";
 import { useWide } from "../lib/useMedia";
-import { api, Disconnected, resumeStream, streamGreeting, streamMessage } from "../api/client";
+import { Disconnected, discardReply, resumeStream, stopReply, streamGreeting, streamMessage } from "../api/client";
 import { keys, useDeleteSession, useEndSession, useProfile, useSession, useSkillTitle } from "../api/queries";
 import { deferDelete } from "../lib/undo";
 import type { Commitment, ContextUse, Goal, Message, Offer, ProfileSuggestion, Note, SessionDetail, StreamEvent } from "../api/types";
@@ -35,8 +35,8 @@ const UNDO_MS = 5_000;
 const DIVIDER_GAP_MS = 10 * 60_000;
 
 
-const postDiscard = (id: number, text: string, undo: boolean) => api.post(`/sessions/${id}/discard-reply`, { text, undo }).catch(() => {});
-const postStop = (id: number) => api.post(`/sessions/${id}/stop`).catch(() => {});
+const postDiscard = (id: number, text: string, undo: boolean) => discardReply(id, text, undo).catch(() => {});
+const postStop = (id: number) => stopReply(id).catch(() => {});
 
 const emptyPending = (user = ""): Pending => ({ user, reply: "", commitments: [], goals: [], suggestions: [], offers: [], tools: [] });
 // Reattach attempts after a dropped connection, with a growing pause between them.

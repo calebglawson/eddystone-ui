@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, ApiError } from "./client";
+import { api, ApiError, finishRecording } from "./client";
 import type {
+  AppInfo,
+  Book,
+  DraftJob,
+  SessionMatch,
   BooksState,
   Doc,
   Estimate,
@@ -28,6 +32,9 @@ import type {
   MergeResult,
   MergeSuggestion,
   TidyTagsPreview,
+  TidyTagsResult,
+  TranscriptSpeakers,
+  Explanation,
   RetiredSkill,
   TagMap,
   Skill,
@@ -54,9 +61,16 @@ export const keys = {
   document: (id: number) => ["document", id],
   books: ["books"],
   drafts: ["drafts"],
+  patterns: ["patterns"],
+  overlaps: ["overlaps"],
+  /** One skill's Markdown; with no slug, every skill's (for invalidating). */
+  skillMarkdown: (slug?: string) => (slug === undefined ? ["skill-markdown"] : ["skill-markdown", slug]),
+  retiredSkill: (slug: string) => ["retired-skill", slug],
+  sessionSearch: (q: string) => ["session-search", q],
+  voiceStatus: ["voice-status"],
+  voices: ["voices"],
 };
 
-export type AppInfo = { notice_version: string; acknowledged: boolean; crisis_resources: string };
 export const useApp = () => useQuery({ queryKey: keys.app, queryFn: () => api.get<AppInfo>("/app"), staleTime: Infinity });
 export const useAcknowledge = () => {
   const qc = useQueryClient();
@@ -71,7 +85,7 @@ export const useTranscriptSpeakers = () =>
     mutationFn: (file: File) => {
       const form = new FormData();
       form.append("file", file);
-      return api.upload<{ speakers: string[] }>("/documents/speakers", form);
+      return api.upload<TranscriptSpeakers>("/documents/speakers", form);
     },
   });
 export const useProfile = () => useQuery({ queryKey: keys.profile, queryFn: () => api.get<Profile>("/profile") });
@@ -91,18 +105,17 @@ export const useQuestionnaire = (code: string) =>
   useQuery({ queryKey: keys.questionnaire(code), queryFn: () => api.get<QuestionnaireDefinition>(`/questionnaires/${code}`), staleTime: Infinity });
 export const useQuestionnaireResponses = (code: string) =>
   useQuery({ queryKey: keys.responses(code), queryFn: () => api.get<QuestionnaireResponse[]>(`/questionnaires/${code}/responses`) });
-export const usePatterns = () => useQuery({ queryKey: ["patterns"], queryFn: () => api.get<Patterns>("/insights/patterns") });
+export const usePatterns = () => useQuery({ queryKey: keys.patterns, queryFn: () => api.get<Patterns>("/insights/patterns") });
 export const useLibrary = () => useQuery({ queryKey: keys.library, queryFn: () => api.get<Skill[]>("/library") });
 /** Looks up a skill's title by slug, falling back to the slug while the library loads or for retired skills. */
 export function useSkillTitle() {
   const lib = useLibrary();
   return (slug: string) => lib.data?.find((s) => s.slug === slug)?.title ?? slug;
 }
-export type SessionMatch = { session_id: number; snippet: string };
 /** Full-text search over what was said in sessions and their notes; idle under 3 characters. */
 export const useSessionSearch = (q: string) =>
   useQuery({
-    queryKey: ["session-search", q],
+    queryKey: keys.sessionSearch(q),
     queryFn: () => api.get<SessionMatch[]>(`/sessions/search?q=${encodeURIComponent(q)}`),
     enabled: q.length >= 3,
     placeholderData: (prev) => prev,
@@ -115,16 +128,16 @@ const useLibraryMutation = <V, R = unknown>(fn: (v: V) => Promise<R>) => {
     mutationFn: fn,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: keys.library });
-      qc.invalidateQueries({ queryKey: ["skill-markdown"] });
+      qc.invalidateQueries({ queryKey: keys.skillMarkdown() });
     },
   });
 };
 export const useSkillMarkdown = (slug: string, enabled: boolean) =>
-  useQuery({ queryKey: ["skill-markdown", slug], queryFn: () => api.getText(`/library/${slug}/markdown`), enabled });
+  useQuery({ queryKey: keys.skillMarkdown(slug), queryFn: () => api.getText(`/library/${slug}/markdown`), enabled });
 /** A skill that isn't in the library: whether it was removed, and what it was merged into. */
 export const useRetiredSkill = (slug: string, enabled: boolean) =>
   useQuery({
-    queryKey: ["skill", slug],
+    queryKey: keys.retiredSkill(slug),
     enabled,
     retry: false,
     queryFn: () =>
@@ -140,19 +153,19 @@ export const useRetiredSkill = (slug: string, enabled: boolean) =>
 export const useEditSkill = () => useLibraryMutation(({ slug, markdown }: { slug: string; markdown: string }) => api.put<Skill>(`/library/${slug}`, { markdown }));
 export const useRetireSkill = () => useLibraryMutation((slug: string) => api.del(`/library/${slug}`));
 export const useRestoreSkill = () => useLibraryMutation((slug: string) => api.post(`/library/${slug}/restore`));
-export const useOverlaps = () => useQuery({ queryKey: ["overlaps"], queryFn: () => api.get<MergeSuggestion[]>("/library/overlaps") });
+export const useOverlaps = () => useQuery({ queryKey: keys.overlaps, queryFn: () => api.get<MergeSuggestion[]>("/library/overlaps") });
 export function useFindOverlaps() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api.post<MergeSuggestion[]>("/library/overlaps"),
-    onSuccess: (data) => qc.setQueryData(["overlaps"], data),
+    onSuccess: (data) => qc.setQueryData(keys.overlaps, data),
   });
 }
 export function useDismissOverlap() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => api.post(`/library/overlaps/${id}/dismiss`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["overlaps"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.overlaps }),
   });
 }
 export function useMergeSkills() {
@@ -168,7 +181,7 @@ export const usePreviewTidyTags = () => useMutation({ mutationFn: () => api.post
 export function useApplyTidyTags() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (map: TagMap) => api.post<{ changed: number }>("/library/tidy-tags/apply", { map }),
+    mutationFn: (map: TagMap) => api.post<TidyTagsResult>("/library/tidy-tags/apply", { map }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: keys.library });
       qc.invalidateQueries({ queryKey: keys.drafts });
@@ -193,6 +206,7 @@ export function useDeleteSession() {
       qc.invalidateQueries({ queryKey: keys.sessions });
       qc.invalidateQueries({ queryKey: keys.memory });
       qc.invalidateQueries({ queryKey: keys.commitments });
+      qc.invalidateQueries({ queryKey: keys.patterns });
     },
   });
 }
@@ -320,7 +334,7 @@ export function useSubmitResponse(code: string) {
 export function useExplain(code: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api.post<{ explanation_md: string }>(`/questionnaires/${code}/responses/${id}/explain`),
+    mutationFn: (id: number) => api.post<Explanation>(`/questionnaires/${code}/responses/${id}/explain`),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.responses(code) }),
   });
 }
@@ -337,7 +351,7 @@ export function useEndSession(id: number) {
   const qc = useQueryClient();
   return useMutation({
     // The note is written in the background; the session polls until it lands.
-    mutationFn: () => api.post(`/sessions/${id}/end`),
+    mutationFn: () => api.post<void>(`/sessions/${id}/end`),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.session(id) }),
   });
 }
@@ -348,6 +362,7 @@ export function usePatchCommitment() {
     mutationFn: ({ id, ...patch }: CommitmentPatch & { id: number }) => api.patch<Commitment>(`/commitments/${id}`, patch),
     onSuccess: (c) => {
       qc.invalidateQueries({ queryKey: keys.commitments });
+      qc.invalidateQueries({ queryKey: keys.patterns });
       if (c.session_id) qc.invalidateQueries({ queryKey: keys.session(c.session_id) });
     },
   });
@@ -386,7 +401,7 @@ export function useUploadDocuments() {
 export function useFinishRecording() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api.post<Doc>(`/recordings/${id}/finish`),
+    mutationFn: finishRecording,
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.documents }),
   });
 }
@@ -394,7 +409,7 @@ export function useFinishRecording() {
 export function useResummarize() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api.post(`/documents/${id}/summarize`),
+    mutationFn: (id: number) => api.post<void>(`/documents/${id}/summarize`),
     onSuccess: (_, id) => {
       qc.invalidateQueries({ queryKey: keys.documents });
       qc.invalidateQueries({ queryKey: keys.document(id) });
@@ -406,7 +421,10 @@ export function useDeleteDocument() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => api.del(`/documents/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.documents }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.documents });
+      qc.invalidateQueries({ queryKey: keys.patterns });
+    },
   });
 }
 
@@ -420,7 +438,7 @@ export const useBooks = () =>
 export function useUploadBook() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (form: FormData) => api.upload("/books", form),
+    mutationFn: (form: FormData) => api.upload<Book>("/books", form),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.books }),
   });
 }
@@ -431,7 +449,7 @@ export const useEstimate = () =>
 export function useCreateDraftJob() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ bookId, range }: { bookId: number; range: PageRange }) => api.post(`/books/${bookId}/jobs`, range),
+    mutationFn: ({ bookId, range }: { bookId: number; range: PageRange }) => api.post<DraftJob>(`/books/${bookId}/jobs`, range),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.books }),
   });
 }
@@ -439,7 +457,7 @@ export function useCreateDraftJob() {
 export function useRetryDraftJob() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api.post(`/books/jobs/${id}/retry`),
+    mutationFn: (id: number) => api.post<void>(`/books/jobs/${id}/retry`),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.books }),
   });
 }

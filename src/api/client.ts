@@ -1,4 +1,4 @@
-import type { StreamEvent } from "./types";
+import type { DiscardResult, Doc, StreamEvent, Transcription } from "./types";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -10,6 +10,21 @@ export class ApiError extends Error {
   }
 }
 
+/** The error for a failed response: the API's {"error": "..."} message when it sent one. */
+export async function toApiError(res: Response): Promise<ApiError> {
+  const text = await res.text().catch(() => "");
+  let body: unknown;
+  try {
+    body = text ? JSON.parse(text) : undefined;
+  } catch {
+    body = undefined;
+  }
+  // HTTP/2 responses carry no status text, so fall back to the code.
+  const fallback = res.statusText || `Request failed (${res.status})`;
+  const msg = typeof body === "object" && body !== null && "error" in body && typeof body.error === "string" ? body.error : fallback;
+  return new ApiError(msg, res.status, body);
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const isForm = body instanceof FormData;
   const res = await fetch(`/api${path}`, {
@@ -17,21 +32,14 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     headers: body === undefined || isForm ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });
+  if (!res.ok) throw await toApiError(res);
   const text = await res.text();
-  const parsed: unknown = text ? JSON.parse(text) : undefined;
-  if (!res.ok) {
-    const msg =
-      typeof parsed === "object" && parsed !== null && "error" in parsed && typeof parsed.error === "string"
-        ? parsed.error
-        : `${res.status} ${res.statusText}`;
-    throw new ApiError(msg, res.status, parsed);
-  }
-  return parsed as T;
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 async function getText(path: string): Promise<string> {
   const res = await fetch(`/api${path}`);
-  if (!res.ok) throw new ApiError(`${res.status} ${res.statusText}`, res.status);
+  if (!res.ok) throw await toApiError(res);
   return res.text();
 }
 
@@ -44,6 +52,17 @@ export const api = {
   del: (path: string) => request<void>("DELETE", path),
   upload: <T>(path: string, form: FormData) => request<T>("POST", path, form),
 };
+
+// Calls made outside React Query: fire-and-forget controls and the recorder's upload loop.
+
+/** Stops the reply being written; what was said so far is kept. */
+export const stopReply = (sessionId: number) => api.post<void>(`/sessions/${sessionId}/stop`);
+/** Removes a reply (and with undo, the message that asked for it) as if it was never said. */
+export const discardReply = (sessionId: number, text: string, undo: boolean) =>
+  api.post<DiscardResult>(`/sessions/${sessionId}/discard-reply`, { text, undo });
+export const createRecording = (body: { title: string; other_label: string; occurred_on: string | null; consent: true }) => api.post<Doc>("/recordings", body);
+export const addRecordingSegment = (docId: number, form: FormData) => api.upload<Transcription>(`/recordings/${docId}/segments`, form);
+export const finishRecording = (docId: number) => api.post<Doc>(`/recordings/${docId}/finish`);
 
 /** POSTs a message and yields the server-sent events of the reply. voice: the reply will be read aloud. */
 export const streamMessage = (sessionId: number, text: string, voice: boolean, signal?: AbortSignal) =>
@@ -74,10 +93,8 @@ async function* streamPost(path: string, body: unknown, signal?: AbortSignal): A
 }
 
 async function* events(res: Response): AsyncGenerator<StreamEvent> {
-  if (!res.ok || !res.body) {
-    const body = await res.text();
-    throw new ApiError(body || res.statusText, res.status);
-  }
+  if (!res.ok) throw await toApiError(res);
+  if (!res.body) throw new ApiError("Empty response", res.status);
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buf = "";
   for (;;) {

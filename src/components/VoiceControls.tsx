@@ -1,4 +1,4 @@
-import type { VoiceStatus } from "../voice/api";
+import type { VoiceStatus } from "../api/types";
 import { useVoices } from "../voice/hooks";
 import { useState } from "react";
 import { HEADPHONES_KEY, VOICE_KEY, onHeadphones, readAloudVoice, type VoiceMode } from "../voice/prefs";
