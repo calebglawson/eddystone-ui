@@ -216,7 +216,6 @@ function UploadTranscript() {
       <p className="text-xs text-muted">
         Zoom, Teams or Google Meet captions (.vtt), or lines like "Name: what they said" (.txt, .md). Works in any browser.
       </p>
-      <p className="rounded-lg border-l-4 border-l-water bg-water-soft/40 px-3 py-2 text-sm">Only upload conversations that everyone in them agreed to have transcribed.</p>
       <FileButton key={formKey} accept=".vtt,.txt,.md" label="Choose file…" files={file ? [file] : []} onFiles={choose} />
       <Status loading={speakers.isPending} error={speakers.error} />
       {speakers.data && (
@@ -231,15 +230,13 @@ function UploadTranscript() {
         </fieldset>
       )}
       {speakers.data && (
-        <>
-          <label className="block text-sm">
-            Date
-            <input type="date" className={`${inputClass} mt-1`} value={date} onChange={(e) => setDate(e.target.value)} />
-          </label>
-          <ConsentCheckbox checked={consent} onChange={setConsent} />
-        </>
+        <label className="block text-sm">
+          Date
+          <input type="date" className={`${inputClass} mt-1`} value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
       )}
-      <Button variant="ghost" disabled={!file || !self || !consent || upload.isPending} onClick={submit}>
+      <ConsentCheckbox checked={consent} onChange={setConsent} />
+      <Button disabled={!file || !self || !consent || upload.isPending} onClick={submit}>
         {upload.isPending ? "Uploading…" : "Upload transcript"}
       </Button>
       <Status error={upload.error} />
