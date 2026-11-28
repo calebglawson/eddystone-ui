@@ -172,7 +172,7 @@ function ImportNotes() {
   );
 }
 
-/** A transcript from Zoom, Teams, Meet or a "Name: text" file: pick which speaker is you, confirm consent, upload. */
+/** A transcript from Zoom, Teams, Meet, Vibe or a "Name: text" file: pick which speaker is you, confirm consent, upload. */
 function UploadTranscript() {
   const speakers = useTranscriptSpeakers();
   const upload = useUploadDocuments();
@@ -214,9 +214,13 @@ function UploadTranscript() {
     <Card className="space-y-3">
       <h2 className="font-semibold">Upload a transcript</h2>
       <p className="text-xs text-muted">
-        Zoom, Teams or Google Meet captions (.vtt), or lines like "Name: what they said" (.txt, .md). Works in any browser.
+        Zoom, Teams or Google Meet captions (.vtt), a{" "}
+        <a href="https://github.com/thewh1teagle/vibe" target="_blank" rel="noreferrer" className="underline">
+          Vibe
+        </a>{" "}
+        export (.json, or text with speakers), or lines like "Name: what they said" (.txt, .md). Works in any browser.
       </p>
-      <FileButton key={formKey} accept=".vtt,.txt,.md" label="Choose file…" files={file ? [file] : []} onFiles={choose} />
+      <FileButton key={formKey} accept=".vtt,.json,.txt,.md" label="Choose file…" files={file ? [file] : []} onFiles={choose} />
       <Status loading={speakers.isPending} error={speakers.error} />
       {speakers.data && (
         <fieldset className="space-y-1">
