@@ -4,6 +4,18 @@
 
 The web app for [Eddystone](https://github.com/calebglawson/eddystone): React, TypeScript, Vite, Tailwind and TanStack Query. It talks to eddystone-api through `/api`.
 
+## About this project
+
+Eddystone isn't a therapy app. It's a reflection journal I built for myself, and it's meant for personal use only.
+
+An AI coding agent wrote all of it, quickly, as a personal project. My goal was implementation speed. My standards for professional code are higher than what you'll find here.
+
+I believe tools like this belong in people's hands, which is why it's free for personal and other non-commercial use under the [PolyForm Noncommercial License](LICENSE).
+
+If you're in crisis, get professional help. In the US, call or text 988 (Suicide & Crisis Lifeline) or call 911. Elsewhere, call your local emergency number.
+
+You're responsible for deploying it securely. Don't expose it to the public internet; see [Security](#security).
+
 ## Run it
 
 Set up from the API repo; its `scripts/setup.sh` clones this repo next to it and writes `.env.local`:
@@ -17,6 +29,10 @@ cd ../eddystone-ui && npm run dev    # UI at http://localhost:5173
 By hand: put `EDDYSTONE_DEV_API_TOKEN=<api_token from Eddystone's config>` in `.env.local`, then `npm ci && npm run dev`. The Vite dev proxy sends `/api` to 127.0.0.1:8090 with that token. `npm run build` writes `dist/`, which Caddy serves in production (see Eddystone's `deploy/Caddyfile`).
 
 **With Claude Code or Cursor:** open the Eddystone repo and ask the agent to set it up; [AGENTS.md](AGENTS.md) covers this repo.
+
+## Security
+
+You're responsible for securing your deployment. Keep it on a private network (a VPN or your LAN), never on the public internet, behind Caddy's basic auth and HTTPS. See [Security](https://github.com/calebglawson/eddystone#security) in the API README for the full list of suggestions.
 
 ## License
 
