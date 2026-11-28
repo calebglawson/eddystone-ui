@@ -1,8 +1,8 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useCommitments, useCreateSession, useInstruments, useSessions } from "../api/queries";
 import { SessionRow } from "../components/SessionRow";
-import { Button, Card, Status } from "../components/ui";
-import { byDue, formatDate, formatDay, isOverdue, linkClass } from "../format";
+import { Button, Card, SectionHead, Status } from "../components/ui";
+import { byDue, formatDate, formatDay, isOverdue } from "../format";
 
 // Home stays short: a few of each, with a link to the rest.
 const RECENT_SESSIONS = 4;
@@ -15,8 +15,8 @@ export default function Home() {
   const active = useCommitments("active");
   const due = (useInstruments().data ?? []).filter((i) => i.due);
 
-  // The server makes a first session a setup session; setup asks for one again.
-  const start = (setup = false) => create.mutate({ setup }, { onSuccess: (s) => navigate(`/sessions/${s.id}`) });
+  // The server makes a first session a setup session; Profile offers setup again.
+  const start = () => create.mutate({}, { onSuccess: (s) => navigate(`/sessions/${s.id}`) });
   const inProgress = sessions.data?.find((s) => !s.ended_at);
   const recent = (sessions.data ?? []).filter((s) => s !== inProgress).slice(0, RECENT_SESSIONS);
   const trying = [...(active.data ?? [])].sort(byDue);
@@ -95,26 +95,6 @@ export default function Home() {
         )}
       </section>
 
-      {!inProgress && sessions.data?.some((s) => s.ended_at) && (
-        <footer className="border-t border-line pt-2 text-sm text-muted lg:col-span-2">
-          <button type="button" className="min-h-11 underline" onClick={() => start(true)} disabled={create.isPending}>
-            Walk me through setup again
-          </button>
-        </footer>
-      )}
-    </div>
-  );
-}
-
-function SectionHead({ title, to, more }: { title: string; to: string; more: string | null }) {
-  return (
-    <div className="mb-1 flex items-center justify-between">
-      <h2 className="font-semibold">{title}</h2>
-      {more && (
-        <Link to={to} className={`${linkClass} text-sm`}>
-          {more} →
-        </Link>
-      )}
     </div>
   );
 }

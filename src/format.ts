@@ -46,3 +46,15 @@ export function contextNotice(use: { tokens: number; window: number } | null | u
     detail: `About ${k(use.tokens)} of ${k(use.window)} tokens. eddy carries its memory into the next session.`,
   };
 }
+
+export type Variant = "primary" | "ghost" | "link";
+const variantStyles: Record<Variant, string> = {
+  primary: "rounded-lg bg-water px-3 py-1.5 text-on-water hover:opacity-90",
+  ghost: "rounded-lg border border-line px-3 py-1.5 text-ink hover:bg-water-soft",
+  link: "px-1 text-muted underline hover:text-ink",
+};
+
+/** Button styling for a link or anchor that acts as a button. */
+export function buttonClass(variant: Variant = "primary", className = "") {
+  return `inline-flex min-h-10 items-center justify-center text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${variantStyles[variant]} ${className}`;
+}

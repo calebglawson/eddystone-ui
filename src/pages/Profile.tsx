@@ -1,18 +1,19 @@
 import { DictatedTextarea } from "../components/Dictation";
 import { useState } from "react";
-import { useDeleteTimelineEvent, useMemory, useProfile, useReshapeAbout, useSaveMemory, useSaveProfile, useSaveTimelineEvent, useSuggestions, useTimeline } from "../api/queries";
+import { useNavigate } from "react-router-dom";
+import { useCreateSession, useDeleteTimelineEvent, useSessions, useMemory, useProfile, useReshapeAbout, useSaveMemory, useSaveProfile, useSaveTimelineEvent, useSuggestions, useTimeline } from "../api/queries";
 import { PeopleSection, YouCard } from "../components/People";
 import { PersonalitySection } from "../components/PersonalitySection";
 import { SuggestionCard } from "../components/SuggestionCard";
 import type { TimelineEvent, TimelineInput } from "../api/types";
 import { Button, Card, Markdown, Status } from "../components/ui";
-import { formatDay, inputClass } from "../format";
+import { buttonClass, formatDay, inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 
 export default function ProfilePage() {
   return (
     <div className="space-y-8">
-      <p className="text-sm text-muted">Everything here is given to eddy at the start of each reply, so it knows your context.</p>
+      <p className="text-sm text-muted">eddy reads everything here before each reply, so it knows your context.</p>
       <PendingSuggestions />
       <YouCard />
       <About />
@@ -20,8 +21,32 @@ export default function ProfilePage() {
       <PersonalitySection />
       <Timeline />
       <MemorySection />
+      <SetupSection />
       <ExportSection />
     </div>
+  );
+}
+
+/** Starts a setup session, the guided walk-through a first session gets. */
+function SetupSection() {
+  const navigate = useNavigate();
+  const create = useCreateSession();
+  const inProgress = useSessions().data?.find((s) => !s.ended_at);
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold">Guided setup</h2>
+      <Card className="space-y-2">
+        <p className="text-sm text-muted">A session that walks through your profile again, the way your first one did.</p>
+        {inProgress ? (
+          <p className="text-sm text-muted">End your session in progress first.</p>
+        ) : (
+          <Button variant="ghost" disabled={create.isPending} onClick={() => create.mutate({ setup: true }, { onSuccess: (s) => navigate(`/sessions/${s.id}`) })}>
+            {create.isPending ? "Starting…" : "Walk me through setup again"}
+          </Button>
+        )}
+        <Status error={create.error} />
+      </Card>
+    </section>
   );
 }
 
@@ -30,12 +55,9 @@ function ExportSection() {
     <section className="space-y-2">
       <h2 className="font-semibold">Your data</h2>
       <Card className="space-y-2">
-        <p className="text-sm text-muted">
-          A zip of everything eddy holds about you: profile, people, timeline, goals, commitments, every session's conversation and note,
-          memory, questionnaire results and imported documents. JSON for keeping, Markdown for reading. Book PDFs are listed by title only.
-        </p>
-        <a href="/api/export" download className="inline-flex">
-          <Button className="min-h-10">Export all my data</Button>
+        <p className="text-sm text-muted">A zip of everything eddy holds about you, as JSON for keeping and Markdown for reading. Book PDFs are listed by title only.</p>
+        <a href="/api/export" download className={buttonClass()}>
+          Export all my data
         </a>
       </Card>
     </section>
@@ -201,7 +223,7 @@ function Timeline() {
 
   return (
     <section>
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Life timeline</h2>
         {!editing && (
           <Button variant="ghost" onClick={() => setEditing(emptyEvent)}>
@@ -213,9 +235,9 @@ function Timeline() {
       {editing && editing.id === undefined && form(editing)}
       <Status loading={timeline.isLoading} error={timeline.error} />
       {allEvents.length > RECENT_EVENTS && (
-        <button type="button" className="mb-2 min-h-10 text-sm text-water hover:underline" onClick={() => setAll(!all)}>
+        <Button variant="link" className="mb-2" onClick={() => setAll(!all)}>
           {all ? `Show only the latest ${RECENT_EVENTS}` : `Show all ${allEvents.length} (${allEvents.length - RECENT_EVENTS} earlier)`}
-        </button>
+        </Button>
       )}
       <ol className="space-y-2 border-l-2 border-line pl-4">
         {events.map((e: TimelineEvent) => (
@@ -231,13 +253,13 @@ function Timeline() {
                 </span>
               </div>
               {e.body_md && <Markdown>{e.body_md}</Markdown>}
-              <div className="mt-1 flex gap-3 text-xs">
-                <button className="text-muted underline" onClick={() => setEditing({ ...e, occurred_on: e.occurred_on?.slice(0, 10) ?? null })}>
+              <div className="mt-1 flex gap-2">
+                <Button variant="link" onClick={() => setEditing({ ...e, occurred_on: e.occurred_on?.slice(0, 10) ?? null })}>
                   Edit
-                </button>
-                <button className="text-muted underline" onClick={() => deferDelete(`Deleted "${e.title}"`, [`timeline:${e.id}`], () => del.mutate(e.id))}>
+                </Button>
+                <Button variant="link" onClick={() => deferDelete(`Deleted "${e.title}"`, [`timeline:${e.id}`], () => del.mutate(e.id))}>
                   Delete
-                </button>
+                </Button>
               </div>
             </Card>
             )}

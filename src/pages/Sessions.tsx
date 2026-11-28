@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useSessions, useSessionSearch } from "../api/queries";
 import type { SessionListItem } from "../api/types";
 import { SessionRow } from "../components/SessionRow";
-import { PageTitle, Status } from "../components/ui";
+import { BackLink, Chip, PageTitle, Status } from "../components/ui";
 import { inputClass } from "../format";
 import { useHidden } from "../lib/undo";
 
@@ -35,20 +35,17 @@ export default function SessionsPage() {
 
   return (
     <div className="space-y-6">
-      <PageTitle>All sessions</PageTitle>
-      <div className="sticky top-[var(--topbar-h,0px)] z-10 -mx-4 space-y-2 border-b border-line bg-paper px-4 py-2">
+      <div>
+        <BackLink to="/">Home</BackLink>
+        <PageTitle>All sessions</PageTitle>
+      </div>
+      <div className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) space-y-2 border-b border-line bg-paper px-(--gutter) py-2">
         <input type="search" className={inputClass} placeholder="Search titles, notes and everything said" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {filters.map(([f, label]) => (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={filter === f}
-              onClick={() => setFilter(f)}
-              className={`min-h-8 rounded-full border px-3 text-xs ${filter === f ? "border-water bg-water text-on-water" : "border-line"}`}
-            >
+            <Chip key={f} active={filter === f} onClick={() => setFilter(f)}>
               {label}
-            </button>
+            </Chip>
           ))}
           {search.isFetching && <span className="self-center text-xs text-muted">Searching…</span>}
         </div>

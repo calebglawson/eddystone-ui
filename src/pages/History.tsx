@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { useDeleteDocument, useDocuments, useFinishRecording, useRedigest, useTranscriptSpeakers, useUploadDocuments } from "../api/queries";
 import { ConsentCheckbox } from "../components/Consent";
 import { useRecorder } from "../voice/hooks";
-import { Button, Card, FileButton, Status } from "../components/ui";
-import { formatDay, inputClass } from "../format";
+import { Button, Card, Chip, FileButton, Status } from "../components/ui";
+import { buttonClass, formatDay, inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 import type { Doc } from "../api/types";
 
@@ -46,18 +46,13 @@ export default function HistoryPage() {
   const rec = useRecorder();
   return (
     <div className="space-y-8">
-      <div>
-        <p className="text-sm text-muted">
-          Recorded sessions and notes are summarized once when saved. In sessions, eddy sees a one-line list of them and searches for details only
-          when they're relevant.
-        </p>
-      </div>
+      <p className="text-sm text-muted">Recordings, transcripts and notes are summarized once when saved. eddy looks up the details in a session when they're relevant.</p>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="space-y-3">
           <h2 className="font-semibold">Record a session</h2>
           <p className="text-sm text-muted">Record both sides of a call in another Chrome or Edge tab. It's transcribed as you talk and summarized when you stop.</p>
           {canRecord ? (
-            <Link to="/record" className="inline-block rounded-lg bg-water px-4 py-2 text-sm font-medium text-on-water">
+            <Link to="/record" className={buttonClass()}>
               {rec.phase === "recording" ? "Recording now: open" : "Record a session"}
             </Link>
           ) : (
@@ -72,17 +67,13 @@ export default function HistoryPage() {
       <section>
         <h2 className="mb-2 font-semibold">Sessions and notes</h2>
         <Status loading={docs.isLoading} error={docs.error} />
-        {docs.data?.length === 0 && <p className="text-sm text-muted">Nothing imported yet.</p>}
+        {docs.data?.length === 0 && <p className="text-sm text-muted">Nothing here yet. Recordings, transcripts and notes you add show up here.</p>}
         {docs.data && docs.data.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-1.5">
             {kinds.map(([k, label]) => (
-              <button
-                key={k}
-                onClick={() => setKind(k)}
-                className={`min-h-8 rounded-full border px-3 text-xs ${kind === k ? "border-water bg-water text-on-water" : "border-line"}`}
-              >
+              <Chip key={k} active={kind === k} onClick={() => setKind(k)}>
                 {label}
-              </button>
+              </Chip>
             ))}
           </div>
         )}
@@ -92,7 +83,7 @@ export default function HistoryPage() {
         <ol className="space-y-2">
           {items.map((d) => (
             <li key={d.id}>
-              <Card className="flex items-center justify-between gap-3">
+              <Card className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <div className="min-w-0">
                   <Link to={`/history/${d.id}`} className="font-medium hover:underline">
                     {d.title}
@@ -105,10 +96,10 @@ export default function HistoryPage() {
                   {d.status === "failed" && <p className="text-xs text-danger">{d.error}</p>}
                 </div>
                 <div className="flex shrink-0 items-center gap-2 text-sm">
-                  {d.status === "pending" && <span className="text-muted">Summarizing...</span>}
+                  {d.status === "pending" && <span className="text-muted">Summarizing…</span>}
                   {d.status === "recording" &&
                     (rec.docId === d.id && (rec.phase === "recording" || rec.phase === "finishing") ? (
-                      <span className="text-muted">Recording...</span>
+                      <span className="text-muted">Recording…</span>
                     ) : (
                       <>
                         <span className="text-muted">Recording interrupted</span>
@@ -118,13 +109,13 @@ export default function HistoryPage() {
                       </>
                     ))}
                   {d.status === "failed" && (
-                    <Button variant="ghost" onClick={() => redigest.mutate(d.id)}>
-                      Retry
+                    <Button variant="ghost" disabled={redigest.isPending} onClick={() => redigest.mutate(d.id)}>
+                      {redigest.isPending && redigest.variables === d.id ? "Retrying…" : "Retry"}
                     </Button>
                   )}
-                  <button className="min-h-10 px-2 text-xs text-muted underline" onClick={() => deferDelete(`Deleted "${d.title}"`, [`doc:${d.id}`], () => del.mutate(d.id))}>
+                  <Button variant="link" onClick={() => deferDelete(`Deleted "${d.title}"`, [`doc:${d.id}`], () => del.mutate(d.id))}>
                     Delete
-                  </button>
+                  </Button>
                 </div>
               </Card>
             </li>
@@ -132,7 +123,7 @@ export default function HistoryPage() {
         </ol>
           </div>
         ))}
-        <Status error={finish.error} />
+        <Status error={finish.error ?? redigest.error} />
       </section>
     </div>
   );
@@ -174,14 +165,14 @@ function ImportNotes() {
         <input type="date" className={`${inputClass} mt-1`} value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
       <Button variant="ghost" disabled={files.length === 0 || upload.isPending} onClick={submit}>
-        {upload.isPending ? "Uploading..." : `Import ${files.length || ""} file${files.length === 1 ? "" : "s"}`}
+        {upload.isPending ? "Uploading…" : `Import ${files.length || ""} file${files.length === 1 ? "" : "s"}`}
       </Button>
       <Status error={upload.error} />
     </Card>
   );
 }
 
-/** A transcript from Zoom, Teams, Meet, Vibe or a "Name: text" file: pick which speaker is you, confirm consent, upload. */
+/** A transcript from Zoom, Teams, Meet or a "Name: text" file: pick which speaker is you, confirm consent, upload. */
 function UploadTranscript() {
   const speakers = useTranscriptSpeakers();
   const upload = useUploadDocuments();
@@ -223,10 +214,10 @@ function UploadTranscript() {
     <Card className="space-y-3">
       <h2 className="font-semibold">Upload a transcript</h2>
       <p className="text-xs text-muted">
-        A transcript with speaker names: Zoom, Teams or Google Meet captions (.vtt), a Vibe export (.json or text), or lines like "Name: what they
-        said" (.txt, .md). Works in any browser.
+        Zoom, Teams or Google Meet captions (.vtt), or lines like "Name: what they said" (.txt, .md). Works in any browser.
       </p>
-      <FileButton key={formKey} accept=".vtt,.json,.txt,.md" label="Choose file…" files={file ? [file] : []} onFiles={choose} />
+      <p className="rounded-lg border-l-4 border-l-water bg-water-soft/40 px-3 py-2 text-sm">Only upload conversations that everyone in them agreed to have transcribed.</p>
+      <FileButton key={formKey} accept=".vtt,.txt,.md" label="Choose file…" files={file ? [file] : []} onFiles={choose} />
       <Status loading={speakers.isPending} error={speakers.error} />
       {speakers.data && (
         <fieldset className="space-y-1">
@@ -249,7 +240,7 @@ function UploadTranscript() {
         </>
       )}
       <Button variant="ghost" disabled={!file || !self || !consent || upload.isPending} onClick={submit}>
-        {upload.isPending ? "Uploading..." : "Upload transcript"}
+        {upload.isPending ? "Uploading…" : "Upload transcript"}
       </Button>
       <Status error={upload.error} />
     </Card>

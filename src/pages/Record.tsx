@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { keys } from "../api/queries";
-import { Button, Card, PageTitle } from "../components/ui";
+import { BackLink, Button, Card, PageTitle } from "../components/ui";
 import { ConsentCheckbox } from "../components/Consent";
 import { inputClass } from "../format";
 import { useRecorder, useVoiceStatus } from "../voice/hooks";
@@ -51,10 +51,10 @@ export default function RecordPage() {
 
   return (
     <div className="max-w-2xl space-y-4">
-      <Link to="/you/history" className="text-sm text-muted">
-        ← History
-      </Link>
-      <PageTitle>Record a session</PageTitle>
+      <div>
+        <BackLink to="/you/history">History</BackLink>
+        <PageTitle>Record a session</PageTitle>
+      </div>
 
       {!active && rec.phase !== "starting" ? (
         <Card className="space-y-3">
@@ -79,16 +79,16 @@ export default function RecordPage() {
           {rec.phase === "error" && (
             <p className="text-sm text-danger">
               {rec.error}{" "}
-              <button className="underline" onClick={resetRecorder}>
+              <Button variant="link" onClick={resetRecorder}>
                 Dismiss
-              </button>
+              </Button>
             </p>
           )}
         </Card>
       ) : (
         <Card className="space-y-3">
           {rec.phase === "starting" ? (
-            <p className="text-sm">Waiting for the microphone and the tab you share...</p>
+            <p className="text-sm">Waiting for the microphone and the tab you share…</p>
           ) : (
             <>
               <div className="flex items-center justify-between">
@@ -103,7 +103,7 @@ export default function RecordPage() {
                 {rec.backlog > 0 && ` · ${rec.backlog} waiting to transcribe`}
               </p>
               {rec.phase === "finishing" ? (
-                <p className="text-sm">{rec.backlog > 0 ? `Saving ${rec.backlog} remaining...` : "Saving..."}</p>
+                <p className="text-sm">{rec.backlog > 0 ? `Saving ${rec.backlog} remaining…` : "Saving…"}</p>
               ) : (
                 <Button onClick={() => void stop()}>Stop & save</Button>
               )}

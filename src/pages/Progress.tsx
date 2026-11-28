@@ -25,10 +25,7 @@ export default function ProgressPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <PageTitle>Progress</PageTitle>
-        <p className="-mt-2 text-sm text-muted">How things are changing: check-in questionnaires with their published scoring, and patterns from your sessions.</p>
-      </div>
+      <PageTitle subtitle="How things are changing: check-in questionnaires and patterns from your sessions.">Progress</PageTitle>
       <Status loading={instruments.isLoading} error={instruments.error} />
 
       <section>
@@ -48,7 +45,7 @@ export default function ProgressPage() {
       <section>
         <h2 className="mb-1 font-semibold">Feelings over time</h2>
         <p className="mb-2 text-xs text-muted">The {TOP_FEELINGS} feelings named most often in session notes, 0-10, highest per day. Estimated from your words unless you rated them yourself.</p>
-        {patterns.data?.feelings.length === 0 ? <p className="text-sm text-muted">Nothing yet.</p> : <Feelings points={patterns.data?.feelings ?? []} />}
+        {patterns.data?.feelings.length === 0 ? <p className="text-sm text-muted">Feelings appear after sessions end.</p> : <Feelings points={patterns.data?.feelings ?? []} />}
       </section>
 
       <section>
@@ -85,8 +82,8 @@ function MeasureChoices({ all, titled }: { all: InstrumentSummary[]; titled: boo
   if (all.length === 0) return null;
   return (
     <div className={titled ? "mt-4" : ""}>
-      <h3 className="text-sm font-medium">More questionnaires</h3>
-      <p className="mb-1 text-xs text-muted">Switch on the ones you want to do. Switched-off ones never come due; cards above have their own switch.</p>
+      <h3 className="text-sm font-semibold">More questionnaires</h3>
+      <p className="mb-1 text-xs text-muted">Switch on the ones you want to do. Switched-off ones never come due.</p>
       <ul className="divide-y divide-line rounded-xl border border-line bg-card">
         {all.map((i) => (
           <li key={i.code} className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm">
@@ -251,7 +248,7 @@ function SubjectList({ title, items }: { title: string; items: Subject[] }) {
   if (items.length === 0) return null;
   return (
     <div>
-      <h3 className="mb-2 text-sm font-medium">{title}</h3>
+      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
       <ul className="divide-y divide-line rounded-xl border border-line bg-card">
         {items.map((s) => (
           <li key={s.name} className="space-y-2 px-4 py-3">

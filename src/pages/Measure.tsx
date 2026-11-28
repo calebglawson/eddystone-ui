@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useExplain, useInstrument, useResponses, useSubmitResponse } from "../api/queries";
 import type { InstrumentDefinition, InstrumentResponse, ScoreMeta, Scored } from "../api/types";
 import { LineChart } from "../components/LineChart";
-import { Button, Card, Markdown, PageTitle, Status } from "../components/ui";
+import { BackLink, Button, Card, Checkbox, Markdown, PageTitle, Status } from "../components/ui";
 import { formatDate } from "../format";
 import { CrisisCard } from "../components/Notice";
 
@@ -21,16 +21,10 @@ export default function MeasurePage() {
 
   return (
     <div className="space-y-4">
-      {background ? (
-        <Link to="/you/profile" className="inline-flex min-h-10 items-center text-sm text-muted">
-          ← Personality & background
-        </Link>
-      ) : (
-        <Link to="/progress" className="inline-flex min-h-10 items-center text-sm text-muted">
-          ← Progress
-        </Link>
-      )}
-      <PageTitle>{def.data.name}</PageTitle>
+      <div>
+        {background ? <BackLink to="/you/profile">Profile</BackLink> : <BackLink to="/progress">Progress</BackLink>}
+        <PageTitle>{def.data.name}</PageTitle>
+      </div>
       {taking ? (
         <Questionnaire def={def.data} onDone={() => setParams({})} />
       ) : (
@@ -112,10 +106,9 @@ function Questionnaire({ def, onDone }: { def: InstrumentDefinition; onDone: () 
     <div className="space-y-4">
       <p className="text-sm">{def.instructions}</p>
       {def.optional_prompt && (
-        <label className="flex items-start gap-2 text-sm text-muted">
-          <input type="checkbox" className="mt-1" checked={skipOptional} onChange={(e) => setSkipOptional(e.target.checked)} />
+        <Checkbox className="text-muted" checked={skipOptional} onChange={setSkipOptional}>
           {def.optional_prompt}
-        </label>
+        </Checkbox>
       )}
       <div className="h-2 rounded-full bg-line">
         <div className="h-2 rounded-full bg-water" style={{ width: `${(answered / items.length) * 100}%` }} />
@@ -296,16 +289,16 @@ function Explanation({ code, response }: { code: string; response: InstrumentRes
   const explain = useExplain(code);
   return (
     <Card className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">What this might mean for you</h2>
         <Button variant={response.explanation_md ? "ghost" : "primary"} disabled={explain.isPending} onClick={() => explain.mutate(response.id)}>
-          {explain.isPending ? "Writing..." : response.explanation_md ? "Regenerate" : "Explain my results"}
+          {explain.isPending ? "Writing…" : response.explanation_md ? "Regenerate" : "Explain my results"}
         </Button>
       </div>
       {response.explanation_md ? (
         <Markdown>{response.explanation_md}</Markdown>
       ) : (
-        <p className="text-sm text-muted">Claude reads these scores alongside your profile and earlier results and explains them in plain language.</p>
+        <p className="text-sm text-muted">eddy sends these scores, with your profile and earlier results, to Claude for a plain-language explanation.</p>
       )}
       <Status error={explain.error} />
     </Card>

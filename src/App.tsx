@@ -112,7 +112,7 @@ function YouLayout() {
       <PageTitle>You</PageTitle>
       <Tabs
         items={[
-          { to: "/you/profile", label: "Personality & background" },
+          { to: "/you/profile", label: "Profile" },
           { to: "/you/history", label: "History" },
         ]}
       />
@@ -127,7 +127,7 @@ function LibraryLayout() {
   const count = drafts.data?.filter((d) => !hidden.has(`draft:${d.slug}`)).length ?? 0;
   return (
     <div>
-      <PageTitle>Skill library</PageTitle>
+      <PageTitle>Library</PageTitle>
       <Tabs
         items={[
           { to: "/library", label: "Skills", end: true },

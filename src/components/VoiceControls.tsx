@@ -6,7 +6,7 @@ import { HEADPHONES_KEY, VOICE_KEY, onHeadphones, readAloudVoice } from "../voic
 function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex min-h-10 cursor-pointer items-center gap-3">
-      <input type="checkbox" className="h-5 w-5 accent-[var(--color-water)]" checked={on} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--color-water)]" checked={on} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>
   );

@@ -1,4 +1,6 @@
 import { lazy, Suspense, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { buttonClass, linkClass, type Variant } from "../format";
 
 // react-markdown is a large share of the bundle, so it loads on first use; until then the raw text shows.
 const ReactMarkdown = lazy(() => import("react-markdown"));
@@ -21,21 +23,8 @@ export function Card({ children, className = "", id }: { children: ReactNode; cl
   );
 }
 
-export function Button({
-  variant = "primary",
-  className = "",
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" }) {
-  const styles =
-    variant === "primary"
-      ? "bg-water text-on-water hover:opacity-90"
-      : "border border-line text-ink hover:bg-water-soft";
-  return (
-    <button
-      {...props}
-      className={`inline-flex min-h-10 items-center justify-center rounded-lg px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}
-    />
-  );
+export function Button({ variant = "primary", className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+  return <button type="button" {...props} className={buttonClass(variant, className)} />;
 }
 
 /** A file picker that looks like a button, with the chosen file names beside it. */
@@ -53,8 +42,65 @@ export function FileButton({ label, files, onFiles, multiple, accept }: { label:
   );
 }
 
-export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1 className="mb-4 text-2xl font-semibold tracking-tight">{children}</h1>;
+export function PageTitle({ children, subtitle }: { children: ReactNode; subtitle?: ReactNode }) {
+  return (
+    <div className="mb-4">
+      <h1 className="text-2xl font-semibold tracking-tight">{children}</h1>
+      {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+    </div>
+  );
+}
+
+/** A section's h2, with an optional link to see more on the right. */
+export function SectionHead({ title, to, more }: { title: ReactNode; to?: string; more?: string | null }) {
+  return (
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <h2 className="font-semibold">{title}</h2>
+      {to && more && (
+        <Link to={to} className={`${linkClass} text-sm`}>
+          {more} →
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** A heading inside a section or card. */
+export function SubHead({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <h3 className={`text-sm font-semibold ${className}`}>{children}</h3>;
+}
+
+export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link to={to} className="inline-flex min-h-10 items-center text-sm text-muted hover:text-ink">
+      ← {children}
+    </Link>
+  );
+}
+
+/** A filter pill; pressed when it's the current filter. */
+export function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`min-h-8 shrink-0 whitespace-nowrap rounded-full border px-3 text-xs ${active ? "border-water bg-water text-on-water" : "border-line hover:bg-water-soft"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Checkbox({ checked, onChange, children, className = "", ...rest }: { checked: boolean; onChange: (on: boolean) => void; children?: ReactNode; className?: string; "aria-label"?: string; disabled?: boolean }) {
+  const box = <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-water)]" checked={checked} onChange={(e) => onChange(e.target.checked)} {...rest} />;
+  if (!children) return box;
+  return (
+    <label className={`flex items-start gap-3 text-sm ${className}`}>
+      {box}
+      <span>{children}</span>
+    </label>
+  );
 }
 
 export function Status({ loading, error }: { loading?: boolean; error?: Error | null }) {

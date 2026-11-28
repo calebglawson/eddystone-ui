@@ -1,7 +1,7 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useDocument, useRedigest, useSuggestions } from "../api/queries";
 import { SuggestionCard } from "../components/SuggestionCard";
-import { Button, Card, Markdown, Status } from "../components/ui";
+import { BackLink, Button, Card, Markdown, PageTitle, Status } from "../components/ui";
 import { formatDay } from "../format";
 
 export default function DocumentPage() {
@@ -16,21 +16,24 @@ export default function DocumentPage() {
 
   return (
     <article className="space-y-4">
-      <Link to="/you/history" className="text-sm text-muted">
-        ← History
-      </Link>
       <div>
-        <h1 className="text-2xl font-semibold">{d.title}</h1>
-        <p className="text-sm text-muted">
+        <BackLink to="/you/history">History</BackLink>
+        <PageTitle
+          subtitle={
+            <>
           {d.filename === "recording.json"
             ? `Recorded session (you and ${d.other_label ?? "your therapist"})`
             : d.kind === "transcript"
               ? `Transcript${d.self_label ? ` (you are ${d.self_label})` : ""} · ${d.filename}`
               : `Personal note · ${d.filename}`}
           {d.occurred_on && ` · ${formatDay(d.occurred_on)}`}
-        </p>
+            </>
+          }
+        >
+          {d.title}
+        </PageTitle>
       </div>
-      {d.status === "pending" && <p className="text-muted">Summarizing...</p>}
+      {d.status === "pending" && <p className="text-muted">Summarizing…</p>}
       {d.status === "recording" && <p className="text-muted">This recording hasn't been saved yet. Finish it from History.</p>}
       {d.status === "failed" && <p className="text-danger">{d.error}</p>}
       {g && (
@@ -73,9 +76,12 @@ export default function DocumentPage() {
         </>
       )}
       {d.status !== "pending" && (
-        <Button variant="ghost" disabled={redigest.isPending} onClick={() => redigest.mutate(d.id)}>
-          Summarize again
-        </Button>
+        <div>
+          <Button variant="ghost" disabled={redigest.isPending} onClick={() => redigest.mutate(d.id)}>
+            {redigest.isPending ? "Summarizing…" : "Summarize again"}
+          </Button>
+          <Status error={redigest.error} />
+        </div>
       )}
     </article>
   );

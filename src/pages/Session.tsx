@@ -410,7 +410,7 @@ export default function SessionPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="sticky top-[var(--topbar-h,0px)] z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-4 py-2">
+      <header className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-(--gutter) py-2">
         <button
           type="button"
           aria-label="Back"

@@ -16,8 +16,8 @@ import {
 } from "../api/queries";
 import type { MergeSuggestion, Skill } from "../api/types";
 import { parseDraft } from "../components/Authoring";
-import { Button, Card, Markdown, Status } from "../components/ui";
-import { formatDay, inputClass } from "../format";
+import { BackLink, Button, Card, Chip, Markdown, PageTitle, Status, SubHead } from "../components/ui";
+import { buttonClass, formatDay, inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 
 // Tags shown as chips before "More tags"; the rest are still searchable.
@@ -54,19 +54,13 @@ export default function LibraryPage() {
   const groups = frameworks.map((f) => [f, shown.filter((s) => frameworkLabel(s.framework) === f)] as const).filter(([, list]) => list.length > 0);
 
   const chip = (label: string, active: boolean, onClick: () => void) => (
-    <button
-      key={label}
-      onClick={onClick}
-      aria-pressed={active}
-      className={`min-h-8 shrink-0 whitespace-nowrap rounded-full border px-3 text-xs ${active ? "border-water bg-water text-on-water" : "border-line"}`}
-    >
+    <Chip key={label} active={active} onClick={onClick}>
       {label}
-    </button>
+    </Chip>
   );
 
   return (
     <div className="space-y-4">
-      <Overlaps />
       <input
         type="search"
         className={inputClass}
@@ -101,6 +95,9 @@ export default function LibraryPage() {
           </div>
         </details>
       ))}
+      <div className="border-t border-line pt-4">
+        <Overlaps />
+      </div>
     </div>
   );
 }
@@ -186,16 +183,19 @@ export function SkillPage() {
   const ratings = tried.flatMap((c) => (c.helpfulness ? [c.helpfulness] : []));
   return (
     <article>
-      <Link to="/library" className="inline-flex min-h-10 items-center text-sm text-muted">
-        ← Library
-      </Link>
-      <h1 className="mt-2 text-2xl font-semibold">{skill.title}</h1>
-      <p className="text-sm text-muted">
-        {skill.framework} · {skill.tags.join(", ")}
-        {skill.authored && " · authored in eddy"}
-        {skill.edited && " · edited in eddy"}
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <BackLink to="/library">Library</BackLink>
+      <PageTitle
+        subtitle={
+          <>
+            {skill.framework} · {skill.tags.join(", ")}
+            {skill.authored && " · authored in eddy"}
+            {skill.edited && " · edited in eddy"}
+          </>
+        }
+      >
+        {skill.title}
+      </PageTitle>
+      <div className="flex flex-wrap gap-2">
         <Button variant="ghost" className="min-h-10" onClick={() => setEditing(true)}>
           Edit
         </Button>
@@ -214,10 +214,8 @@ export function SkillPage() {
         >
           Remove from library
         </Button>
-        <a href={`/api/library/${skill.slug}/markdown?download=1`} download className="inline-flex">
-          <Button variant="ghost" className="min-h-10">
-            Download .md
-          </Button>
+        <a href={`/api/library/${skill.slug}/markdown?download=1`} download className={buttonClass("ghost")}>
+          Download .md
         </a>
       </div>
       <Status error={restore.error} />
@@ -227,14 +225,14 @@ export function SkillPage() {
       </div>
       {tried.length > 0 && (
         <Card className="mt-6">
-          <h2 className="mb-1 text-sm font-semibold">
+          <SubHead className="mb-1">
             When you tried it
             {ratings.length > 0 && (
               <span className="ml-2 font-normal text-muted">
                 average helpfulness {(ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1)}/5 from {ratings.length} rating{ratings.length === 1 ? "" : "s"}
               </span>
             )}
-          </h2>
+          </SubHead>
           <div className="space-y-2 text-sm">
             {tried.map((c) => (
               <div key={c.id}>
@@ -250,7 +248,7 @@ export function SkillPage() {
         </Card>
       )}
       <Card className="mt-6">
-        <h2 className="mb-1 text-sm font-semibold">Sources</h2>
+        <SubHead className="mb-1">Sources</SubHead>
         <ol className="list-decimal pl-5 text-sm text-muted">
           {skill.sources.map((s) => (
             <li key={s.title}>
@@ -271,9 +269,7 @@ function MissingSkill({ slug, loading, error }: { slug: string; loading: boolean
   if (loading || retired.isLoading || error) return <Status loading={loading || retired.isLoading} error={error} />;
   return (
     <article className="space-y-3">
-      <Link to="/library" className="inline-flex min-h-10 items-center text-sm text-muted">
-        ← Library
-      </Link>
+      <BackLink to="/library">Library</BackLink>
       {retired.data ? (
         retired.data.mergedInto ? (
           <p>
@@ -303,7 +299,7 @@ function SkillEditor({ skill, onDone }: { skill: Skill; onDone: () => void }) {
   const parsed = parseDraft(value);
   return (
     <article className="space-y-3">
-      <h1 className="text-2xl font-semibold">Edit {skill.title}</h1>
+      <PageTitle>Edit {skill.title}</PageTitle>
       {!skill.authored && <p className="text-sm text-muted">This is a built-in skill. Your edit is kept separately; Restore original undoes it.</p>}
       <div className="grid gap-3 lg:grid-cols-2">
         <textarea className={`${inputClass} min-h-96 font-mono text-base sm:text-xs`} value={value} onChange={(e) => setText(e.target.value)} />

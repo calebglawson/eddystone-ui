@@ -15,121 +15,174 @@ import {
 import type { Book, DraftJob, PageRange, SkillDraft } from "../api/types";
 import { inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
-import { Button, Card, FileButton, Markdown, Status } from "./ui";
+import { Button, Card, Checkbox, FileButton, Markdown, Status, SubHead } from "./ui";
 
-export function AddFromBook() {
+/** Books to draft from: one row each with its drafting status, and a page-range form opened from the row. */
+export function Books() {
   const books = useBooks();
-  const [open, setOpen] = useState(false);
-  if (!books.data) return <Status error={books.error} />;
+  const [adding, setAdding] = useState(false);
+  const [openId, setOpenId] = useState<number | null>(null);
+  if (!books.data) return <Status loading={books.isLoading} error={books.error} />;
   const { enabled, hint, books: list, jobs, batch_pages } = books.data;
-  const working = list.filter((b) => hasWorkLeft(b, jobs));
-  const earlier = list.filter((b) => !hasWorkLeft(b, jobs));
+  // The worker drafts one run at a time, oldest first.
+  const running = Math.min(...jobs.filter((j) => j.status === "pending").map((j) => j.id));
+  const rows = list.map((book) => ({ book, progress: bookProgress(book, jobs) }));
+  const working = rows.filter((r) => !r.progress.done);
+  const finished = rows.filter((r) => r.progress.done);
+  const row = ({ book, progress }: (typeof rows)[number]) => (
+    <BookRow
+      key={book.id}
+      book={book}
+      progress={progress}
+      running={running}
+      batchPages={batch_pages}
+      open={openId === book.id}
+      onToggle={() => setOpenId(openId === book.id ? null : book.id)}
+    />
+  );
 
   return (
-    <section className="mb-6">
-      <Button variant="ghost" onClick={() => setOpen(!open)}>
-        {open ? "Close" : "Add skills from a book"}
-      </Button>
-      {open && (
-        <Card className="mt-3 space-y-4">
-          {!enabled ? (
-            <p className="text-sm text-danger">{hint}</p>
-          ) : (
-            <>
-              <UploadBook />
-              {working.map((b) => (
-                <DraftFromBook key={b.id} book={b} batchPages={batch_pages} />
-              ))}
-              {earlier.length > 0 && (
-                <details className="border-t border-line pt-3">
-                  <summary className="min-h-10 cursor-pointer text-sm text-muted">Earlier books, fully drafted ({earlier.length})</summary>
-                  {earlier.map((b) => (
-                    <DraftFromBook key={b.id} book={b} batchPages={batch_pages} />
-                  ))}
-                </details>
-              )}
-            </>
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">Books</h2>
+        {enabled && (
+          <Button variant="ghost" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+            {adding ? "Cancel" : "Add a book"}
+          </Button>
+        )}
+      </div>
+      {!enabled ? (
+        <p className="text-sm text-muted">{hint}</p>
+      ) : (
+        <>
+          {adding && <UploadBook onDone={() => setAdding(false)} />}
+          {list.length === 0 && !adding && <p className="text-sm text-muted">Add a PDF of a book you own to draft skills from it.</p>}
+          {working.length > 0 && <div className="divide-y divide-line rounded-xl border border-line bg-card">{working.map(row)}</div>}
+          {finished.length > 0 && (
+            <details className="group">
+              <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 text-sm text-muted">
+                <span className="transition group-open:rotate-90">›</span>
+                Fully drafted ({finished.length})
+              </summary>
+              <div className="mt-2 divide-y divide-line rounded-xl border border-line bg-card">{finished.map(row)}</div>
+            </details>
           )}
-          {jobs.length > 0 && <Jobs jobs={jobs} books={list} />}
-        </Card>
+        </>
       )}
     </section>
   );
 }
 
-/** A book still has work if some page isn't covered by a drafting run yet, or a run is going. */
-function hasWorkLeft(book: Book, jobs: DraftJob[]) {
+type Progress = { covered: number; firstUndrafted: number; pending?: DraftJob; failed?: DraftJob; done: boolean };
+
+/** How much of a book its finished runs cover, and any run still going or failed. */
+function bookProgress(book: Book, jobs: DraftJob[]): Progress {
   const mine = jobs.filter((j) => j.book_id === book.id);
-  if (mine.some((j) => j.status === "pending" || j.status === "failed")) return true;
   const covered = new Set<number>();
   mine.filter((j) => j.status === "done").forEach((j) => {
     for (let p = j.first_page; p <= j.last_page; p++) covered.add(p);
   });
-  return covered.size < book.page_count;
+  let firstUndrafted = 1;
+  while (covered.has(firstUndrafted) && firstUndrafted < book.page_count) firstUndrafted++;
+  const pending = mine.find((j) => j.status === "pending");
+  const failed = mine.find((j) => j.status === "failed");
+  return { covered: covered.size, firstUndrafted, pending, failed, done: !pending && !failed && covered.size >= book.page_count };
 }
 
-function UploadBook() {
+function BookRow({ book, progress: p, running, batchPages, open, onToggle }: { book: Book; progress: Progress; running: number; batchPages: number; open: boolean; onToggle: () => void }) {
+  const retry = useRetryDraftJob();
+  const job = p.pending ?? p.failed;
+  const range = job && `pages ${job.first_page}–${job.last_page}`;
+  let status: string;
+  if (p.pending) {
+    status =
+      p.pending.id !== running
+        ? `Waiting to draft ${range}`
+        : p.pending.batches_total > 1
+          ? `Drafting ${range}: batch ${Math.min(p.pending.batches_done + 1, p.pending.batches_total)} of ${p.pending.batches_total}…`
+          : `Drafting ${range}…`;
+  } else if (p.failed) status = `Drafting ${range} failed: ${p.failed.error}`;
+  else if (p.done) status = "Fully drafted";
+  else if (p.covered > 0) status = `${p.covered} of ${book.page_count} pages drafted`;
+  else status = "Not drafted yet";
+
+  return (
+    <div className="px-4 py-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">{book.title}</p>
+          <p className="text-xs text-muted">
+            {book.author} · {book.page_count} pages
+          </p>
+          <p className={`mt-1 text-sm ${p.failed && !p.pending ? "text-danger" : "text-muted"}`}>
+            {status}
+            {p.failed && !p.pending && (
+              <Button variant="link" className="ml-1" disabled={retry.isPending} onClick={() => retry.mutate(p.failed!.id)}>
+                Retry
+              </Button>
+            )}
+          </p>
+          <Status error={retry.error} />
+        </div>
+        <Button variant="ghost" aria-expanded={open} onClick={onToggle}>
+          {open ? "Close" : "Draft pages…"}
+        </Button>
+      </div>
+      {open && <RangeForm book={book} start={p.done ? 1 : p.firstUndrafted} batchPages={batchPages} onDone={onToggle} />}
+    </div>
+  );
+}
+
+function UploadBook({ onDone }: { onDone: () => void }) {
   const upload = useUploadBook();
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [owned, setOwned] = useState(false);
-  const [key, setKey] = useState(0);
   const submit = () => {
     const form = new FormData();
     form.append("file", file!);
     form.append("title", title);
     form.append("author", author);
-    upload.mutate(form, {
-      onSuccess: () => {
-        setFile(null);
-        setTitle("");
-        setAuthor("");
-        setOwned(false);
-        setKey((k) => k + 1);
-      },
-    });
+    upload.mutate(form, { onSuccess: onDone });
   };
   return (
-    <div className="space-y-2">
-      <h3 className="text-sm font-semibold">Upload a PDF you own</h3>
-      <FileButton key={key} accept=".pdf,application/pdf" label="Choose PDF…" files={file ? [file] : []} onFiles={(l) => setFile(l?.[0] ?? null)} />
-      <div className="flex gap-2">
+    <Card className="space-y-3">
+      <SubHead>Add a PDF you own</SubHead>
+      <FileButton accept=".pdf,application/pdf" label="Choose PDF…" files={file ? [file] : []} onFiles={(l) => setFile(l?.[0] ?? null)} />
+      <div className="flex flex-col gap-2 sm:flex-row">
         <input className={inputClass} placeholder="Title (with edition and year)" value={title} onChange={(e) => setTitle(e.target.value)} />
         <input className={inputClass} placeholder="Author" value={author} onChange={(e) => setAuthor(e.target.value)} />
       </div>
       <p className="text-xs text-muted">
-        Upload only books you own. The pages you draft from are sent to Claude, and the skills it drafts are summaries of someone else's copyrighted
-        work: keep them for your own use, and don't publish or share them. The PDF stays on your server.
+        The PDF stays on your server, and the pages you draft from are sent to Claude. Drafted skills summarize someone else's copyrighted work, so keep
+        them for your own use and don't publish or share them.
       </p>
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-water)]" checked={owned} onChange={(e) => setOwned(e.target.checked)} />
+      <Checkbox checked={owned} onChange={setOwned}>
         I own this book, and I'll keep skills drafted from it for my personal use.
-      </label>
+      </Checkbox>
       <Button disabled={!file || !title.trim() || !author.trim() || !owned || upload.isPending} onClick={submit}>
-        {upload.isPending ? "Uploading..." : "Upload"}
+        {upload.isPending ? "Uploading…" : "Upload"}
       </Button>
       <Status error={upload.error} />
-    </div>
+    </Card>
   );
 }
 
-function DraftFromBook({ book, batchPages }: { book: Book; batchPages: number }) {
+function RangeForm({ book, start, batchPages, onDone }: { book: Book; start: number; batchPages: number; onDone: () => void }) {
   const estimate = useEstimate();
   const create = useCreateDraftJob();
-  const [range, setRange] = useState<PageRange>({ first_page: 1, last_page: book.page_count, page_offset: 0, focus: "" });
+  const [range, setRange] = useState<PageRange>({ first_page: start, last_page: book.page_count, page_offset: 0, focus: "" });
   const set = (patch: Partial<PageRange>) => {
     setRange({ ...range, ...patch });
     estimate.reset();
   };
   const pages = range.last_page - range.first_page + 1;
+  const valid = range.first_page >= 1 && pages >= 1 && range.last_page <= book.page_count;
   const num = (v: string) => Math.max(0, Number(v) || 0);
 
   return (
-    <div className="space-y-2 border-t border-line pt-3">
-      <h3 className="text-sm font-semibold">
-        {book.title} <span className="font-normal text-muted">· {book.author} · {book.page_count} pages</span>
-      </h3>
+    <div className="mt-3 space-y-2 rounded-lg bg-paper p-3">
       <div className="grid grid-cols-2 gap-2 text-xs text-muted">
         <label>
           First page
@@ -140,70 +193,33 @@ function DraftFromBook({ book, batchPages }: { book: Book; batchPages: number })
           <input type="number" className={inputClass} value={range.last_page} onChange={(e) => set({ last_page: num(e.target.value) })} />
         </label>
       </div>
-      <p className="text-xs text-muted">
-        Pages as your PDF viewer numbers them. Defaults to the whole book; long ranges are drafted {batchPages} pages at a time.
-      </p>
       <input className={inputClass} placeholder="Focus (optional), e.g. perfectionism" value={range.focus} onChange={(e) => set({ focus: e.target.value })} />
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" disabled={pages < 1 || range.last_page > book.page_count || estimate.isPending} onClick={() => estimate.mutate({ bookId: book.id, range })}>
-          Estimate
-        </Button>
-        <Button disabled={!estimate.data || create.isPending} onClick={() => create.mutate({ bookId: book.id, range }, { onSuccess: () => estimate.reset() })}>
-          Draft skills
-        </Button>
-      </div>
+      <p className="text-xs text-muted">Pages as your PDF viewer numbers them. Long ranges are drafted {batchPages} pages at a time.</p>
       {estimate.data && (
         <div className="text-sm">
           <p>
-            {estimate.data.pages} pages, about {estimate.data.estimated_tokens.toLocaleString()} tokens to read (estimate)
-            {estimate.data.batches > 1 && `, drafted in ${estimate.data.batches} batches of up to ${estimate.data.batch_pages} pages`}.
+            {estimate.data.pages} pages, about {estimate.data.estimated_tokens.toLocaleString()} tokens to read
+            {estimate.data.batches > 1 && `, in ${estimate.data.batches} batches`}.
           </p>
-          <p className="mt-1 whitespace-pre-wrap rounded bg-paper p-2 text-xs text-muted">
+          <p className="mt-1 whitespace-pre-wrap rounded bg-card p-2 text-xs text-muted">
             {estimate.data.first_page_preview
               ? `Page ${estimate.data.preview_page} starts: ${estimate.data.first_page_preview}`
               : "No text found in these pages; the PDF may be scanned images."}
           </p>
         </div>
       )}
+      <div className="flex flex-wrap gap-2">
+        {estimate.data ? (
+          <Button disabled={create.isPending} onClick={() => create.mutate({ bookId: book.id, range }, { onSuccess: onDone })}>
+            {create.isPending ? "Starting…" : `Draft ${pages} pages`}
+          </Button>
+        ) : (
+          <Button variant="ghost" disabled={!valid || estimate.isPending} onClick={() => estimate.mutate({ bookId: book.id, range })}>
+            {estimate.isPending ? "Estimating…" : "Estimate"}
+          </Button>
+        )}
+      </div>
       <Status error={estimate.error ?? create.error} />
-    </div>
-  );
-}
-
-function Jobs({ jobs, books }: { jobs: DraftJob[]; books: Book[] }) {
-  const retry = useRetryDraftJob();
-  // The worker drafts one run at a time, oldest first.
-  const running = Math.min(...jobs.filter((j) => j.status === "pending").map((j) => j.id));
-  return (
-    <div className="border-t border-line pt-3">
-      <h3 className="mb-1 text-sm font-semibold">Recent drafting runs</h3>
-      <ol className="space-y-1 text-sm">
-        {jobs.slice(0, 5).map((j) => (
-          <li key={j.id} className="space-x-2">
-            <span className="font-medium">{books.find((b) => b.id === j.book_id)?.title ?? "Book"}</span>
-            <span className="text-muted">
-              pages {j.first_page}-{j.last_page}:
-            </span>
-            <span>
-              {j.status !== "pending"
-                ? j.status
-                : j.id !== running
-                  ? "waiting for the run above to finish"
-                  : j.batches_total > 1
-                    ? `drafting batch ${Math.min(j.batches_done + 1, j.batches_total)} of ${j.batches_total}...`
-                    : "drafting..."}
-            </span>
-            {j.status === "failed" && (
-              <>
-                <span className="text-xs text-danger">{j.error}</span>
-                <button className="min-h-10 px-2 text-xs underline" onClick={() => retry.mutate(j.id)}>
-                  Retry
-                </button>
-              </>
-            )}
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }
@@ -227,7 +243,13 @@ export function Drafts() {
   const list = (drafts.data ?? []).filter((d) => !hidden.has(`draft:${d.slug}`));
   // Drop selections whose drafts are gone (approved or discarded elsewhere).
   const chosen = list.filter((d) => selected.has(d.slug)).map((d) => d.slug);
-  if (!list.length) return <p className="text-sm text-muted">No drafts waiting. Draft skills from a book above.</p>;
+  if (!list.length)
+    return (
+      <section>
+        <h2 className="mb-1 font-semibold">Drafts to review</h2>
+        <p className="text-sm text-muted">No drafts waiting. Draft skills from a book below.</p>
+      </section>
+    );
 
   const toggle = (slug: string) => {
     const next = new Set(selected);
@@ -260,14 +282,9 @@ export function Drafts() {
     <section>
       <h2 className="mb-1 font-semibold">Drafts to review ({list.length})</h2>
       <p className="mb-3 text-sm text-muted">Check each against the book, edit as needed, then approve it into the library.</p>
-      <div className="sticky top-[var(--topbar-h,0px)] z-10 -mx-4 mb-3 flex flex-wrap items-center gap-2 border-b border-line bg-paper px-4 py-2 text-sm">
+      <div className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) mb-3 flex flex-wrap items-center gap-2 border-b border-line bg-paper px-(--gutter) py-2 text-sm">
         <label className="flex min-h-10 items-center gap-2">
-          <input
-            type="checkbox"
-            className="h-5 w-5"
-            checked={chosen.length === list.length}
-            onChange={(e) => setSelected(e.target.checked ? new Set(list.map((d) => d.slug)) : new Set())}
-          />
+          <Checkbox checked={chosen.length === list.length} onChange={(on) => setSelected(on ? new Set(list.map((d) => d.slug)) : new Set())} />
           {chosen.length ? `${chosen.length} selected` : "Select all"}
         </label>
         <span className="flex-1" />
@@ -307,7 +324,7 @@ function DraftEditor({ draft, selected, onToggle }: { draft: SkillDraft; selecte
   return (
     <Card className={selected ? "border-water" : ""}>
       <div className="flex items-start gap-3">
-        <input type="checkbox" aria-label={`Select ${parsed.title || draft.slug}`} className="mt-1 h-5 w-5 shrink-0" checked={selected} onChange={onToggle} />
+        <Checkbox aria-label={`Select ${parsed.title || draft.slug}`} checked={selected} onChange={onToggle} />
         <button className="min-w-0 flex-1 text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="font-medium hover:underline">{parsed.title || draft.slug}</span>
           {parsed.framework && <span className="ml-2 text-xs text-muted">{parsed.framework}</span>}

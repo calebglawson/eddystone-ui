@@ -1,11 +1,11 @@
-import { AddFromBook, Drafts } from "../components/Authoring";
+import { Books, Drafts } from "../components/Authoring";
 
-/** Authoring, split from browsing: books and drafting runs, then drafts waiting for review. */
+/** Authoring, split from browsing: drafts waiting for review, then the books they come from. */
 export default function DraftsPage() {
   return (
-    <div className="space-y-6">
-      <AddFromBook />
+    <div className="space-y-8">
       <Drafts />
+      <Books />
     </div>
   );
 }

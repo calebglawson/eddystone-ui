@@ -161,7 +161,7 @@ export function PeopleSection() {
     <section className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">People</h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="ghost" disabled={find.isPending} onClick={() => find.mutate()}>
             {find.isPending ? "Looking…" : "Find people in my sessions"}
           </Button>
@@ -179,7 +179,7 @@ export function PeopleSection() {
         <SuggestionCard key={s.id} suggestion={s} />
       ))}
       {editing && !editing.id && <PersonForm person={editing} onDone={() => setEditing(null)} />}
-      {people.data && shown.length === 0 && !editing && pending.length === 0 && <p className="text-sm text-muted">No one yet.</p>}
+      {people.data && shown.length === 0 && !editing && pending.length === 0 && <p className="text-sm text-muted">No one yet. Add the people you talk about, or let eddy find them in your sessions.</p>}
       <ul className="divide-y divide-line rounded-xl border border-line bg-card empty:hidden">
         {shown.map((p) =>
           editing?.id === p.id ? (

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useInstrument, useResponses } from "../api/queries";
 import { Card } from "./ui";
-import { formatDate } from "../format";
+import { formatDate, linkClass } from "../format";
 
 /** Personality and childhood experiences: traits and history, taken once or rarely. */
 export function PersonalitySection() {
@@ -12,9 +12,9 @@ export function PersonalitySection() {
   return (
     <section className="space-y-3">
       <div>
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
           <h2 className="font-semibold">Personality: Big Five (IPIP-NEO-120)</h2>
-          <Link to={latest ? "/measures/ipip-neo-120" : "/measures/ipip-neo-120?take=1"} className="text-sm text-water underline">
+          <Link to={latest ? "/measures/ipip-neo-120" : "/measures/ipip-neo-120?take=1"} className={`${linkClass} text-sm`}>
             {latest ? "See results" : "Take it (about 15 minutes)"}
           </Link>
         </div>
@@ -38,11 +38,11 @@ export function PersonalitySection() {
           </Card>
         )}
       </div>
-      <div className="flex items-center justify-between text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
         <span>
           Adverse Childhood Experiences <span className="text-muted">(optional, taken once; sensitive)</span>
         </span>
-        <Link to="/measures/ace" className="text-water underline">
+        <Link to="/measures/ace" className={linkClass}>
           {ace.data?.length ? "See result" : "Open"}
         </Link>
       </div>
