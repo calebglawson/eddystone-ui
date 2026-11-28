@@ -14,7 +14,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../components/icons";
 import { useWide } from "../lib/useMedia";
 import { api, Disconnected, resumeStream, streamGreeting, streamMessage } from "../api/client";
-import { keys, useDeleteSession, useEndSession, useSession, useSkillTitle } from "../api/queries";
+import { keys, useDeleteSession, useEndSession, useProfile, useSession, useSkillTitle } from "../api/queries";
 import { deferDelete } from "../lib/undo";
 import type { Commitment, ContextUse, Goal, Message, Offer, ProfileSuggestion, Note, SessionDetail, StreamEvent } from "../api/types";
 import { CommitmentCard } from "../components/CommitmentCard";
@@ -94,6 +94,7 @@ export default function SessionPage() {
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const voice = useVoiceStatus();
+  const assistantName = useProfile().data?.assistant_name || "Eddy";
   const dictation = useDictation();
   const player = usePlayer();
   const [mode, setMode] = useState(readVoiceMode);
@@ -483,34 +484,45 @@ export default function SessionPage() {
       {exs.map((ex, i) => (
         <Fragment key={ex.messages[0].id}>
           {i > 0 && <Divider label={dividerLabel(exs[i - 1], ex)} />}
-          {ex.messages.map((m) => (
-            <Bubble key={m.id} id={m.id} role={m.role} text={m.text} speakable={!ended && m.id === lastReplyId && !pending} />
+          {ex.messages.map((m, j) => (
+            <Bubble
+              key={m.id}
+              id={m.id}
+              role={m.role}
+              text={m.text}
+              // The name sits over the first of Eddy's replies in each exchange.
+              label={m.role === "assistant" && ex.messages[j - 1]?.role !== "assistant" ? assistantName : undefined}
+              speakable={!ended && m.id === lastReplyId && !pending}
+            />
           ))}
-          {ex.commitments.map((c) =>
-            c.status === "proposed" ? (wide ? null : <CommitmentCard key={c.id} commitment={c} />) : (
-              <Folded key={c.id} label={commitmentLabel(c)}>
-                <CommitmentCard commitment={c} />
-              </Folded>
-            ),
-          )}
-          {ex.goals.map((g) =>
-            g.status === "proposed" ? (wide ? null : <GoalCard key={g.id} goal={g} />) : (
-              <Folded key={g.id} label={goalLabel(g)}>
-                <GoalCard goal={g} />
-              </Folded>
-            ),
-          )}
-          {ex.suggestions.map((sg) => (wide && sg.status === "proposed" ? null : <SuggestionCard key={sg.id} suggestion={sg} />))}
-          {!ended && !wide && ex.offers.map((o) => <OfferCard key={o.id} offer={o} />)}
+          {/* Cards Eddy proposed line up under Eddy's replies, part of the same turn. */}
+          <div className="flex max-w-full flex-col gap-4 empty:hidden sm:mr-[15%]">
+            {ex.commitments.map((c) =>
+              c.status === "proposed" ? (wide ? null : <CommitmentCard key={c.id} commitment={c} />) : (
+                <Folded key={c.id} label={commitmentLabel(c)}>
+                  <CommitmentCard commitment={c} />
+                </Folded>
+              ),
+            )}
+            {ex.goals.map((g) =>
+              g.status === "proposed" ? (wide ? null : <GoalCard key={g.id} goal={g} />) : (
+                <Folded key={g.id} label={goalLabel(g)}>
+                  <GoalCard goal={g} />
+                </Folded>
+              ),
+            )}
+            {ex.suggestions.map((sg) => (wide && sg.status === "proposed" ? null : <SuggestionCard key={sg.id} suggestion={sg} />))}
+            {!ended && !wide && ex.offers.map((o) => <OfferCard key={o.id} offer={o} />)}
+          </div>
         </Fragment>
       ))}
       {pending?.user && <Bubble role="user" text={pending.user} />}
       {pending?.tools.map((t, i) => (
-        <p key={i} className="text-xs text-muted">
+        <p key={i} className="pl-1 text-xs text-muted">
           {t}
         </p>
       ))}
-      {pending && pending.reply && <Bubble role="assistant" text={pending.reply} />}
+      {pending && pending.reply && <Bubble role="assistant" text={pending.reply} label={assistantName} />}
       {pending?.error && <p className="text-sm text-danger">{pending.error}</p>}
       {player.phase === "error" && player.key.startsWith("reply-") && <p className="text-sm text-danger">Couldn't read the reply aloud: {player.message}</p>}
       {!wide && waiting}
@@ -702,13 +714,20 @@ function dividerLabel(prev: Exchange, ex: Exchange): string | null {
   return a.toDateString() === b.toDateString() ? time : `${formatDate(ex.messages[0].created_at)}, ${time}`;
 }
 
-function Bubble({ id, role, text, speakable = false }: { id?: number; role: "user" | "assistant"; text: string; speakable?: boolean }) {
-  return role === "user" ? (
-    <div className="ml-10 self-end whitespace-pre-wrap rounded-xl bg-water-soft px-4 py-2">{text}</div>
-  ) : (
-    <div className="mr-6">
-      <Markdown>{text}</Markdown>
-      {speakable && id !== undefined && <SpeakButton id={`m${id}`} text={text} />}
+/** One message. You: solid teal on the right. Eddy: an outlined card on the left, named above its first reply in an exchange. */
+function Bubble({ id, role, text, label, speakable = false }: { id?: number; role: "user" | "assistant"; text: string; label?: string; speakable?: boolean }) {
+  if (role === "user") return <div className="max-w-[80%] self-end whitespace-pre-wrap rounded-2xl rounded-br-md bg-water px-4 py-2 text-on-water">{text}</div>;
+  return (
+    <div className="max-w-[85%] self-start">
+      {label && <p className="mb-1 pl-1 text-xs font-medium text-muted">{label}</p>}
+      <div className="rounded-2xl rounded-bl-md border border-line bg-card px-4 py-1 [&_.prose-eddystone>:first-child]:mt-2 [&_.prose-eddystone>:last-child]:mb-2">
+        <Markdown>{text}</Markdown>
+        {speakable && id !== undefined && (
+          <div className="-mt-1 mb-1 flex justify-end">
+            <SpeakButton id={`m${id}`} text={text} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
