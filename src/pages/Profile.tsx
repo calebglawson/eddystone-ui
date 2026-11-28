@@ -6,7 +6,8 @@ import { PeopleSection, YouCard } from "../components/People";
 import { PersonalitySection } from "../components/PersonalitySection";
 import { SuggestionCard } from "../components/SuggestionCard";
 import type { TimelineEvent, TimelineInput } from "../api/types";
-import { Button, Card, Markdown, Status } from "../components/ui";
+import { Button, Card, Markdown, Segmented, Status } from "../components/ui";
+import { applyTheme, readTheme, type Theme } from "../lib/theme";
 import { buttonClass, formatDay, inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 
@@ -21,9 +22,31 @@ export default function ProfilePage() {
       <PersonalitySection />
       <Timeline />
       <MemorySection />
+      <AppearanceSection />
       <SetupSection />
       <ExportSection />
     </div>
+  );
+}
+
+function AppearanceSection() {
+  const [theme, setTheme] = useState<Theme>(readTheme);
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold">Appearance</h2>
+      <Card className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">System follows your device's light or dark setting.</p>
+        <Segmented
+          label="Theme"
+          value={theme}
+          options={[["system", "System"], ["light", "Light"], ["dark", "Dark"]]}
+          onChange={(t) => {
+            applyTheme(t);
+            setTheme(t);
+          }}
+        />
+      </Card>
+    </section>
   );
 }
 

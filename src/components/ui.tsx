@@ -92,6 +92,39 @@ export function Chip({ active, onClick, children }: { active: boolean; onClick: 
   );
 }
 
+/** Pick one of a few options, shown side by side (a radio group). */
+export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-line bg-card p-0.5">
+      {options.map(([v, text]) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={value === v}
+          onClick={() => onChange(v)}
+          className={`min-h-9 rounded-md px-3 text-sm ${value === v ? "bg-water text-on-water" : "text-muted hover:bg-water-soft"}`}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A Switch with its label and an optional description; clicking the text flips it too. For confirming something you did, use Checkbox. */
+export function SwitchRow({ checked, onChange, label, description }: { checked: boolean; onChange: (on: boolean) => void; label: string; description?: ReactNode }) {
+  return (
+    <div className="flex min-h-11 items-start gap-3 text-sm">
+      <Switch checked={checked} onChange={onChange} label={label} />
+      <span className="cursor-pointer pt-0.5" onClick={() => onChange(!checked)}>
+        {label}
+        {description && <span className="mt-0.5 block text-xs text-muted">{description}</span>}
+      </span>
+    </div>
+  );
+}
+
 export function Checkbox({ checked, onChange, children, className = "", ...rest }: { checked: boolean; onChange: (on: boolean) => void; children?: ReactNode; className?: string; "aria-label"?: string; disabled?: boolean }) {
   const box = <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-water)]" checked={checked} onChange={(e) => onChange(e.target.checked)} {...rest} />;
   if (!children) return box;
