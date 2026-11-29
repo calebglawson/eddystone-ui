@@ -18,10 +18,10 @@ const canRecord =
 type Kind = "recorded" | "transcript" | "conversation" | "note";
 const docKind = (d: Doc): Kind =>
   d.filename === "recording.json" ? "recorded" : d.kind === "transcript" ? "transcript" : d.kind === "conversation" ? "conversation" : "note";
-const kindLabel: Record<Kind, string> = { recorded: "Recorded session", transcript: "Uploaded transcript", conversation: "Conversation", note: "Note" };
+const kindLabel: Record<Kind, string> = { recorded: "Recording", transcript: "Transcript", conversation: "Conversation", note: "Note" };
 const kinds: ["all" | Kind, string][] = [
   ["all", "All"],
-  ["recorded", "Recorded"],
+  ["recorded", "Recordings"],
   ["transcript", "Transcripts"],
   ["conversation", "Conversations"],
   ["note", "Notes"],
@@ -48,18 +48,18 @@ export default function HistoryPage() {
   const rec = useRecorder();
   return (
     <div className="space-y-8">
-      <p className="text-sm text-muted">Recordings, transcripts and notes are summarized once when saved. Eddy looks up the details in a session when they're relevant.</p>
+      <p className="text-sm text-muted">Recordings, transcripts, conversations and notes are summarized once when you add them. Eddy looks up the details in a session when they're relevant.</p>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="space-y-3">
-          <h2 className="font-semibold">Record a session</h2>
+          <h2 className="font-semibold">Record a call</h2>
           <p className="text-sm text-muted">Record both sides of a call in another Chrome or Edge tab. It's transcribed as you talk and summarized when you stop.</p>
           {canRecord ? (
             <Link to="/record" className={buttonClass()}>
-              {rec.phase === "recording" ? "Recording now: open" : "Record a session"}
+              {rec.phase === "recording" ? "Recording now: open" : "Record a call"}
             </Link>
           ) : (
             <p className="text-sm text-muted">
-              Recording needs tab-audio sharing, which only Chrome and Edge on a computer offer. In other browsers, upload a transcript instead.
+              Recording needs tab-audio sharing, which only Chrome and Edge on a computer offer. In other browsers, import a transcript instead.
             </p>
           )}
         </Card>
@@ -70,14 +70,14 @@ export default function HistoryPage() {
           <h2 className="font-semibold">Export your data</h2>
           <p className="text-sm text-muted">A zip of everything Eddystone holds about you, as JSON for keeping and Markdown for reading. Book PDFs are listed by title only.</p>
           <a href="/api/export" download className={buttonClass()}>
-            Export all my data
+            Export all your data
           </a>
         </Card>
       </div>
       <section>
-        <h2 className="mb-2 font-semibold">Sessions and notes</h2>
+        <h2 className="mb-2 font-semibold">Imported</h2>
         <Status loading={docs.isLoading} error={docs.error} />
-        {docs.data?.length === 0 && <p className="text-sm text-muted">Nothing here yet. Recordings, transcripts and notes you add show up here.</p>}
+        {docs.data?.length === 0 && <p className="text-sm text-muted">Nothing here yet. Recordings, transcripts, conversations and notes you add show up here.</p>}
         {docs.data && docs.data.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-1.5">
             {kinds.map(([k, label]) => (
@@ -175,7 +175,7 @@ function ImportNotes() {
         <input type="date" className={`${inputClass} mt-1`} value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
       <Button variant="ghost" disabled={files.length === 0 || upload.isPending} onClick={submit}>
-        {upload.isPending ? "Uploading…" : `Import ${files.length || ""} file${files.length === 1 ? "" : "s"}`}
+        {upload.isPending ? "Importing…" : `Import ${files.length || ""} note${files.length === 1 ? "" : "s"}`}
       </Button>
       <Status error={upload.error} />
     </Card>
@@ -228,15 +228,15 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
     <Card className="space-y-3">
       {conversation ? (
         <>
-          <h2 className="font-semibold">Add a conversation</h2>
+          <h2 className="font-semibold">Import a conversation</h2>
           <p className="text-xs text-muted">
             A conversation you had with someone, to talk through with Eddy: a chat export (.json, or the export folder zipped to include photos,
-            stickers and voice messages), or lines like "Name: what they said" (.txt, .md). Export just the stretch you want to talk about.
+            stickers and voice messages), or lines like "Name: what they said" (.txt, .md). Include just the stretch you want to talk about.
           </p>
         </>
       ) : (
         <>
-          <h2 className="font-semibold">Upload a transcript</h2>
+          <h2 className="font-semibold">Import a transcript</h2>
           <p className="text-xs text-muted">
             Zoom, Teams or Google Meet captions (.vtt), a{" "}
             <a href="https://github.com/thewh1teagle/vibe" target="_blank" rel="noreferrer" className="underline">
@@ -286,7 +286,7 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
         <ConsentCheckbox checked={consent} onChange={setConsent} />
       )}
       <Button disabled={!file || !self || !consent || upload.isPending} onClick={submit}>
-        {upload.isPending ? "Uploading…" : conversation ? "Add conversation" : "Upload transcript"}
+        {upload.isPending ? "Importing…" : conversation ? "Import conversation" : "Import transcript"}
       </Button>
       <Status error={upload.error} />
     </Card>

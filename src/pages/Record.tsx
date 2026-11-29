@@ -53,7 +53,7 @@ export default function RecordPage() {
     <div className="max-w-2xl space-y-4">
       <div>
         <BackLink to="/you/history">Import and Export</BackLink>
-        <PageTitle>Record a session</PageTitle>
+        <PageTitle>Record a call</PageTitle>
       </div>
 
       {!active && rec.phase !== "starting" ? (
