@@ -8,7 +8,7 @@ import { READ_ALOUD_KEY, readAloudOn, readAloudVoice, readVoiceMode, saveVoiceMo
 import { warm } from "../voice/api";
 import { bargeIns, cancel, dictationState, interruptions, setHandsFree, startOnce, type DictationState } from "../voice/dictation";
 import { useDictation, usePlayer, useVoiceStatus } from "../voice/hooks";
-import { begin, end as endSpeech, playedMs, playerState, push, stopSpeaking, type PlayerState } from "../voice/player";
+import { begin, end as endSpeech, playedMs, playerState, push, stopSpeaking, stopSpeakingReply, type PlayerState } from "../voice/player";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../components/icons";
@@ -98,9 +98,13 @@ export default function SessionPage() {
   const people = usePeople();
   const dictation = useDictation();
   const player = usePlayer();
-  const [mode, setMode] = useState(readVoiceMode);
+  const [chosenMode, setMode] = useState(readVoiceMode);
+  // Until the user picks a mode, sessions start in Talk when dictation, speech and the mic all work, else Type.
+  const talkReady = Boolean(voice.data?.dictation && voice.data?.speech && window.isSecureContext && navigator.mediaDevices);
+  const mode = chosenMode ?? (talkReady ? "talk" : "type");
   // Pause/Resume changes only this visit; the mode in settings sets how a session starts.
-  const [handsFree, setHandsFreeOn] = useState(mode === "talk");
+  const [pausedOrResumed, setHandsFreeOn] = useState<boolean | null>(null);
+  const handsFree = pausedOrResumed ?? mode === "talk";
   // Talk sends what you say when you stop; in Type, a mic you turn on fills the draft instead.
   const autoSend = mode === "talk";
   const [readAloud, setReadAloud] = useState(readAloudOn);
@@ -331,7 +335,7 @@ export default function SessionPage() {
         if (started) endSpeech(key, tail);
       },
       cancel() {
-        if (started) stopSpeaking(key);
+        if (started) stopSpeakingReply(key);
       },
     };
   }

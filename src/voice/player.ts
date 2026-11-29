@@ -42,11 +42,15 @@ function release() {
   dropClip();
 }
 
-/** Stops speaking; with key, only if that reply is the one being spoken. */
-export function stopSpeaking(key?: string) {
-  if (key !== undefined && run?.key !== key) return;
+/** Stops whatever is being spoken. Takes no arguments, so it can be a click handler as is. */
+export function stopSpeaking() {
   release();
   if (playerState.get().phase !== "idle") playerState.set({ phase: "idle" });
+}
+
+/** Stops speaking reply key, if it is still the one being spoken. */
+export function stopSpeakingReply(key: string) {
+  if (run?.key === key) stopSpeaking();
 }
 
 /** Starts speaking a reply whose text will arrive through push and end. */
@@ -90,7 +94,7 @@ function pump(r: Run) {
   }
   if (r.busy) return;
   if (r.next < r.clips.length) void playNext(r);
-  else if (r.ended) stopSpeaking(r.key);
+  else if (r.ended) stopSpeakingReply(r.key);
 }
 
 async function playNext(r: Run) {

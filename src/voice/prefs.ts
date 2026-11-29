@@ -6,15 +6,17 @@ export const readAloudVoice = (fallback: string) => localStorage.getItem(VOICE_K
 export type VoiceMode = "type" | "talk";
 const MODE_KEY = "eddystone.voicemode";
 
-export function readVoiceMode(): VoiceMode {
+/** The mode the user chose, or null if they never have (the session then picks one from what's set up). */
+export function readVoiceMode(): VoiceMode | null {
   const v = localStorage.getItem(MODE_KEY);
   if (v === "type" || v === "talk") return v;
   // Before modes there were separate hands-free and auto-send switches; hands-free switched on meant talking.
-  const mode: VoiceMode = localStorage.getItem("eddystone.handsfree") === "1" ? "talk" : "type";
+  const legacy = localStorage.getItem("eddystone.handsfree") === "1";
   localStorage.removeItem("eddystone.handsfree");
   localStorage.removeItem("eddystone.autosend");
-  localStorage.setItem(MODE_KEY, mode);
-  return mode;
+  if (!legacy) return null;
+  localStorage.setItem(MODE_KEY, "talk");
+  return "talk";
 }
 export const saveVoiceMode = (mode: VoiceMode) => localStorage.setItem(MODE_KEY, mode);
 
