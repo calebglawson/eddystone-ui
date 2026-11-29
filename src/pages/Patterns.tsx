@@ -4,6 +4,7 @@ import { usePatterns, usePeople } from "../api/queries";
 import type { Person } from "../api/types";
 import { MultiLineChart, type Series } from "../components/Charts";
 import { Status } from "../components/ui";
+import { TidyThemes } from "../components/Upkeep";
 import { formatDay } from "../format";
 
 const TOP_FEELINGS = 5;
@@ -41,6 +42,7 @@ export default function PatternsPage() {
         <p className="mb-2 text-xs text-muted">How often each theme appears, by month.</p>
         {patterns.data?.themes.length === 0 && <p className="text-sm text-muted">Themes appear after sessions end or imports are summarized.</p>}
         <Themes themes={patterns.data?.themes ?? []} />
+        {(patterns.data?.themes.length ?? 0) > 1 && <TidyThemes />}
       </section>
     </div>
   );

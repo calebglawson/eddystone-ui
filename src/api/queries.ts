@@ -33,6 +33,8 @@ import type {
   MergeSuggestion,
   TidyTagsPreview,
   TidyTagsResult,
+  TidyThemesPreview,
+  TidyThemesResult,
   TranscriptSpeakers,
   Explanation,
   RetiredSkill,
@@ -174,6 +176,16 @@ export function useMergeSkills() {
   return useMutation({
     mutationFn: (slugs: string[]) => api.post<MergeResult>("/library/merge", { slugs }),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.drafts }),
+  });
+}
+
+/** Asks Claude which themes say the same thing; nothing is saved. */
+export const usePreviewTidyThemes = () => useMutation({ mutationFn: () => api.post<TidyThemesPreview>("/insights/tidy-themes/preview") });
+export function useApplyTidyThemes() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (aliases: Record<string, string>) => api.post<TidyThemesResult>("/insights/tidy-themes/apply", { aliases }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.patterns }),
   });
 }
 

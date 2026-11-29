@@ -1,9 +1,21 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useApplyTidyTags, useDismissOverlap, useFindOverlaps, useMergeSkills, useOverlaps, usePreviewTidyTags, useSkillTitle } from "../api/queries";
+import {
+  useApplyTidyTags,
+  useApplyTidyThemes,
+  useDismissOverlap,
+  useFindOverlaps,
+  useMergeSkills,
+  useOverlaps,
+  usePreviewTidyTags,
+  usePreviewTidyThemes,
+  useSkillMarkdown,
+  useSkillTitle,
+} from "../api/queries";
 import type { MergeSuggestion, TagChange } from "../api/types";
+import { parseDraft } from "../lib/drafts";
 import { deferDelete, useHidden } from "../lib/undo";
-import { Button, Card, Status } from "./ui";
+import { Button, Card, Markdown, Status } from "./ui";
 
 /** Groups of skills Claude found overlapping, each with Merge (writes a draft for review) and Dismiss. */
 export function Overlaps() {
@@ -33,6 +45,7 @@ function OverlapRow({ group: g }: { group: MergeSuggestion }) {
   const skillTitle = useSkillTitle();
   const merge = useMergeSkills();
   const dismiss = useDismissOverlap();
+  const [comparing, setComparing] = useState(false);
   return (
     <Card className="space-y-2">
       <div className="flex flex-wrap gap-1.5">
@@ -45,7 +58,11 @@ function OverlapRow({ group: g }: { group: MergeSuggestion }) {
       <p className="line-clamp-2 text-sm text-muted" title={g.reason}>
         {g.reason}
       </p>
+      {comparing && <Compare slugs={g.slugs} />}
       <div className="flex items-center gap-4">
+        <Button variant="ghost" className="min-h-9 px-3 text-sm" aria-expanded={comparing} onClick={() => setComparing(!comparing)}>
+          {comparing ? "Hide comparison" : "Compare"}
+        </Button>
         <Button className="min-h-9 px-3 text-sm" disabled={merge.isPending} onClick={() => merge.mutate(g.slugs)}>
           {merge.isPending ? "Merging…" : "Merge"}
         </Button>
@@ -61,6 +78,93 @@ function OverlapRow({ group: g }: { group: MergeSuggestion }) {
 }
 
 /** Claude proposes one vocabulary for frameworks and tags; you see every change before it's saved. */
+/** The skills of an overlap side by side, one scrolling column each, to read before merging. */
+function Compare({ slugs }: { slugs: string[] }) {
+  return (
+    <div className="flex flex-col gap-3 md:grid md:overflow-x-auto md:pb-1" style={{ gridTemplateColumns: `repeat(${slugs.length}, minmax(16rem, 1fr))` }}>
+      {slugs.map((s) => (
+        <CompareColumn key={s} slug={s} />
+      ))}
+    </div>
+  );
+}
+
+function CompareColumn({ slug }: { slug: string }) {
+  const skillTitle = useSkillTitle();
+  const md = useSkillMarkdown(slug, true);
+  const draft = md.data ? parseDraft(md.data) : null;
+  return (
+    <div className="max-h-[60vh] overflow-y-auto rounded-lg border border-line p-3">
+      <h3 className="font-semibold">{skillTitle(slug)}</h3>
+      {draft?.when && <p className="mb-2 text-sm text-muted">{draft.when}</p>}
+      {md.isPending && <p className="text-sm text-muted">Loading…</p>}
+      <Status error={md.error} />
+      {draft && <Markdown>{draft.body}</Markdown>}
+    </div>
+  );
+}
+
+/** Groups of themes that say the same thing, each shown with its counts and the wording they'd count as; saved only on Apply. */
+export function TidyThemes() {
+  const preview = usePreviewTidyThemes();
+  const apply = useApplyTidyThemes();
+  const [shown, setShown] = useState(true);
+  const data = shown ? preview.data : undefined;
+  const groups = new Map<string, string[]>();
+  for (const [from, to] of Object.entries(data?.aliases ?? {})) groups.set(to, [...(groups.get(to) ?? []), from]);
+  const counted = (t: string) => `${t} (${data?.counts[t] ?? 0})`;
+  return (
+    <div className="mt-3 space-y-2">
+      {!data && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            variant="ghost"
+            className="min-h-10"
+            disabled={preview.isPending}
+            onClick={() => {
+              apply.reset();
+              setShown(true);
+              preview.mutate();
+            }}
+          >
+            {preview.isPending ? "Looking…" : "Tidy themes"}
+          </Button>
+          {apply.isSuccess && <span className="text-sm text-muted">Saved: {apply.data.saved} themes now count together.</span>}
+        </div>
+      )}
+      <Status error={preview.error ?? apply.error} />
+      {data && groups.size === 0 && (
+        <p className="text-sm text-muted">
+          Nothing to tidy.{" "}
+          <Button variant="link" className="text-sm" onClick={() => setShown(false)}>
+            Close
+          </Button>
+        </p>
+      )}
+      {data && groups.size > 0 && (
+        <Card className="space-y-3">
+          <p className="text-sm text-muted">Claude grouped themes that say the same thing in different words. Your session notes stay as written; only the counts here combine.</p>
+          <ul className="space-y-1 text-sm">
+            {[...groups].sort(([a], [b]) => a.localeCompare(b)).map(([to, froms]) => (
+              <li key={to}>
+                {froms.sort().map(counted).join(", ")} → <span className="font-medium">{counted(to)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center gap-4">
+            <Button className="min-h-10" disabled={apply.isPending} onClick={() => apply.mutate(data.aliases, { onSuccess: () => setShown(false) })}>
+              {apply.isPending ? "Saving…" : "Apply"}
+            </Button>
+            <Button variant="link" className="text-sm" disabled={apply.isPending} onClick={() => setShown(false)}>
+              Cancel
+            </Button>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
 export function TidyTags() {
   const preview = usePreviewTidyTags();
   const apply = useApplyTidyTags();

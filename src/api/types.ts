@@ -112,3 +112,5 @@ export type Explanation = handlers.Explanation;
 export type Transcription = handlers.Transcription;
 export type TranscriptSpeakers = handlers.TranscriptSpeakers;
 export type TidyTagsResult = handlers.TidyTagsResult;
+export type TidyThemesPreview = handlers.TidyThemesPreview;
+export type TidyThemesResult = handlers.TidyThemesResult;

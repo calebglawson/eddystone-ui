@@ -93,6 +93,17 @@ export interface TidyTagsResult {
   changed: number /* int */;
 }
 /**
+ * TidyThemesPreview is the proposed theme -> canonical map, with how often
+ * each theme in it comes up, for the user to review before saving.
+ */
+export interface TidyThemesPreview {
+  aliases: { [key: string]: string};
+  counts: { [key: string]: number /* int */};
+}
+export interface TidyThemesResult {
+  saved: number /* int */;
+}
+/**
  * RetiredSkill is the 410 body for a skill that was removed; MergedInto is "" unless it was merged.
  */
 export interface RetiredSkill {
