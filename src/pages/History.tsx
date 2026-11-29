@@ -93,8 +93,9 @@ export default function HistoryPage() {
         <ol className="space-y-2">
           {items.map((d) => (
             <li key={d.id}>
-              <Card className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <div className="min-w-0">
+              {/* No wrapping: Delete stays on the right however long the themes run. */}
+              <Card className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
                   <Link to={`/history/${d.id}`} className="font-medium hover:underline">
                     {d.title}
                   </Link>
