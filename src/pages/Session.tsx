@@ -92,7 +92,8 @@ export default function SessionPage() {
   const [draft, setDraft] = useState(() => localStorage.getItem(draftKey(id)) ?? "");
   const [pending, setPending] = useState<Pending | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
-  const rail = useRef<HTMLElement>(null);
+  // Desktop's side rail, kept fitted below the session header.
+  const { rail, head } = useFitRail(wide && Boolean(detail.data));
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const voice = useVoiceStatus();
@@ -199,7 +200,7 @@ export default function SessionPage() {
   // The note goes in above whatever the rail was scrolled to; start it at its first line.
   useEffect(() => {
     if (noteText && rail.current) rail.current.scrollTop = 0;
-  }, [noteText]);
+  }, [noteText, rail]);
 
   // Wake the on-demand speech services while the user reads or types, and keep them up while
   // replies are read aloud: the containers stop after 10 idle minutes and take seconds to start.
@@ -421,7 +422,7 @@ export default function SessionPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-(--gutter) py-2">
+      <header ref={head} className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-(--gutter) py-2">
         <button
           type="button"
           aria-label="Back"
@@ -624,7 +625,7 @@ export default function SessionPage() {
       )}
       </div>
       {wide && (
-        <aside ref={rail} className="sticky top-[calc(var(--topbar-h)+4.5rem)] max-h-[calc(100vh-var(--topbar-h)-6rem)] space-y-4 overflow-y-auto pb-4">
+        <aside ref={rail} className="sticky space-y-4 overflow-y-auto pb-4">
           {note && <NoteCard note={note} />}
           {railWaiting.length > 0 && (
             <section className="space-y-3">
@@ -640,6 +641,43 @@ export default function SessionPage() {
       </div>
     </div>
   );
+}
+
+/**
+ * Keeps the sticky rail just below the session header and no taller than the
+ * space from there to the bottom of the window or of the page content, whichever
+ * comes first. Taller, and sticky slides it up under the header as the footer
+ * scrolls into view, hiding the top of the note.
+ */
+function useFitRail(on: boolean) {
+  const rail = useRef<HTMLElement>(null);
+  const head = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = rail.current;
+    const header = head.current;
+    const box = el?.parentElement;
+    if (!on || !el || !header || !box) return;
+    const gap = 16;
+    const fit = () => {
+      const top = parseFloat(getComputedStyle(header).top) + header.offsetHeight + gap;
+      const bottom = Math.min(window.innerHeight, box.getBoundingClientRect().bottom) - gap;
+      el.style.top = `${top}px`;
+      // Until it sticks, the rail sits lower than top.
+      el.style.maxHeight = `${Math.max(bottom - Math.max(top, el.getBoundingClientRect().top), 160)}px`;
+    };
+    fit();
+    const sizes = new ResizeObserver(fit);
+    sizes.observe(header);
+    sizes.observe(box);
+    window.addEventListener("scroll", fit, { passive: true });
+    window.addEventListener("resize", fit);
+    return () => {
+      sizes.disconnect();
+      window.removeEventListener("scroll", fit);
+      window.removeEventListener("resize", fit);
+    };
+  }, [on]);
+  return { rail, head };
 }
 
 /** What the session is doing right now, most urgent first; null when there's nothing to show. */
