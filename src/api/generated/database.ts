@@ -385,6 +385,35 @@ export interface Segment {
 }
 
 //////////
+// source: settings.go
+
+/**
+ * Settings are the user's app settings, shown on the Settings page.
+ */
+export interface Settings {
+  theme: string; // system | light | dark
+  /**
+   * VoiceMode is "type" or "talk", or null until the user picks one.
+   */
+  voice_mode: string | null;
+  read_aloud: boolean;
+  voice: string; // empty: the server's default voice
+  headphones: boolean;
+  debrief_offers: boolean;
+}
+/**
+ * SettingsUpdate changes the fields that are set. VoiceMode can't go back to unchosen.
+ */
+export interface SettingsUpdate {
+  theme: string | null;
+  voice_mode: string | null;
+  read_aloud: boolean | null;
+  voice: string | null;
+  headphones: boolean | null;
+  debrief_offers: boolean | null;
+}
+
+//////////
 // source: store.go
 
 export interface Store {

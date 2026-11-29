@@ -44,6 +44,7 @@ import type {
 
 export const keys = {
   app: ["app"],
+  settings: ["settings"],
   profile: ["profile"],
   people: ["people"],
   memory: ["memory"],

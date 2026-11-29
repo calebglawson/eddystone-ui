@@ -1,13 +1,11 @@
 import { DictatedTextarea } from "../components/Dictation";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useCreateSession, useDeleteTimelineEvent, useSessions, useMemory, useProfile, useReshapeAbout, useSaveMemory, useSaveProfile, useSaveTimelineEvent, useSuggestions, useTimeline } from "../api/queries";
+import { useDeleteTimelineEvent, useMemory, useProfile, useReshapeAbout, useSaveMemory, useSaveProfile, useSaveTimelineEvent, useSuggestions, useTimeline } from "../api/queries";
 import { PeopleSection, YouCard } from "../components/People";
 import { PersonalitySection } from "../components/PersonalitySection";
 import { SuggestionCard } from "../components/SuggestionCard";
 import type { TimelineEvent, TimelineInput } from "../api/types";
-import { Button, Card, Markdown, Segmented, Status } from "../components/ui";
-import { applyTheme, readTheme, type Theme } from "../lib/theme";
+import { Button, Card, Markdown, Status } from "../components/ui";
 import { formatDay, inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 
@@ -22,55 +20,10 @@ export default function ProfilePage() {
       <PersonalitySection />
       <Timeline />
       <MemorySection />
-      <AppearanceSection />
-      <SetupSection />
     </div>
   );
 }
 
-function AppearanceSection() {
-  const [theme, setTheme] = useState<Theme>(readTheme);
-  return (
-    <section className="space-y-2">
-      <h2 className="font-semibold">Appearance</h2>
-      <Card className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">System follows your device's light or dark setting.</p>
-        <Segmented
-          label="Theme"
-          value={theme}
-          options={[["system", "System"], ["light", "Light"], ["dark", "Dark"]]}
-          onChange={(t) => {
-            applyTheme(t);
-            setTheme(t);
-          }}
-        />
-      </Card>
-    </section>
-  );
-}
-
-/** Starts a setup session, the guided walk-through a first session gets. */
-function SetupSection() {
-  const navigate = useNavigate();
-  const create = useCreateSession();
-  const inProgress = useSessions().data?.find((s) => !s.ended_at);
-  return (
-    <section className="space-y-2">
-      <h2 className="font-semibold">Guided setup</h2>
-      <Card className="space-y-2">
-        <p className="text-sm text-muted">A session that walks through your profile again, the way your first one did.</p>
-        {inProgress ? (
-          <p className="text-sm text-muted">End your session in progress first.</p>
-        ) : (
-          <Button variant="ghost" disabled={create.isPending} onClick={() => create.mutate({ setup: true }, { onSuccess: (s) => navigate(`/sessions/${s.id}`) })}>
-            {create.isPending ? "Starting…" : "Walk me through setup again"}
-          </Button>
-        )}
-        <Status error={create.error} />
-      </Card>
-    </section>
-  );
-}
 
 function PendingSuggestions() {
   // Person suggestions sit with People instead.

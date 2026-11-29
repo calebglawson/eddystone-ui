@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { SettingsSync } from "./lib/settings";
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 import Home from "./pages/Home";
 import { Tabs } from "./components/Tabs";
@@ -22,6 +23,7 @@ const DraftsPage = lazy(() => import("./pages/Drafts"));
 const SkillPage = lazy(() => import("./pages/Library").then((m) => ({ default: m.SkillPage })));
 const TryingPage = lazy(() => import("./pages/Trying"));
 const HistoryPage = lazy(() => import("./pages/History"));
+const SettingsPage = lazy(() => import("./pages/Settings"));
 const DocumentPage = lazy(() => import("./pages/DocumentPage"));
 const RecordPage = lazy(() => import("./pages/Record"));
 
@@ -62,6 +64,7 @@ export default function App() {
         <ContractBanner />
         <PageErrors resetKey={useLocation().pathname}>
         <Suspense fallback={<Status loading />}>
+          <SettingsSync />
           <NoticeGate>
           <Routes>
             <Route path="/safety" element={<SafetyPage />} />
@@ -88,6 +91,7 @@ export default function App() {
               <Route path="profile" element={<ProfilePage />} />
               <Route path="background" element={<Navigate to="/you/profile" replace />} />
               <Route path="history" element={<HistoryPage />} />
+              <Route path="settings" element={<SettingsPage />} />
             </Route>
             <Route path="/profile" element={<Navigate to="/you/profile" replace />} />
             <Route path="/profile/big-five" element={<Navigate to="/questionnaires/ipip-neo-120" replace />} />
@@ -122,6 +126,7 @@ function YouLayout() {
         items={[
           { to: "/you/profile", label: "Profile" },
           { to: "/you/history", label: "Import and Export" },
+          { to: "/you/settings", label: "Settings" },
         ]}
       />
       <Outlet />

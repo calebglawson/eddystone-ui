@@ -1,47 +1,47 @@
 import type { VoiceStatus } from "../api/types";
 import { useVoices } from "../voice/hooks";
-import { useState } from "react";
-import { HEADPHONES_KEY, VOICE_KEY, onHeadphones, readAloudVoice, type VoiceMode } from "../voice/prefs";
+import { defaultVoiceMode, type VoiceMode } from "../voice/prefs";
+import { usePrefs, useUpdateSettings } from "../lib/settings";
 import { Segmented, SwitchRow } from "./ui";
 
-/** Voice preferences, shown in the session bar's settings panel. You can always type, in either mode. */
-export function VoiceControls(props: { status: VoiceStatus; mode: VoiceMode; onMode: (m: VoiceMode) => void; readAloud: boolean; onReadAloud: (v: boolean) => void }) {
-  const { status } = props;
-  const voices = useVoices(status.speech && props.readAloud);
-  const [headphones, setHeadphones] = useState(onHeadphones);
-  const current = readAloudVoice(status.default_voice);
+/** Voice settings, in the session bar's settings panel and on the Settings page. You can always type, in either mode. */
+export function VoiceControls({ status, onModeChange }: { status: VoiceStatus; onModeChange?: (m: VoiceMode) => void }) {
+  const prefs = usePrefs();
+  const update = useUpdateSettings();
+  const voices = useVoices(status.speech && prefs.readAloud);
+  const mode = prefs.voiceMode ?? defaultVoiceMode(status);
   return (
     <div className="flex flex-col gap-2">
       {status.dictation && (
         <div className="flex flex-wrap items-center gap-3">
           <Segmented
             label="How you talk with Eddy"
-            value={props.mode}
+            value={mode}
             options={[
               ["type", "Type"],
               ["talk", "Talk"],
             ]}
-            onChange={props.onMode}
+            onChange={(m) => {
+              update.mutate({ voice_mode: m });
+              onModeChange?.(m);
+            }}
           />
-          <span className="text-xs text-muted">{props.mode === "talk" ? "The mic opens with each session; what you say sends when you stop." : "The mic stays off until you turn it on."}</span>
+          <span className="text-xs text-muted">{mode === "talk" ? "The mic opens with each session; what you say sends when you stop." : "The mic stays off until you turn it on."}</span>
         </div>
       )}
-      {status.speech && <SwitchRow label="Read replies aloud" checked={props.readAloud} onChange={props.onReadAloud} />}
+      {status.speech && <SwitchRow label="Read replies aloud" checked={prefs.readAloud} onChange={(v) => update.mutate({ read_aloud: v })} />}
       {status.speech && status.dictation && (
         <SwitchRow
           label="I'm wearing headphones"
           description="Talk over Eddy to interrupt. On speakers, Eddy needs clearer speech to stop, so it doesn't hear itself."
-          checked={headphones}
-          onChange={(v) => {
-            localStorage.setItem(HEADPHONES_KEY, v ? "1" : "0");
-            setHeadphones(v);
-          }}
+          checked={prefs.headphones}
+          onChange={(v) => update.mutate({ headphones: v })}
         />
       )}
-      {status.speech && props.readAloud && voices.data && voices.data.length > 0 && (
+      {status.speech && prefs.readAloud && voices.data && voices.data.length > 0 && (
         <label className="flex min-h-10 items-center gap-3">
           Voice
-          <select className="rounded border border-line bg-card px-2 py-1" defaultValue={current} onChange={(e) => localStorage.setItem(VOICE_KEY, e.target.value)}>
+          <select className="rounded border border-line bg-card px-2 py-1" value={prefs.voice || status.default_voice} onChange={(e) => update.mutate({ voice: e.target.value })}>
             {voices.data.map((v) => (
               <option key={v} value={v}>
                 {v}

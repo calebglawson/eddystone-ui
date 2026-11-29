@@ -4,7 +4,8 @@ import { insertAt } from "../lib/text";
 import { SpeakButton } from "../components/SpeakButton";
 import { SessionBar, type BarState } from "../components/SessionBar";
 import { VoiceControls } from "../components/VoiceControls";
-import { READ_ALOUD_KEY, readAloudOn, readAloudVoice, readVoiceMode, saveVoiceMode } from "../voice/prefs";
+import { defaultVoiceMode, readAloudVoice } from "../voice/prefs";
+import { usePrefs } from "../lib/settings";
 import { warm } from "../voice/api";
 import { bargeIns, cancel, dictationState, interruptions, setHandsFree, startOnce, type DictationState } from "../voice/dictation";
 import { useDictation, usePlayer, useVoiceStatus } from "../voice/hooks";
@@ -98,16 +99,15 @@ export default function SessionPage() {
   const people = usePeople();
   const dictation = useDictation();
   const player = usePlayer();
-  const [chosenMode, setMode] = useState(readVoiceMode);
-  // Until the user picks a mode, sessions start in Talk when dictation, speech and the mic all work, else Type.
-  const talkReady = Boolean(voice.data?.dictation && voice.data?.speech && window.isSecureContext && navigator.mediaDevices);
-  const mode = chosenMode ?? (talkReady ? "talk" : "type");
+  const prefs = usePrefs();
+  const chosenMode = prefs.voiceMode;
+  const mode = chosenMode ?? defaultVoiceMode(voice.data);
   // Pause/Resume changes only this visit; the mode in settings sets how a session starts.
   const [pausedOrResumed, setHandsFreeOn] = useState<boolean | null>(null);
   const handsFree = pausedOrResumed ?? mode === "talk";
   // Talk sends what you say when you stop; in Type, a mic you turn on fills the draft instead.
   const autoSend = mode === "talk";
-  const [readAloud, setReadAloud] = useState(readAloudOn);
+  const readAloud = prefs.readAloud;
   const [typing, setTyping] = useState(false);
   // The text of the last auto-sent message while it can still be undone.
   const [undo, setUndo] = useState<string | null>(null);
@@ -576,20 +576,7 @@ export default function SessionPage() {
           context={ended ? null : (liveContext ?? detail.data?.context ?? null)}
           settings={
             hasVoice && voice.data ? (
-              <VoiceControls
-                status={voice.data}
-                mode={mode}
-                onMode={(m) => {
-                  setMode(m);
-                  saveVoiceMode(m);
-                  setHandsFreeOn(m === "talk");
-                }}
-                readAloud={readAloud}
-                onReadAloud={(v) => {
-                  setReadAloud(v);
-                  localStorage.setItem(READ_ALOUD_KEY, v ? "1" : "0");
-                }}
-              />
+              <VoiceControls status={voice.data} onModeChange={() => setHandsFreeOn(null)} />
             ) : null
           }
         >

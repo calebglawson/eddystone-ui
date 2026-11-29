@@ -1,0 +1,156 @@
+import { Link, useNavigate } from "react-router-dom";
+import { useCreateSession, useSessions } from "../api/queries";
+import { VoiceControls } from "../components/VoiceControls";
+import { Button, Card, Segmented, Status, SwitchRow } from "../components/ui";
+import { usePrefs, useUpdateSettings } from "../lib/settings";
+import type { Theme } from "../lib/theme";
+import { useVoiceStatus } from "../voice/hooks";
+
+/** Settings are saved on the server, so they follow you to any browser and survive cleared storage. */
+export default function SettingsPage() {
+  return (
+    <div className="space-y-8">
+      <p className="text-sm text-muted">Saved on your server, so they stay put in any browser, even one that clears its storage.</p>
+      <Appearance />
+      <Voice />
+      <DebriefOffers />
+      <GuidedSetup />
+      <About />
+    </div>
+  );
+}
+
+function Appearance() {
+  const prefs = usePrefs();
+  const update = useUpdateSettings();
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold">Appearance</h2>
+      <Card className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">System follows your device's light or dark setting.</p>
+        <Segmented<Theme>
+          label="Theme"
+          value={prefs.theme}
+          options={[
+            ["system", "System"],
+            ["light", "Light"],
+            ["dark", "Dark"],
+          ]}
+          onChange={(t) => update.mutate({ theme: t })}
+        />
+      </Card>
+    </section>
+  );
+}
+
+function Voice() {
+  const status = useVoiceStatus();
+  const s = status.data;
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold">Voice</h2>
+      <Card className="space-y-2">
+        <Status loading={status.isLoading} error={status.error} />
+        {s && (s.dictation || s.speech) ? (
+          <>
+            <VoiceControls status={s} />
+            <p className="text-xs text-muted">You can also change these during a session, from the gear in the session bar.</p>
+          </>
+        ) : (
+          s && <p className="text-sm text-muted">Talking and reading aloud aren't set up on this server. The README's Voice section explains how.</p>
+        )}
+      </Card>
+    </section>
+  );
+}
+
+function DebriefOffers() {
+  const prefs = usePrefs();
+  const update = useUpdateSettings();
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold">Debrief offers</h2>
+      <Card>
+        <SwitchRow
+          label="Offer to talk through new imports"
+          description="When you import a recording, transcript or conversation, Eddy offers to go over it at the start of your next session."
+          checked={prefs.debriefOffers}
+          onChange={(v) => update.mutate({ debrief_offers: v })}
+        />
+      </Card>
+    </section>
+  );
+}
+
+/** Starts a setup session, the guided walk-through a first session gets. */
+function GuidedSetup() {
+  const navigate = useNavigate();
+  const create = useCreateSession();
+  const inProgress = useSessions().data?.find((s) => !s.ended_at);
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold">Guided setup</h2>
+      <Card className="space-y-2">
+        <p className="text-sm text-muted">A session that walks through your profile again, the way your first one did.</p>
+        {inProgress ? (
+          <p className="text-sm text-muted">End your session in progress first.</p>
+        ) : (
+          <Button variant="ghost" disabled={create.isPending} onClick={() => create.mutate({ setup: true }, { onSuccess: (s) => navigate(`/sessions/${s.id}`) })}>
+            {create.isPending ? "Starting…" : "Walk me through setup again"}
+          </Button>
+        )}
+        <Status error={create.error} />
+      </Card>
+    </section>
+  );
+}
+
+const REPO = "https://github.com/calebglawson/eddystone";
+
+function About() {
+  // A release build names its tag; link the documents as they were in that release.
+  const ref = /^v\d+\.\d+\.\d+$/.test(__APP_VERSION__) ? __APP_VERSION__ : "main";
+  const doc = (file: string) => `${REPO}/blob/${ref}/${file}`;
+  const link = "text-water underline";
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold">About</h2>
+      <Card className="space-y-2 text-sm">
+        <p>
+          Eddystone <span className="font-medium">{__APP_VERSION__}</span>
+        </p>
+        <ul className="space-y-1">
+          <li>
+            <Link to="/safety" className={link}>
+              Safety and limits
+            </Link>{" "}
+            <span className="text-muted">: the "Before you start" notice and crisis help</span>
+          </li>
+          <li>
+            <a href={doc("DISCLAIMER.md")} target="_blank" rel="noreferrer" className={link}>
+              Disclaimer
+            </a>
+            {" · "}
+            <a href={doc("LICENSE")} target="_blank" rel="noreferrer" className={link}>
+              License
+            </a>
+            {" · "}
+            <a href={doc("THIRD_PARTY_NOTICES.md")} target="_blank" rel="noreferrer" className={link}>
+              Third-party notices
+            </a>
+          </li>
+          <li>
+            Source:{" "}
+            <a href={REPO} target="_blank" rel="noreferrer" className={link}>
+              eddystone
+            </a>
+            {" · "}
+            <a href={`${REPO}-ui`} target="_blank" rel="noreferrer" className={link}>
+              eddystone-ui
+            </a>
+          </li>
+        </ul>
+      </Card>
+    </section>
+  );
+}

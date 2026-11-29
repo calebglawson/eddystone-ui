@@ -4,7 +4,7 @@ export const readAloudVoice = (fallback: string) => localStorage.getItem(VOICE_K
 
 /** Talk: the mic opens with each session and what you say sends when you stop. Type: the mic stays off until you turn it on. */
 export type VoiceMode = "type" | "talk";
-const MODE_KEY = "eddystone.voicemode";
+export const MODE_KEY = "eddystone.voicemode";
 
 /** The mode the user chose, or null if they never have (the session then picks one from what's set up). */
 export function readVoiceMode(): VoiceMode | null {
@@ -18,7 +18,10 @@ export function readVoiceMode(): VoiceMode | null {
   localStorage.setItem(MODE_KEY, "talk");
   return "talk";
 }
-export const saveVoiceMode = (mode: VoiceMode) => localStorage.setItem(MODE_KEY, mode);
+
+/** Until the user picks a mode: Talk when dictation, speech and the mic all work, else Type. */
+export const defaultVoiceMode = (status: { dictation: boolean; speech: boolean } | undefined): VoiceMode =>
+  status?.dictation && status.speech && window.isSecureContext && navigator.mediaDevices ? "talk" : "type";
 
 export const READ_ALOUD_KEY = "eddystone.readaloud";
 export const readAloudOn = () => localStorage.getItem(READ_ALOUD_KEY) !== "0";

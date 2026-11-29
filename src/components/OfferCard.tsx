@@ -4,7 +4,8 @@ import { useQuestionnaire } from "../api/queries";
 import type { Offer } from "../api/types";
 import { usePlayer, useVoices, useVoiceStatus } from "../voice/hooks";
 import { play, stopSpeaking } from "../voice/player";
-import { VOICE_KEY, readAloudVoice } from "../voice/prefs";
+import { readAloudVoice } from "../voice/prefs";
+import { useUpdateSettings } from "../lib/settings";
 import { Button, Card } from "./ui";
 
 const SAMPLE = "Hi, this is how I'd sound reading replies to you.";
@@ -26,6 +27,7 @@ function VoiceOffer({ id }: { id: number }) {
   const status = useVoiceStatus();
   const voices = useVoices(Boolean(status.data?.speech));
   const p = usePlayer();
+  const update = useUpdateSettings();
   const [chosen, setChosen] = useState(() => (status.data ? readAloudVoice(status.data.default_voice) : ""));
   if (!status.data?.speech) return <p className="text-xs text-muted">Reading replies aloud isn't set up here.</p>;
   const current = chosen || readAloudVoice(status.data.default_voice);
@@ -50,7 +52,7 @@ function VoiceOffer({ id }: { id: number }) {
                   variant="ghost"
                   disabled={v === current}
                   onClick={() => {
-                    localStorage.setItem(VOICE_KEY, v);
+                    update.mutate({ voice: v });
                     setChosen(v);
                   }}
                 >

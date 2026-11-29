@@ -15,6 +15,11 @@ export type Day = database.Day;
 export type Identity = database.Identity;
 export type Profile = database.Profile;
 
+/** App settings, kept on the server so a browser that clears its storage keeps them. */
+export type Settings = database.Settings;
+/** Only the fields given change. */
+export type SettingsUpdate = Partial<database.SettingsUpdate>;
+
 /** Someone the user talks about. heard_as: how dictation mishears the name, fixed automatically. */
 export type Person = database.Person;
 export type PersonInput = Omit<Person, "id" | "updated_at">;
