@@ -14,7 +14,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../components/icons";
 import { useWide } from "../lib/useMedia";
 import { Disconnected, discardReply, resumeStream, stopReply, streamGreeting, streamMessage } from "../api/client";
-import { keys, useDeleteSession, useEndSession, useProfile, useSession, useSkillTitle } from "../api/queries";
+import { keys, useDeleteSession, useEndSession, usePeople, useProfile, useSession, useSkillTitle } from "../api/queries";
 import { deferDelete } from "../lib/undo";
 import type { Commitment, ContextUse, Goal, Message, Offer, ProfileSuggestion, Note, SessionDetail, StreamEvent } from "../api/types";
 import { CommitmentCard } from "../components/CommitmentCard";
@@ -95,6 +95,7 @@ export default function SessionPage() {
   draftRef.current = draft;
   const voice = useVoiceStatus();
   const assistantName = useProfile().data?.assistant_name || "Eddy";
+  const people = usePeople();
   const dictation = useDictation();
   const player = usePlayer();
   const [mode, setMode] = useState(readVoiceMode);
@@ -388,19 +389,20 @@ export default function SessionPage() {
   const { session, note, commitments, goals, suggestions } = detail.data!;
   const offers = detail.data!.offers ?? [];
   const exs = exchanges(messages, commitments, goals, suggestions, offers);
+  const personName = (id: number) => people.data?.find((p) => p.id === id)?.name;
   const lastReplyId = messages.filter((m) => m.role === "assistant").at(-1)?.id;
   const speaking = (player.phase === "loading" || player.phase === "playing") && player.key.startsWith("reply-");
   const hasVoice = Boolean(voice.data && (voice.data.dictation || voice.data.speech));
   // Cards waiting for a decision: inline under the conversation on a phone, in the rail on a desktop.
   // On a desktop the ones already stored in the session move here from their exchange too.
   const railWaiting = [
-    ...(wide ? commitments.filter((c) => c.status === "proposed").map((c) => <CommitmentCard key={`c${c.id}`} commitment={c} />) : []),
-    ...(wide ? goals.filter((g) => g.status === "proposed").map((g) => <GoalCard key={`g${g.id}`} goal={g} />) : []),
-    ...(wide ? suggestions.filter((sg) => sg.status === "proposed").map((sg) => <SuggestionCard key={`s${sg.id}`} suggestion={sg} />) : []),
+    ...(wide ? commitments.filter((c) => c.status === "proposed").map((c) => <RailCard key={`c${c.id}`} id={`card-c${c.id}`}><CommitmentCard commitment={c} /></RailCard>) : []),
+    ...(wide ? goals.filter((g) => g.status === "proposed").map((g) => <RailCard key={`g${g.id}`} id={`card-g${g.id}`}><GoalCard goal={g} /></RailCard>) : []),
+    ...(wide ? suggestions.filter((sg) => sg.status === "proposed").map((sg) => <RailCard key={`s${sg.id}`} id={`card-s${sg.id}`}><SuggestionCard suggestion={sg} /></RailCard>) : []),
     ...(wide && !ended ? offers.map((o) => <OfferCard key={`o${o.id}`} offer={o} />) : []),
-    ...(pending?.commitments.filter((c) => !commitments.some((x) => x.id === c.id)).map((c) => <CommitmentCard key={`pc${c.id}`} commitment={c} />) ?? []),
-    ...(pending?.goals.filter((g) => !goals.some((x) => x.id === g.id)).map((g) => <GoalCard key={`pg${g.id}`} goal={g} />) ?? []),
-    ...(pending?.suggestions.filter((sg) => !suggestions.some((x) => x.id === sg.id)).map((sg) => <SuggestionCard key={`ps${sg.id}`} suggestion={sg} />) ?? []),
+    ...(pending?.commitments.filter((c) => !commitments.some((x) => x.id === c.id)).map((c) => <RailCard key={`pc${c.id}`} id={`card-c${c.id}`}><CommitmentCard commitment={c} /></RailCard>) ?? []),
+    ...(pending?.goals.filter((g) => !goals.some((x) => x.id === g.id)).map((g) => <RailCard key={`pg${g.id}`} id={`card-g${g.id}`}><GoalCard goal={g} /></RailCard>) ?? []),
+    ...(pending?.suggestions.filter((sg) => !suggestions.some((x) => x.id === sg.id)).map((sg) => <RailCard key={`ps${sg.id}`} id={`card-s${sg.id}`}><SuggestionCard suggestion={sg} /></RailCard>) ?? []),
     ...(pending?.offers.filter((o) => !offers.some((x) => x.id === o.id)).map((o) => <OfferCard key={`po${o.id}`} offer={o} />) ?? []),
   ];
   const waiting = <>{railWaiting}</>;
@@ -508,20 +510,22 @@ export default function SessionPage() {
           {/* Cards Eddy proposed line up under Eddy's replies, part of the same turn. */}
           <div className="flex max-w-full flex-col gap-4 empty:hidden sm:mr-[15%]">
             {ex.commitments.map((c) =>
-              c.status === "proposed" ? (wide ? null : <CommitmentCard key={c.id} commitment={c} />) : (
+              c.status === "proposed" ? (wide ? <CardMarker key={c.id} target={`card-c${c.id}`} label={commitmentLabel(c)} /> : <CommitmentCard key={c.id} commitment={c} />) : (
                 <Folded key={c.id} label={commitmentLabel(c)}>
                   <CommitmentCard commitment={c} />
                 </Folded>
               ),
             )}
             {ex.goals.map((g) =>
-              g.status === "proposed" ? (wide ? null : <GoalCard key={g.id} goal={g} />) : (
+              g.status === "proposed" ? (wide ? <CardMarker key={g.id} target={`card-g${g.id}`} label={goalLabel(g)} /> : <GoalCard key={g.id} goal={g} />) : (
                 <Folded key={g.id} label={goalLabel(g)}>
                   <GoalCard goal={g} />
                 </Folded>
               ),
             )}
-            {ex.suggestions.map((sg) => (wide && sg.status === "proposed" ? null : <SuggestionCard key={sg.id} suggestion={sg} />))}
+            {ex.suggestions.map((sg) =>
+              wide && sg.status === "proposed" ? <CardMarker key={sg.id} target={`card-s${sg.id}`} label={suggestionLabel(sg, personName)} /> : <SuggestionCard key={sg.id} suggestion={sg} />,
+            )}
             {!ended && !wide && ex.offers.map((o) => <OfferCard key={o.id} offer={o} />)}
           </div>
         </Fragment>
@@ -533,6 +537,13 @@ export default function SessionPage() {
         </p>
       ))}
       {pending && pending.reply && <Bubble role="assistant" text={pending.reply} label={assistantName} />}
+      {wide && pending && (
+        <div className="flex flex-col gap-1 empty:hidden">
+          {pending.commitments.map((c) => <CardMarker key={`pc${c.id}`} target={`card-c${c.id}`} label={commitmentLabel(c)} />)}
+          {pending.goals.map((g) => <CardMarker key={`pg${g.id}`} target={`card-g${g.id}`} label={goalLabel(g)} />)}
+          {pending.suggestions.map((sg) => <CardMarker key={`ps${sg.id}`} target={`card-s${sg.id}`} label={suggestionLabel(sg, personName)} />)}
+        </div>
+      )}
       {pending?.error && <p className="text-sm text-danger">{pending.error}</p>}
       {player.phase === "error" && player.key.startsWith("reply-") && <p className="text-sm text-danger">Couldn't read the reply aloud: {player.message}</p>}
       {!wide && waiting}
@@ -772,6 +783,40 @@ const commitmentLabel = (c: Commitment) =>
   ({ active: "Commitment", done: "Done", dropped: "Dropped", proposed: "Suggested" })[c.status] +
   `: ${c.description}` +
   (c.status === "active" && c.due_on ? ` (due ${formatDay(c.due_on)})` : "");
+
+const suggestionLabel = (sg: ProfileSuggestion, personName: (id: number) => string | undefined) => {
+  const name = typeof sg.fields?.name === "string" ? sg.fields.name : "";
+  switch (sg.kind) {
+    case "about": return "Suggested for About me";
+    case "timeline": return `Suggested for your timeline: ${sg.title}`;
+    case "identity": return "Suggested for your profile";
+    default: return sg.person_id ? `Suggested update to ${personName(sg.person_id) ?? "someone in people"}` : `Suggested: add ${name || "someone"} to people`;
+  }
+};
+
+/** On a desktop a waiting card sits in the rail; this line marks where Eddy suggested it and takes you to it. */
+function CardMarker({ target, label }: { target: string; label: string }) {
+  function show() {
+    const el = document.getElementById(target);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.add("ring-2", "ring-water");
+    setTimeout(() => el.classList.remove("ring-2", "ring-water"), 2500);
+  }
+  return (
+    <button type="button" onClick={show} className="min-h-8 self-start pl-1 text-left text-xs text-muted hover:underline">
+      {label} · <span className="text-water">Review →</span>
+    </button>
+  );
+}
+
+function RailCard({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <div id={id} className="rounded-xl transition-shadow">
+      {children}
+    </div>
+  );
+}
 
 const goalLabel = (g: Goal) => ({ active: "Goal", achieved: "Achieved", dropped: "Dismissed goal", proposed: "Suggested goal" })[g.status] + `: ${g.title}`;
 
