@@ -25,6 +25,9 @@ const FIELDS: Record<"identity" | "person", [key: string, label: string, list?: 
   ],
 };
 
+/** Grow the notes box with what's written: about 60 characters a line, 3 to 10 lines. */
+const noteRows = (text: string) => Math.min(10, Math.max(3, text.split("\n").reduce((n, line) => n + Math.ceil((line.length || 1) / 60), 0)));
+
 const asText = (v: unknown) => (Array.isArray(v) ? v.join(", ") : typeof v === "string" ? v : "");
 
 function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
@@ -54,7 +57,11 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
           {FIELDS[kind].map(([k, label]) => (
             <label key={k} className={`text-xs text-muted ${k === "notes" ? "sm:col-span-2" : ""}`}>
               {label}
-              <input className={`${inputClass} mt-0.5`} value={values[k]} onChange={(e) => setValues({ ...values, [k]: e.target.value })} />
+              {k === "notes" ? (
+                <textarea className={`${inputClass} mt-0.5 resize-y`} rows={noteRows(values[k])} value={values[k]} onChange={(e) => setValues({ ...values, [k]: e.target.value })} />
+              ) : (
+                <input className={`${inputClass} mt-0.5`} value={values[k]} onChange={(e) => setValues({ ...values, [k]: e.target.value })} />
+              )}
             </label>
           ))}
         </div>

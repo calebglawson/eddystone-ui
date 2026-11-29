@@ -319,6 +319,10 @@ export interface FeelingPoint {
   session_id: number /* int64 */;
   name: string;
   about: string; // who or what it was about, or ""
+  /**
+   * PersonID is who About refers to, when it matches someone in people (see MatchPerson).
+   */
+  person_id: number /* int64 */ | null;
   intensity: number /* int */;
 }
 

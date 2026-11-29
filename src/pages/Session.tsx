@@ -92,6 +92,7 @@ export default function SessionPage() {
   const [draft, setDraft] = useState(() => localStorage.getItem(draftKey(id)) ?? "");
   const [pending, setPending] = useState<Pending | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLElement>(null);
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const voice = useVoiceStatus();
@@ -194,6 +195,11 @@ export default function SessionPage() {
     if (ended && !justEnded) return void window.scrollTo({ top: 0 });
     bottom.current?.scrollIntoView({ behavior: "smooth" });
   }, [ended, messages.length, pending?.reply, cards, justEnded && noteText]);
+
+  // The note goes in above whatever the rail was scrolled to; start it at its first line.
+  useEffect(() => {
+    if (noteText && rail.current) rail.current.scrollTop = 0;
+  }, [noteText]);
 
   // Wake the on-demand speech services while the user reads or types, and keep them up while
   // replies are read aloud: the containers stop after 10 idle minutes and take seconds to start.
@@ -618,7 +624,7 @@ export default function SessionPage() {
       )}
       </div>
       {wide && (
-        <aside className="sticky top-[calc(var(--topbar-h)+4.5rem)] max-h-[calc(100vh-var(--topbar-h)-6rem)] space-y-4 overflow-y-auto pb-4">
+        <aside ref={rail} className="sticky top-[calc(var(--topbar-h)+4.5rem)] max-h-[calc(100vh-var(--topbar-h)-6rem)] space-y-4 overflow-y-auto pb-4">
           {note && <NoteCard note={note} />}
           {railWaiting.length > 0 && (
             <section className="space-y-3">

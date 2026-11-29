@@ -46,7 +46,7 @@ export default function PatternsPage() {
   );
 }
 
-type FeelingPoint = { date: string; session_id: number; name: string; about: string; intensity: number };
+type FeelingPoint = { date: string; session_id: number; name: string; about: string; person_id?: number | null; intensity: number };
 
 /**
  * One line per feeling, whoever it was about. Same-day sessions merge (highest wins), and
@@ -88,8 +88,8 @@ function subjects(points: FeelingPoint[], people: Person[]): Subject[] {
   const bySubject = new Map<string, { person: boolean; byFeeling: Map<string, FeelingPoint> }>();
   for (const p of points) {
     if (!p.about || p.date < cutoff) continue;
-    // A name matches a person's name or alias. Older notes lower-cased names; show them capitalized unless a person gives the spelling.
-    const person = people.find((x) => [x.name, ...x.aliases].some((n) => n.toLowerCase() === p.about.toLowerCase()));
+    // The API matches "about" to a person (name, alias, first name, relationship...). Other topics show capitalized.
+    const person = p.person_id != null ? people.find((x) => x.id === p.person_id) : undefined;
     const key = person?.name ?? p.about.charAt(0).toUpperCase() + p.about.slice(1);
     const subject = bySubject.get(key) ?? { person: !!person, byFeeling: new Map() };
     const prev = subject.byFeeling.get(p.name);
