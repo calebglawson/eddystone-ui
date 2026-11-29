@@ -52,7 +52,7 @@ export default function RecordPage() {
   return (
     <div className="max-w-2xl space-y-4">
       <div>
-        <BackLink to="/you/history">History</BackLink>
+        <BackLink to="/you/history">Import and Export</BackLink>
         <PageTitle>Record a session</PageTitle>
       </div>
 

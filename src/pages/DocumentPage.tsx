@@ -17,7 +17,7 @@ export default function DocumentPage() {
   return (
     <article className="space-y-4">
       <div>
-        <BackLink to="/you/history">History</BackLink>
+        <BackLink to="/you/history">Import and Export</BackLink>
         <PageTitle
           subtitle={
             <>
@@ -36,7 +36,7 @@ export default function DocumentPage() {
         </PageTitle>
       </div>
       {d.status === "pending" && <p className="text-muted">Summarizing…</p>}
-      {d.status === "recording" && <p className="text-muted">This recording hasn't been saved yet. Finish it from History.</p>}
+      {d.status === "recording" && <p className="text-muted">This recording hasn't been saved yet. Finish it from Import and Export.</p>}
       {d.status === "failed" && <p className="text-danger">{d.error}</p>}
       {d.untranscribed_audio > 0 && (
         <p className="text-sm text-muted">

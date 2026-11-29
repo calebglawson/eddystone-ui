@@ -121,7 +121,7 @@ function YouLayout() {
       <Tabs
         items={[
           { to: "/you/profile", label: "Profile" },
-          { to: "/you/history", label: "History" },
+          { to: "/you/history", label: "Import and Export" },
         ]}
       />
       <Outlet />

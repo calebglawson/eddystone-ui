@@ -8,7 +8,7 @@ import { SuggestionCard } from "../components/SuggestionCard";
 import type { TimelineEvent, TimelineInput } from "../api/types";
 import { Button, Card, Markdown, Segmented, Status } from "../components/ui";
 import { applyTheme, readTheme, type Theme } from "../lib/theme";
-import { buttonClass, formatDay, inputClass } from "../format";
+import { formatDay, inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 
 export default function ProfilePage() {
@@ -24,7 +24,6 @@ export default function ProfilePage() {
       <MemorySection />
       <AppearanceSection />
       <SetupSection />
-      <ExportSection />
     </div>
   );
 }
@@ -68,20 +67,6 @@ function SetupSection() {
           </Button>
         )}
         <Status error={create.error} />
-      </Card>
-    </section>
-  );
-}
-
-function ExportSection() {
-  return (
-    <section className="space-y-2">
-      <h2 className="font-semibold">Your data</h2>
-      <Card className="space-y-2">
-        <p className="text-sm text-muted">A zip of everything Eddystone holds about you, as JSON for keeping and Markdown for reading. Book PDFs are listed by title only.</p>
-        <a href="/api/export" download className={buttonClass()}>
-          Export all my data
-        </a>
       </Card>
     </section>
   );
