@@ -8,6 +8,7 @@ import { defaultVoiceMode, readAloudVoice } from "../voice/prefs";
 import { usePrefs } from "../lib/settings";
 import { warm } from "../voice/api";
 import { bargeIns, cancel, dictationState, interruptions, setHandsFree, startOnce, type DictationState } from "../voice/dictation";
+import { useWakeLock } from "../voice/wakeLock";
 import { useDictation, usePlayer, useVoiceStatus } from "../voice/hooks";
 import { begin, end as endSpeech, playedMs, playerState, push, stopSpeaking, stopSpeakingReply, type PlayerState } from "../voice/player";
 import { useQueryClient } from "@tanstack/react-query";
@@ -213,6 +214,9 @@ export default function SessionPage() {
   }, [voice.data, readAloud, ended]);
 
   const appendToDraft = (t: string) => setDraft((d) => insertAt(d, t, null));
+
+  // A hands-free session keeps the screen on while the mic listens.
+  useWakeLock(micOn);
 
   // Hands-free: the mic stays open; each utterance goes into the draft, or is sent.
   useEffect(() => {
@@ -825,6 +829,7 @@ const suggestionLabel = (sg: ProfileSuggestion, personName: (id: number) => stri
     case "about": return "Suggested for About me";
     case "timeline": return `Suggested for your timeline: ${sg.title}`;
     case "identity": return "Suggested for your profile";
+    case "commitment": return sg.fields?.status ? "Suggested: close out a commitment" : "Suggested: update a commitment";
     default: return sg.person_id ? `Suggested update to ${personName(sg.person_id) ?? "someone in people"}` : `Suggested: add ${name || "someone"} to people`;
   }
 };

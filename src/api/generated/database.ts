@@ -111,7 +111,8 @@ export const SuggestionKindAbout = "about";
 export const SuggestionKindTimeline = "timeline";
 export const SuggestionKindIdentity = "identity";
 export const SuggestionKindPerson = "person";
-export type SuggestionKind = typeof SuggestionKindAbout | typeof SuggestionKindTimeline | typeof SuggestionKindIdentity | typeof SuggestionKindPerson;
+export const SuggestionKindCommitment = "commitment";
+export type SuggestionKind = typeof SuggestionKindAbout | typeof SuggestionKindTimeline | typeof SuggestionKindIdentity | typeof SuggestionKindPerson | typeof SuggestionKindCommitment;
 export const SuggestionStatusProposed = "proposed";
 export const SuggestionStatusAccepted = "accepted";
 export const SuggestionStatusDismissed = "dismissed";
@@ -163,6 +164,10 @@ export interface ProfileSuggestion {
    */
   fields: unknown;
   person_id: number /* int64 */ | null; // nil: a new person
+  /**
+   * CommitmentID is the commitment a commitment suggestion changes (its Fields are a CommitmentChange).
+   */
+  commitment_id: number /* int64 */ | null;
   reason: string;
   status: SuggestionStatus;
   created_at: string /* RFC 3339 */;
@@ -514,4 +519,15 @@ export interface NewMessage {
 export interface NoteWithSession {
   Session: Session;
   Note: Note;
+}
+/**
+ * CommitmentChange is a suggested change to an active commitment: closing it out
+ * (done or dropped, with how it went) or editing it. Nil fields stay as they are.
+ */
+export interface CommitmentChange {
+  status: CommitmentStatus | null; // done | dropped
+  outcome_md: string | null;
+  helpfulness: number /* int16 */ | null; // 1-5
+  description: string | null;
+  due_on: Day | null;
 }

@@ -64,6 +64,7 @@ export type Message = database.Message;
 export type Note = database.Note;
 
 export type CommitmentStatus = database.CommitmentStatus;
+export type CommitmentChange = database.CommitmentChange;
 export type Commitment = database.Commitment;
 /** A PATCH: a key left out keeps the field, null clears it. */
 export type CommitmentPatch = Partial<Pick<Commitment, "description" | "due_on" | "status" | "outcome_md" | "helpfulness" | "goal_id">>;

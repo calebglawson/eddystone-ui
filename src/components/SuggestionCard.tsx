@@ -1,12 +1,15 @@
 import { Fragment, useState } from "react";
-import { usePeople, useResolveSuggestion } from "../api/queries";
-import type { ProfileSuggestion } from "../api/types";
+import { useCommitments, usePeople, useResolveSuggestion } from "../api/queries";
+import type { CommitmentChange, ProfileSuggestion } from "../api/types";
+import { RatingPicker } from "./CommitmentCard";
+import { DictatedTextarea } from "./Dictation";
 import { formatDay, inputClass } from "../format";
 import { Button, Card } from "./ui";
 import { deferDelete, useHidden } from "../lib/undo";
 
-/** A proposed addition to About me, the timeline, your identity or people: accept, edit and accept, or dismiss. */
+/** A proposed addition to About me, the timeline, your identity or people, or a change to a commitment: accept, edit and accept, or dismiss. */
 export function SuggestionCard({ suggestion }: { suggestion: ProfileSuggestion }) {
+  if (suggestion.kind === "commitment") return <CommitmentChangeSuggestion suggestion={suggestion} />;
   return suggestion.kind === "identity" || suggestion.kind === "person" ? <FieldsSuggestion suggestion={suggestion} /> : <TextSuggestion suggestion={suggestion} />;
 }
 
@@ -157,6 +160,94 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
       <div className="mt-3 flex gap-2">
         <Button disabled={resolve.isPending} onClick={accept}>
           {editing ? "Save and add" : "Add"}
+        </Button>
+        {!editing && (
+          <Button variant="ghost" onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+        )}
+        <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolve.mutate({ id: s.id, status: "dismissed" }))}>
+          Dismiss
+        </Button>
+      </div>
+      {resolve.error && <p className="mt-2 text-sm text-danger">{resolve.error.message}</p>}
+    </Card>
+  );
+}
+
+/** Eddy's suggested close-out or edit of an open commitment. Nothing changes until it's accepted. */
+function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
+  const resolve = useResolveSuggestion();
+  const commitments = useCommitments();
+  const hidden = useHidden();
+  const ch = s.fields as unknown as CommitmentChange;
+  const [editing, setEditing] = useState(false);
+  const [outcome, setOutcome] = useState(ch.outcome_md ?? "");
+  const [rating, setRating] = useState<number | null>(ch.helpfulness);
+  const [description, setDescription] = useState(ch.description ?? "");
+  const [due, setDue] = useState(ch.due_on ?? "");
+  if (hidden.has(`suggestion:${s.id}`)) return null;
+
+  const current = commitments.data?.find((c) => c.id === s.commitment_id)?.description ?? "a commitment";
+  const verb = ch.status === "done" ? "Mark done" : ch.status === "dropped" ? "Drop" : "Update";
+  if (s.status !== "proposed") {
+    const done = ch.status === "done" ? "Marked done" : ch.status === "dropped" ? "Dropped" : "Updated";
+    return <p className="text-xs text-muted">✓ {s.status === "accepted" ? `${done}: ${current}` : "Dismissed suggestion"}</p>;
+  }
+  const accept = () => {
+    const fields: CommitmentChange = {
+      status: ch.status,
+      outcome_md: outcome.trim() || null,
+      helpfulness: rating,
+      description: description.trim() || null,
+      due_on: due || null,
+    };
+    resolve.mutate({ id: s.id, status: "accepted", fields: fields as unknown as Record<string, unknown> });
+  };
+  const closing = ch.status !== null;
+  return (
+    <Card className="border-water bg-water-soft/40">
+      <div className="mb-1 text-xs uppercase tracking-wide text-muted">{verb}?</div>
+      <p className="text-sm font-medium">{current}</p>
+      {editing ? (
+        <div className="mt-2 space-y-2">
+          {closing && <DictatedTextarea owner={`change-${s.id}`} rows={3} placeholder="How did it go?" value={outcome} onValue={setOutcome} />}
+          {closing && <RatingPicker value={rating} onChange={setRating} />}
+          {!closing && <input className={inputClass} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="New wording (leave empty to keep it)" />}
+          {!closing && <input type="date" className={inputClass} value={due} onChange={(e) => setDue(e.target.value)} />}
+        </div>
+      ) : (
+        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-sm">
+          {description && (
+            <>
+              <dt className="text-muted">New wording</dt>
+              <dd>{description}</dd>
+            </>
+          )}
+          {due && (
+            <>
+              <dt className="text-muted">Due</dt>
+              <dd>{formatDay(due)}</dd>
+            </>
+          )}
+          {outcome && (
+            <>
+              <dt className="text-muted">How it went</dt>
+              <dd>{outcome}</dd>
+            </>
+          )}
+          {rating && (
+            <>
+              <dt className="text-muted">Helpfulness</dt>
+              <dd>{rating}/5</dd>
+            </>
+          )}
+        </dl>
+      )}
+      {s.reason && !editing && <p className="mt-1 text-xs text-muted">{s.reason}</p>}
+      <div className="mt-3 flex gap-2">
+        <Button disabled={resolve.isPending} onClick={accept}>
+          {editing ? "Save" : verb}
         </Button>
         {!editing && (
           <Button variant="ghost" onClick={() => setEditing(true)}>

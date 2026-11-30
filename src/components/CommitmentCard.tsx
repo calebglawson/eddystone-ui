@@ -107,21 +107,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
       {c.status === "active" && followUp && (
         <div className="mt-3 space-y-2">
           <DictatedTextarea owner={`outcome-${c.id}`} rows={3} placeholder="What happened when you tried it?" value={outcome} onValue={setOutcome} />
-          <div className="flex items-center gap-1 text-sm">
-            <span className="mr-2 text-muted">How helpful (your rating)?</span>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                aria-pressed={rating === n}
-                aria-label={`${n} of 5`}
-                onClick={() => setRating(n)}
-                className={`h-10 w-10 rounded-full border ${rating === n ? "border-water bg-water text-on-water" : "border-line"}`}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
+          <RatingPicker value={rating} onChange={setRating} />
           <div className="flex gap-2">
             <Button disabled={!outcome.trim()} onClick={() => save({ id: c.id, status: "done", outcome_md: outcome, helpfulness: rating })}>
               Mark done
@@ -146,5 +132,26 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
       )}
       {patch.error && <p className="mt-2 text-sm text-danger">{patch.error.message}</p>}
     </Card>
+  );
+}
+
+/** The user's 1-5 rating of how helpful a commitment was. */
+export function RatingPicker({ value, onChange }: { value: number | null; onChange: (n: number) => void }) {
+  return (
+    <div className="flex items-center gap-1 text-sm">
+      <span className="mr-2 text-muted">How helpful (your rating)?</span>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          aria-pressed={value === n}
+          aria-label={`${n} of 5`}
+          onClick={() => onChange(n)}
+          className={`h-10 w-10 rounded-full border ${value === n ? "border-water bg-water text-on-water" : "border-line"}`}
+        >
+          {n}
+        </button>
+      ))}
+    </div>
   );
 }

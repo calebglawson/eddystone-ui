@@ -259,7 +259,7 @@ export function useResolveSuggestion() {
     mutationFn: ({ id, ...patch }: SuggestionPatch & { id: number }) => api.patch<ProfileSuggestion>(`/profile/suggestions/${id}`, patch),
     onSuccess: (s) => {
       qc.invalidateQueries({ queryKey: keys.suggestions });
-      qc.invalidateQueries({ queryKey: { about: keys.profile, identity: keys.profile, timeline: keys.timeline, person: keys.people }[s.kind] });
+      qc.invalidateQueries({ queryKey: { about: keys.profile, identity: keys.profile, timeline: keys.timeline, person: keys.people, commitment: keys.commitments }[s.kind] });
       if (s.session_id) qc.invalidateQueries({ queryKey: keys.session(s.session_id) });
     },
   });
