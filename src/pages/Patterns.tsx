@@ -113,13 +113,18 @@ function chipShade(intensity: number) {
   return "border-line bg-water-soft/20";
 }
 
+// Subjects shown per list before "Show more".
+const TOP_SUBJECTS = 4;
+
 function SubjectList({ title, items }: { title: string; items: Subject[] }) {
+  const [all, setAll] = useState(false);
   if (items.length === 0) return null;
+  const shown = all ? items : items.slice(0, TOP_SUBJECTS);
   return (
     <div>
       <h3 className="mb-2 text-sm font-semibold">{title}</h3>
       <ul className="divide-y divide-line rounded-xl border border-line bg-card">
-        {items.map((s) => (
+        {shown.map((s) => (
           <li key={s.name} className="space-y-2 px-4 py-3">
             <div className="flex items-baseline justify-between gap-3">
               {s.person ? (
@@ -146,6 +151,11 @@ function SubjectList({ title, items }: { title: string; items: Subject[] }) {
           </li>
         ))}
       </ul>
+      {items.length > TOP_SUBJECTS && (
+        <button type="button" className="min-h-10 text-sm text-muted hover:underline" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show ${items.length - TOP_SUBJECTS} more`}
+        </button>
+      )}
     </div>
   );
 }
@@ -179,7 +189,7 @@ function monthRange(keys: string[]): string[] {
 }
 
 const monthLabel = (key: string, withYear: boolean) =>
-  new Date(`${key}-01T12:00:00`).toLocaleDateString(undefined, withYear ? { month: "short", year: "2-digit" } : { month: "short" });
+  new Date(`${key}-01T12:00:00`).toLocaleDateString(undefined, withYear ? { month: "short", year: "numeric" } : { month: "short" });
 
 /**
  * A heatmap: one row per theme, one column per month, darker for more mentions. Themes that came

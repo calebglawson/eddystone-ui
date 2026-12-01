@@ -190,6 +190,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
 
   const current = commitments.data?.find((c) => c.id === s.commitment_id)?.description ?? "a commitment";
   const verb = ch.status === "done" ? "Mark done" : ch.status === "dropped" ? "Drop" : "Update";
+  const heading = ch.status === "done" ? "Mark this commitment done?" : ch.status === "dropped" ? "Drop this commitment?" : "Update this commitment?";
   if (s.status !== "proposed") {
     const done = ch.status === "done" ? "Marked done" : ch.status === "dropped" ? "Dropped" : "Updated";
     return <p className="text-xs text-muted">✓ {s.status === "accepted" ? `${done}: ${current}` : "Dismissed suggestion"}</p>;
@@ -207,7 +208,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
   const closing = ch.status !== null;
   return (
     <Card className="border-water bg-water-soft/40">
-      <div className="mb-1 text-xs uppercase tracking-wide text-muted">{verb}?</div>
+      <div className="mb-1 text-xs uppercase tracking-wide text-muted">{heading}</div>
       <p className="text-sm font-medium">{current}</p>
       {editing ? (
         <div className="mt-2 space-y-2">
@@ -217,28 +218,28 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
           {!closing && <input type="date" className={inputClass} value={due} onChange={(e) => setDue(e.target.value)} />}
         </div>
       ) : (
-        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-sm">
+        <dl className="mt-1 text-sm">
           {description && (
             <>
-              <dt className="text-muted">New wording</dt>
+              <dt className="mt-2 text-xs text-muted">New wording</dt>
               <dd>{description}</dd>
             </>
           )}
           {due && (
             <>
-              <dt className="text-muted">Due</dt>
+              <dt className="mt-2 text-xs text-muted">Due</dt>
               <dd>{formatDay(due)}</dd>
             </>
           )}
           {outcome && (
             <>
-              <dt className="text-muted">How it went</dt>
+              <dt className="mt-2 text-xs text-muted">How it went</dt>
               <dd>{outcome}</dd>
             </>
           )}
           {rating && (
             <>
-              <dt className="text-muted">Helpfulness</dt>
+              <dt className="mt-2 text-xs text-muted">Helpfulness</dt>
               <dd>{rating}/5</dd>
             </>
           )}

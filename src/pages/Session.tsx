@@ -499,7 +499,7 @@ export default function SessionPage() {
       </header>
       <Status error={end.error} />
       {detail.data?.note_error && !closing && !ended && <p className="text-sm text-danger">{detail.data.note_error}</p>}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
 
       {note && !justEnded && !wide && <NoteCard note={note} foldOnMobile />}
@@ -638,7 +638,7 @@ export default function SessionPage() {
             </section>
           )}
           {!note && railWaiting.length === 0 && (
-            <p className="text-sm text-muted">Commitments, goals and profile updates Eddy suggests collect here for you to accept, edit or dismiss.</p>
+            <p className="text-sm text-muted">Commitments, goals, profile updates and changes to commitments that Eddy suggests collect here for you to accept, edit or dismiss.</p>
           )}
         </aside>
       )}
@@ -705,7 +705,8 @@ function spokenCards(p: Pending): string {
   const parts = [
     ...n(p.commitments.length, "a suggested commitment", "suggested commitments"),
     ...n(p.goals.length, "a suggested goal", "suggested goals"),
-    ...n(p.suggestions.length, "a suggested profile update", "suggested profile updates"),
+    ...n(p.suggestions.filter((s) => s.kind === "commitment").length, "a suggested change to a commitment", "suggested changes to commitments"),
+    ...n(p.suggestions.filter((s) => s.kind !== "commitment").length, "a suggested profile update", "suggested profile updates"),
   ];
   if (parts.length === 0) return "";
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;

@@ -66,13 +66,13 @@ export default function Home() {
           <SectionHead title="Things you're trying" to="/trying" more={`All ${trying.length}`} />
           <div className="divide-y divide-line rounded-xl border border-line bg-card">
             {trying.slice(0, URGENT_COMMITMENTS).map((c) => (
-              <Link key={c.id} to={`/trying#c-${c.id}`} className="block px-4 py-3 hover:bg-water-soft/40">
-                <p className="line-clamp-2 text-sm">{c.description}</p>
+              <Link key={c.id} to={`/trying#c-${c.id}`} className="flex items-baseline justify-between gap-3 px-4 py-3 hover:bg-water-soft/40">
+                <p className="min-w-0 line-clamp-2 text-sm">{c.description}</p>
                 {c.due_on && (
-                  <p className={`text-xs ${isOverdue(c) ? "font-medium text-danger" : "text-muted"}`}>
-                    {isOverdue(c) ? "Overdue: was due " : "Due "}
+                  <span className={`shrink-0 text-xs ${isOverdue(c) ? "font-medium text-danger" : "text-muted"}`}>
+                    {isOverdue(c) ? "Overdue · " : "Due "}
                     {formatDay(c.due_on)}
-                  </p>
+                  </span>
                 )}
               </Link>
             ))}
