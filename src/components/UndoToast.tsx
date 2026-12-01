@@ -8,7 +8,7 @@ export function UndoToast() {
   return (
     <div
       role="status"
-      style={{ bottom: "calc(var(--bottom-bar, 0px) + var(--tabbar-h, 0px) + 1rem)" }}
+      style={{ bottom: "calc(var(--bottom-bar, var(--tabbar-h, 0px)) + 1rem)" }}
       className="fixed left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-ink px-4 py-2 text-sm text-paper shadow-lg"
     >
       <span className="min-w-0 truncate">{e.label}</span>

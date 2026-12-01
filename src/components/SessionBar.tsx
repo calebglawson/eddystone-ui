@@ -36,7 +36,7 @@ function IconButton({ icon, label, onClick, pressed, expanded }: { icon: IconNam
 /**
  * The session's bottom bar: what Eddy is doing right now (the main thing to see in a
  * hands-free session), quick voice controls, and the composer when typing.
- * Publishes its height as --bottom-bar so floating buttons can sit above it. -mb-6 cancels main's extra
+ * Publishes how far its top sits above the viewport bottom (tab bar included) as --bottom-bar so floating buttons can sit above it. -mb-6 cancels main's extra
  * bottom padding, which would otherwise keep the sticky bar from reaching the tab bar.
  */
 export function SessionBar(props: {
@@ -63,10 +63,16 @@ export function SessionBar(props: {
     const el = ref.current;
     if (!el) return;
     const root = document.documentElement.style;
-    const ro = new ResizeObserver(() => root.setProperty("--bottom-bar", `${el.offsetHeight}px`));
+    // Measured from the viewport bottom, not the bar's height: at the end of the page the footer lifts the bar.
+    const publish = () => root.setProperty("--bottom-bar", `${Math.max(0, window.innerHeight - el.getBoundingClientRect().top)}px`);
+    const ro = new ResizeObserver(publish);
     ro.observe(el);
+    window.addEventListener("scroll", publish, { passive: true });
+    window.addEventListener("resize", publish);
     return () => {
       ro.disconnect();
+      window.removeEventListener("scroll", publish);
+      window.removeEventListener("resize", publish);
       root.removeProperty("--bottom-bar");
     };
   }, []);

@@ -184,7 +184,7 @@ function BackToTop() {
       type="button"
       aria-label="Back to top"
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-      style={{ bottom: "calc(var(--bottom-bar, 0px) + var(--tabbar-h, 0px) + 1rem)" }}
+      style={{ bottom: "calc(var(--bottom-bar, var(--tabbar-h, 0px)) + 1rem)" }}
       className="fixed right-4 z-20 min-h-10 rounded-full border border-line bg-paper px-3 text-sm text-muted shadow hover:text-ink"
     >
       ↑ Top
