@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePatterns, usePeople } from "../api/queries";
-import type { Person } from "../api/types";
+import type { Patterns, Person } from "../api/types";
 import { MultiLineChart, type Series } from "../components/Charts";
 import { Status } from "../components/ui";
 import { TidyThemes } from "../components/Upkeep";
@@ -35,6 +35,16 @@ export default function PatternsPage() {
         {patterns.data && about.length === 0 && <p className="text-sm text-muted">Nothing named yet.</p>}
         <SubjectList title="People" items={about.filter((s) => s.person)} />
         <SubjectList title="Also on your mind" items={about.filter((s) => !s.person)} />
+      </section>
+
+      <section>
+        <h2 className="mb-1 font-semibold">Skills Eddy drew on</h2>
+        <p className="mb-2 text-xs text-muted">
+          Sessions where Eddy read a skill before replying, out of {patterns.data?.skill_use.sessions ?? 0}. This counts how often a skill shaped the conversation, not
+          whether it helped: your ratings are in the <Link to="/library" className="underline underline-offset-2">Library</Link>.
+        </p>
+        {patterns.data?.skill_use.skills.length === 0 && <p className="text-sm text-muted">Nothing yet. Skills appear here once Eddy reads one in a session.</p>}
+        {patterns.data && <SkillUse use={patterns.data.skill_use} />}
       </section>
 
       <section>
@@ -254,6 +264,43 @@ function Themes({ themes }: { themes: { theme: string; total: number; by_month: 
       {(hidden > 0 || all) && lead.length < themes.length && (
         <button type="button" className="min-h-10 text-sm text-muted hover:underline" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? "Show fewer" : `Show ${hidden} more`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Skills shown before "Show more".
+const TOP_SKILLS = 6;
+
+/** One bar per skill: sessions in which Eddy read it, against all sessions. */
+function SkillUse({ use }: { use: Patterns["skill_use"] }) {
+  const [all, setAll] = useState(false);
+  if (use.skills.length === 0) return null;
+  const shown = all ? use.skills : use.skills.slice(0, TOP_SKILLS);
+  const max = Math.max(1, ...use.skills.map((s) => s.sessions));
+  return (
+    <div className="space-y-2">
+      <ul className="space-y-2">
+        {shown.map((s) => (
+          <li key={s.slug} title={`${s.title}: read in ${s.sessions} of ${use.sessions} sessions, ${s.reads} times in all. Last ${formatDay(s.last_read_at)}`}>
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <Link to={`/library/${s.slug}`} className="truncate hover:underline">
+                {s.title}
+              </Link>
+              <span className="shrink-0 text-xs tabular-nums text-muted">
+                {s.sessions} of {use.sessions} · last {formatDay(s.last_read_at)}
+              </span>
+            </div>
+            <div className="mt-1 h-2 rounded-r bg-band-a">
+              <div className="h-2 rounded-r" style={{ width: `${(100 * s.sessions) / max}%`, background: "var(--color-data)" }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {use.skills.length > TOP_SKILLS && (
+        <button type="button" className="min-h-10 text-sm text-muted hover:underline" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show ${use.skills.length - TOP_SKILLS} more`}
         </button>
       )}
     </div>

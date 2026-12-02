@@ -47,6 +47,10 @@ export interface DiscardResult {
 }
 export interface Patterns {
   skills: database.SkillHelpfulness[];
+  /**
+   * SkillUse is how often the assistant read each skill, apart from how helpful the user found it.
+   */
+  skill_use: database.SkillUse;
   themes: database.ThemeCount[];
   feelings: database.FeelingPoint[];
 }

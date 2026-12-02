@@ -326,6 +326,24 @@ export interface SkillHelpfulness {
   rated: number /* int */;
   average: number /* float64 */ | null;
 }
+/**
+ * SkillRead counts the times the assistant read one skill's full entry with read_skill.
+ */
+export interface SkillRead {
+  slug: string;
+  title: string;
+  sessions: number /* int */;
+  reads: number /* int */;
+  last_read_at: string /* RFC 3339 */;
+}
+/**
+ * SkillUse is how often skills came up in sessions: read_skill calls in the stored
+ * assistant turns, against the number of sessions the assistant spoke in.
+ */
+export interface SkillUse {
+  sessions: number /* int */;
+  skills: SkillRead[];
+}
 export interface ThemeCount {
   theme: string;
   total: number /* int */;
