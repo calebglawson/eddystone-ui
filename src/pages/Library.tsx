@@ -14,7 +14,7 @@ import {
 import type { Patterns, Skill } from "../api/types";
 import { parseDraft } from "../lib/drafts";
 import { BackLink, Button, Card, Chip, Markdown, PageTitle, Status, SubHead } from "../components/ui";
-import { buttonClass, formatDateTime, inputClass } from "../format";
+import { buttonClass, formatDateTime, formatDay, inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 
 // Tags shown as chips before "More tags"; the rest are still searchable.
@@ -36,8 +36,11 @@ export default function LibraryPage() {
   const [framework, setFramework] = useState<string | null>(null);
   const [tag, setTag] = useState<string | null>(null);
   const [allTags, setAllTags] = useState(false);
-  const [triedOnly, setTriedOnly] = useState(false);
-  const tried = new Map((usePatterns().data?.skills ?? []).map((t) => [t.slug, t]));
+  // A flat list instead of framework groups: skills you tried, or the ones Eddy reads most.
+  const [list, setList] = useState<"tried" | "used" | null>(null);
+  const patterns = usePatterns().data;
+  const tried = new Map((patterns?.skills ?? []).map((t) => [t.slug, t]));
+  const used = new Map((patterns?.skill_use.skills ?? []).map((u) => [u.slug, u]));
   const skills = (lib.data ?? []).filter((s) => !hidden.has(`skill:${s.slug}`));
   const frameworks = [...new Set(skills.map((s) => frameworkLabel(s.framework)))].sort();
   const tagCounts = new Map<string, number>();
@@ -48,7 +51,8 @@ export default function LibraryPage() {
     (s) =>
       (!framework || frameworkLabel(s.framework) === framework) &&
       (!tag || s.tags.includes(tag)) &&
-      (!triedOnly || tried.has(s.slug)) &&
+      (list !== "tried" || tried.has(s.slug)) &&
+      (list !== "used" || used.has(s.slug)) &&
       (!q || [s.title, s.when_to_use, s.framework, ...s.tags].some((t) => t.toLowerCase().includes(q))),
   );
   // Tried: one list, most helpful first (unrated last), then most tried.
@@ -57,6 +61,8 @@ export default function LibraryPage() {
     const y = tried.get(b.slug)!;
     return (y.average ?? -1) - (x.average ?? -1) || y.completed - x.completed;
   };
+  const byUse = (a: Skill, b: Skill) => used.get(b.slug)!.sessions - used.get(a.slug)!.sessions || used.get(b.slug)!.reads - used.get(a.slug)!.reads;
+  const toggle = (l: "tried" | "used") => () => setList(list === l ? null : l);
   const groups = frameworks.map((f) => [f, shown.filter((s) => frameworkLabel(s.framework) === f)] as const).filter(([, list]) => list.length > 0);
 
   const chip = (label: string, active: boolean, onClick: () => void) => (
@@ -76,7 +82,8 @@ export default function LibraryPage() {
       />
       <Status loading={lib.isLoading} error={lib.error} />
       <div className="-mx-(--gutter) flex gap-1.5 overflow-x-auto px-(--gutter) pb-1 sm:mx-0 sm:px-0">
-        {tried.size > 0 && chip(`Tried (${tried.size})`, triedOnly, () => setTriedOnly(!triedOnly))}
+        {tried.size > 0 && chip(`Tried (${tried.size})`, list === "tried", toggle("tried"))}
+        {used.size > 0 && chip(`Most used (${used.size})`, list === "used", toggle("used"))}
         {frameworks.map((f) => chip(f, framework === f, () => setFramework(framework === f ? null : f)))}
       </div>
       <div className="-mx-(--gutter) flex items-center gap-1.5 overflow-x-auto px-(--gutter) pb-1 sm:mx-0 sm:px-0">
@@ -88,22 +95,27 @@ export default function LibraryPage() {
         )}
       </div>
       {lib.data && shown.length === 0 && <p className="text-sm text-muted">No skills match.</p>}
-      {triedOnly ? (
+      {list ? (
         <div className="space-y-2">
-          {[...shown].sort(byHelp).map((s) => (
-            <SkillRow key={s.slug} skill={s} tried={tried.get(s.slug)} />
+          {list === "used" && (
+            <p className="text-xs text-muted">
+              Sessions where Eddy read the skill before replying, out of {patterns?.skill_use.sessions ?? 0}. How often it shaped a conversation, not whether it helped.
+            </p>
+          )}
+          {[...shown].sort(list === "tried" ? byHelp : byUse).map((s) => (
+            <SkillRow key={s.slug} skill={s} tried={tried.get(s.slug)} used={used.get(s.slug)} />
           ))}
         </div>
-      ) : groups.map(([f, list]) => (
+      ) : groups.map(([f, group]) => (
         // Closed until filtering, so the page opens as a short list of frameworks.
         <details key={`${f}-${!q && !tag && !framework}`} open={Boolean(q || tag || framework)} className="group">
           <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-semibold">
             <span className="text-muted transition group-open:rotate-90">›</span>
-            {f} <span className="text-sm font-normal text-muted">({list.length})</span>
+            {f} <span className="text-sm font-normal text-muted">({group.length})</span>
           </summary>
           <div className="mt-2 space-y-2">
-            {list.map((s) => (
-              <SkillRow key={s.slug} skill={s} tried={tried.get(s.slug)} />
+            {group.map((s) => (
+              <SkillRow key={s.slug} skill={s} tried={tried.get(s.slug)} used={used.get(s.slug)} />
             ))}
           </div>
         </details>
@@ -114,8 +126,14 @@ export default function LibraryPage() {
 
 /** Your record with a skill, from completed commitments: your own 1-5 ratings, not a validated measure. */
 type Tried = Patterns["skills"][number];
+/** Sessions in which Eddy read a skill before replying. */
+type Used = Patterns["skill_use"]["skills"][number];
 
-function SkillRow({ skill: s, tried: t }: { skill: Skill; tried?: Tried }) {
+function usedLine(u: Used) {
+  return `Eddy used it in ${u.sessions} session${u.sessions === 1 ? "" : "s"} · last ${formatDay(u.last_read_at)}`;
+}
+
+function SkillRow({ skill: s, tried: t, used: u }: { skill: Skill; tried?: Tried; used?: Used }) {
   return (
     <Link to={`/library/${s.slug}`} className="block">
       <Card className="hover:border-water">
@@ -129,6 +147,7 @@ function SkillRow({ skill: s, tried: t }: { skill: Skill; tried?: Tried }) {
           )}
         </div>
         <p className="mt-1 text-sm text-muted">{s.when_to_use}</p>
+        {u && <p className="mt-1 text-xs text-muted">{usedLine(u)}</p>}
       </Card>
     </Link>
   );
@@ -138,6 +157,7 @@ export function SkillPage() {
   const { slug } = useParams();
   const lib = useLibrary();
   const commitments = useCommitments();
+  const patterns = usePatterns();
   const navigate = useNavigate();
   const retire = useRetireSkill();
   const restore = useRestoreSkill();
@@ -147,6 +167,7 @@ export function SkillPage() {
   if (editing) return <SkillEditor skill={skill} onDone={() => setEditing(false)} />;
   const tried = (commitments.data ?? []).filter((c) => c.skill_slug === skill.slug && c.status !== "proposed").sort((a, b) => b.created_at.localeCompare(a.created_at));
   const ratings = tried.flatMap((c) => (c.helpfulness ? [c.helpfulness] : []));
+  const used = patterns.data?.skill_use.skills.find((u) => u.slug === skill.slug);
   return (
     <article>
       <BackLink to="/library">Library</BackLink>
@@ -161,6 +182,7 @@ export function SkillPage() {
       >
         {skill.title}
       </PageTitle>
+      {used && <p className="mb-3 text-sm text-muted">{usedLine(used)}</p>}
       <div className="flex flex-wrap gap-2">
         <Button variant="ghost" className="min-h-10" onClick={() => setEditing(true)}>
           Edit
