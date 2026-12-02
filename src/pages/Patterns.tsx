@@ -5,7 +5,7 @@ import type { Person } from "../api/types";
 import { MultiLineChart, type Series } from "../components/Charts";
 import { Status } from "../components/ui";
 import { TidyThemes } from "../components/Upkeep";
-import { formatDay } from "../format";
+import { dayOf, formatDay } from "../format";
 
 const TOP_FEELINGS = 5;
 
@@ -57,7 +57,7 @@ type FeelingPoint = { date: string; session_id: number; name: string; about: str
 function feelingSeries(points: FeelingPoint[]): { series: Series[]; once: string[] } {
   const byName = new Map<string, Map<string, { value: number; about: Set<string> }>>();
   for (const p of points) {
-    const day = p.date.slice(0, 10);
+    const day = dayOf(p.date);
     const days = byName.get(p.name) ?? new Map();
     const cur = days.get(day) ?? { value: 0, about: new Set<string>() };
     cur.value = Math.max(cur.value, p.intensity);

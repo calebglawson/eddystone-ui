@@ -14,7 +14,7 @@ import {
 import type { Patterns, Skill } from "../api/types";
 import { parseDraft } from "../lib/drafts";
 import { BackLink, Button, Card, Chip, Markdown, PageTitle, Status, SubHead } from "../components/ui";
-import { buttonClass, formatDay, inputClass } from "../format";
+import { buttonClass, formatDateTime, inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 
 // Tags shown as chips before "More tags"; the rest are still searchable.
@@ -203,7 +203,7 @@ export function SkillPage() {
             {tried.map((c) => (
               <div key={c.id}>
                 <span className="text-xs uppercase text-muted">
-                  {c.status} · {formatDay(c.created_at)}
+                  {c.status} · {formatDateTime(c.created_at)}
                   {c.helpfulness ? ` · ${c.helpfulness}/5` : ""}
                 </span>
                 <p>{c.description}</p>

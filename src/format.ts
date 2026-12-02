@@ -6,9 +6,25 @@ export function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
-/** Formats a YYYY-MM-DD date (or the date part of a timestamp) without timezone shifts. */
+/** A timestamp with its local time, e.g. "Dec 1, 2026 · 9:40 PM". */
+export function formatDateTime(iso: string) {
+  const t = new Date(iso);
+  return `${formatDate(iso)} · ${t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+}
+
+/**
+ * The local YYYY-MM-DD of a timestamp; a YYYY-MM-DD date is returned as is. Slicing a
+ * timestamp instead would give its UTC date, a day late on a US evening.
+ */
+export function dayOf(value: string) {
+  if (value.length <= 10) return value;
+  const t = new Date(value);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+}
+
+/** Formats a YYYY-MM-DD date, or a timestamp's local date, without timezone shifts. */
 export function formatDay(day: string) {
-  const [y, m, d] = day.slice(0, 10).split("-").map(Number);
+  const [y, m, d] = dayOf(day).split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 

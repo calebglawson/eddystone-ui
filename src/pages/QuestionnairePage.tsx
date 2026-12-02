@@ -4,7 +4,7 @@ import { useExplain, useQuestionnaire, useQuestionnaireResponses, useSubmitRespo
 import type { QuestionnaireDefinition, QuestionnaireResponse, ScoreMeta, Scored } from "../api/types";
 import { LineChart } from "../components/LineChart";
 import { BackLink, Button, Card, Markdown, PageTitle, Status, SwitchRow } from "../components/ui";
-import { formatDate } from "../format";
+import { formatDateTime } from "../format";
 import { CrisisCard } from "../components/Notice";
 
 const PAGE_SIZE = 10;
@@ -186,7 +186,7 @@ function Results({ def, responses, onRetake }: { def: QuestionnaireDefinition; r
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        Last taken {formatDate(latest.completed_at)}
+        Last taken {formatDateTime(latest.completed_at)}
         {responses.length > 1 && `, ${responses.length} times in all`}
         {latest.scores.skipped ? ` · ${latest.scores.skipped} skipped` : ""}. Scores and bands come from published sources and are for
         reflection, not a diagnosis.

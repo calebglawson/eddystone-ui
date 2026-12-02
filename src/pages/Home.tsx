@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useCommitments, useCreateSession, useQuestionnaires, useSessions } from "../api/queries";
 import { SessionRow } from "../components/SessionRow";
 import { Button, Card, SectionHead, Status } from "../components/ui";
-import { byDue, formatDate, formatDay, isOverdue } from "../format";
+import { byDue, formatDateTime, formatDay, isOverdue } from "../format";
 
 // Home stays short: a few of each, with a link to the rest.
 const RECENT_SESSIONS = 4;
@@ -31,7 +31,7 @@ export default function Home() {
           <div className="mt-4 space-y-3">
             <Link to={`/sessions/${inProgress.id}`} className="block">
               <Card className="border-water bg-water-soft/40 hover:bg-water-soft">
-                <span className="text-xs uppercase tracking-wide text-muted">In progress · {formatDate(inProgress.started_at)}</span>
+                <span className="text-xs uppercase tracking-wide text-muted">In progress · {formatDateTime(inProgress.started_at)}</span>
                 <span className="block font-medium">Resume {inProgress.title ? `"${inProgress.title}"` : "your session"}</span>
               </Card>
             </Link>

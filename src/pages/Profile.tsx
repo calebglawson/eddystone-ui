@@ -6,7 +6,7 @@ import { PersonalitySection } from "../components/PersonalitySection";
 import { SuggestionCard } from "../components/SuggestionCard";
 import type { TimelineEvent, TimelineInput } from "../api/types";
 import { Button, Card, Markdown, Status } from "../components/ui";
-import { formatDay, inputClass } from "../format";
+import { formatDateTime, formatDay, inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 
 export default function ProfilePage() {
@@ -63,7 +63,7 @@ function MemorySection() {
       <p className="mb-2 text-sm text-muted">
         Rewritten after each session: patterns, what's live, what has shifted, open threads. Facts about your life belong in
         About me and the timeline instead.
-        {m.body_md && ` Updated ${formatDay(m.updated_at)}.`}
+        {m.body_md && ` Updated ${formatDateTime(m.updated_at)}.`}
       </p>
       {draft === null ? (
         <Card>

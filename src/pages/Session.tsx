@@ -24,7 +24,7 @@ import { GoalCard } from "../components/GoalCard";
 import { OfferCard } from "../components/OfferCard";
 import { SuggestionCard } from "../components/SuggestionCard";
 import { Button, Card, Markdown, Status } from "../components/ui";
-import { firstSentence, formatDate, formatDay } from "../format";
+import { firstSentence, formatDate, formatDateTime, formatDay } from "../format";
 
 type Pending = { user: string; reply: string; commitments: Commitment[]; goals: Goal[]; suggestions: ProfileSuggestion[]; offers: Offer[]; tools: string[]; error?: string };
 
@@ -439,7 +439,7 @@ export default function SessionPage() {
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-semibold">{session.title || "Session"}</h1>
           <p className="text-xs text-muted">
-            {formatDate(session.started_at)}
+            {formatDateTime(session.started_at)}
             {detail.data!.debrief && (
               <>
                 {" · "}

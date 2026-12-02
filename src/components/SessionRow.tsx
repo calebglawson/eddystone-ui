@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import type { SessionListItem } from "../api/types";
-import { firstSentence, formatDate } from "../format";
+import { firstSentence, formatDateTime } from "../format";
 import { Card } from "./ui";
 
 /** One session in a list: title, date, and its note's themes and opening line once it has ended. */
@@ -12,7 +12,7 @@ export function SessionRow({ session: s, snippet, compact = false }: { session: 
       <Link to={`/sessions/${s.id}`} className="block px-4 py-3 hover:bg-water-soft/40">
         <div className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 truncate text-sm font-medium">{s.title || (s.ended_at ? "Untitled session" : "In progress")}</span>
-          <span className="shrink-0 text-xs text-muted">{formatDate(s.started_at)}</span>
+          <span className="shrink-0 text-xs text-muted">{formatDateTime(s.started_at)}</span>
         </div>
         {s.summary_md && <p className="line-clamp-1 text-xs text-muted">{firstSentence(s.summary_md)}</p>}
       </Link>
@@ -22,7 +22,7 @@ export function SessionRow({ session: s, snippet, compact = false }: { session: 
       <Card className="hover:border-water">
         <div className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 truncate font-medium">{s.title || (s.ended_at ? "Untitled session" : "In progress")}</span>
-          <span className="shrink-0 text-xs text-muted">{formatDate(s.started_at)}</span>
+          <span className="shrink-0 text-xs text-muted">{formatDateTime(s.started_at)}</span>
         </div>
         {s.summary_md && <p className="mt-1 line-clamp-2 text-sm text-muted">{firstSentence(s.summary_md)}</p>}
         {s.themes && s.themes.length > 0 && <p className="mt-1 truncate text-xs text-muted">{s.themes.join(" · ")}</p>}

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useQuestionnaire, useQuestionnaireResponses } from "../api/queries";
 import { Card } from "./ui";
-import { formatDate, linkClass } from "../format";
+import { formatDateTime, linkClass } from "../format";
 
 /** Personality and childhood experiences: traits and history, taken once or rarely. */
 export function PersonalitySection() {
@@ -20,7 +20,7 @@ export function PersonalitySection() {
         </div>
         {latest && (
           <Card className="space-y-1 text-sm">
-            <p className="text-muted">Taken {formatDate(latest.completed_at)}. Low, middle and high are thirds of the scale, not comparisons with other people.</p>
+            <p className="text-muted">Taken {formatDateTime(latest.completed_at)}. Low, middle and high are thirds of the scale, not comparisons with other people.</p>
             {latest.scores.scores
               .filter((d) => !d.parent)
               .map((d) => {

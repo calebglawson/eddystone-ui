@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useCreateSession, useSessions } from "../api/queries";
 import { VoiceControls } from "../components/VoiceControls";
 import { Button, Card, Segmented, Status, SwitchRow } from "../components/ui";
-import { usePrefs, useUpdateSettings } from "../lib/settings";
+import { deviceTimeZone, usePrefs, useUpdateSettings } from "../lib/settings";
 import type { Theme } from "../lib/theme";
 import { useVoiceStatus } from "../voice/hooks";
 
@@ -39,6 +39,7 @@ function Appearance() {
           onChange={(t) => update.mutate({ theme: t })}
         />
       </Card>
+      <p className="text-xs text-muted">Time zone: {deviceTimeZone()} (from this device). Eddy, dates and reminders use it.</p>
     </section>
   );
 }

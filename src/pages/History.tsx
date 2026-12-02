@@ -4,7 +4,7 @@ import { useDeleteDocument, useDocuments, useFinishRecording, useResummarize, us
 import { ConsentCheckbox } from "../components/Consent";
 import { useRecorder } from "../voice/hooks";
 import { Button, Card, Checkbox, Chip, FileButton, Status } from "../components/ui";
-import { buttonClass, formatDay, inputClass } from "../format";
+import { buttonClass, dayOf, formatDay, inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 import type { Doc } from "../api/types";
 
@@ -31,7 +31,7 @@ const kinds: ["all" | Kind, string][] = [
 function byMonth(docs: Doc[]): [string, Doc[]][] {
   const groups = new Map<string, Doc[]>();
   for (const d of docs) {
-    const [y, m] = (d.occurred_on ?? d.created_at).slice(0, 7).split("-").map(Number);
+    const [y, m] = (d.occurred_on ?? dayOf(d.created_at)).slice(0, 7).split("-").map(Number);
     const month = new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
     groups.set(month, [...(groups.get(month) ?? []), d]);
   }

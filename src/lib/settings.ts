@@ -38,6 +38,8 @@ export function useUpdateSettings() {
   });
 }
 
+export const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 /** The settings to use now: the server's once loaded, the cache until then. */
 export function usePrefs() {
   const s = useSettings().data;
@@ -82,5 +84,11 @@ export function SettingsSync() {
     adopted.current = true;
     cache(s);
   }, [settings.data, mutate]);
+  // The server uses the browser's time zone for Eddy's clock, dates and reminders, so it follows the device.
+  const zone = settings.data?.time_zone;
+  useEffect(() => {
+    const here = deviceTimeZone();
+    if (zone !== undefined && here && zone !== here) mutate({ time_zone: here });
+  }, [zone, mutate]);
   return null;
 }
