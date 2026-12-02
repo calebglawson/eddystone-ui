@@ -148,6 +148,9 @@ function PersonForm({ person, onDone }: { person: PersonInput & { id?: number };
 }
 
 /** The people you talk about, with Eddy's suggested additions and corrections. */
+// People listed before "Show all".
+const TOP_PEOPLE = 10;
+
 export function PeopleSection() {
   const people = usePeople();
   const del = useDeletePerson();
@@ -155,7 +158,13 @@ export function PeopleSection() {
   const pending = (useSuggestions({ status: "proposed" }).data ?? []).filter((s) => s.kind === "person");
   const hidden = useHidden();
   const [editing, setEditing] = useState<(PersonInput & { id?: number }) | null>(null);
-  const shown = (people.data ?? []).filter((p) => !hidden.has(`person:${p.id}`));
+  const [query, setQuery] = useState("");
+  const [all, setAll] = useState(false);
+  const everyone = (people.data ?? []).filter((p) => !hidden.has(`person:${p.id}`)).sort((a, b) => a.name.localeCompare(b.name));
+  const q = query.trim().toLowerCase();
+  const matches = q ? everyone.filter((p) => [p.name, p.relationship, p.say_as, ...p.aliases].some((v) => v.toLowerCase().includes(q))) : everyone;
+  // The first few alphabetically; a search or "Show all" shows the rest. The one being edited stays in view.
+  const shown = q || all ? matches : matches.filter((p, i) => i < TOP_PEOPLE || p.id === editing?.id);
   const edit = (p: Person) => setEditing({ ...p });
   return (
     <section className="space-y-2">
@@ -179,7 +188,11 @@ export function PeopleSection() {
         <SuggestionCard key={s.id} suggestion={s} />
       ))}
       {editing && !editing.id && <PersonForm person={editing} onDone={() => setEditing(null)} />}
-      {people.data && shown.length === 0 && !editing && pending.length === 0 && <p className="text-sm text-muted">No one yet. Add the people you talk about, or let Eddy find them in your sessions.</p>}
+      {everyone.length > TOP_PEOPLE && (
+        <input type="search" className={inputClass} placeholder={`Search ${everyone.length} people by name or relationship`} value={query} onChange={(e) => setQuery(e.target.value)} />
+      )}
+      {q && matches.length === 0 && <p className="text-sm text-muted">No one matches.</p>}
+      {people.data && everyone.length === 0 && !editing && pending.length === 0 && <p className="text-sm text-muted">No one yet. Add the people you talk about, or let Eddy find them in your sessions.</p>}
       <ul className="divide-y divide-line rounded-xl border border-line bg-card empty:hidden">
         {shown.map((p) =>
           editing?.id === p.id ? (
@@ -216,6 +229,11 @@ export function PeopleSection() {
           ),
         )}
       </ul>
+      {!q && everyone.length > TOP_PEOPLE && (
+        <button type="button" className="min-h-10 text-sm text-muted hover:underline" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show all ${everyone.length}`}
+        </button>
+      )}
     </section>
   );
 }

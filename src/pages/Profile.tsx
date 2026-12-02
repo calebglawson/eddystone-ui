@@ -5,7 +5,7 @@ import { PeopleSection, YouCard } from "../components/People";
 import { PersonalitySection } from "../components/PersonalitySection";
 import { SuggestionCard } from "../components/SuggestionCard";
 import type { TimelineEvent, TimelineInput } from "../api/types";
-import { Button, Card, Markdown, Status } from "../components/ui";
+import { Button, Card, Clamped, Markdown, Status } from "../components/ui";
 import { formatDateTime, formatDayTime, inputClass } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { deferDelete, useHidden } from "../lib/undo";
@@ -68,7 +68,11 @@ function MemorySection() {
       </p>
       {draft === null ? (
         <Card>
-          {m.body_md ? <Markdown>{m.body_md}</Markdown> : <p className="text-sm text-muted">Nothing yet. It fills in when you end a session.</p>}
+          {m.body_md ? (
+            <Clamped>
+              <Markdown>{m.body_md}</Markdown>
+            </Clamped>
+          ) : <p className="text-sm text-muted">Nothing yet. It fills in when you end a session.</p>}
         </Card>
       ) : (
         <div className="space-y-2">
@@ -106,7 +110,9 @@ function About() {
       {draft === null ? (
         <Card>
           {profile.data.about_md ? (
-            <Markdown>{profile.data.about_md}</Markdown>
+            <Clamped>
+              <Markdown>{profile.data.about_md}</Markdown>
+            </Clamped>
           ) : (
             <p className="text-sm text-muted">
               Who you are, what you're working on, important relationships, what you want from these sessions, patterns you

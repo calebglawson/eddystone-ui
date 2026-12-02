@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { buttonClass, linkClass, type Variant } from "../format";
 
@@ -11,6 +11,35 @@ export function Markdown({ children }: { children: string }) {
       <Suspense fallback={<p className="whitespace-pre-wrap">{children}</p>}>
         <MarkdownBody>{children}</MarkdownBody>
       </Suspense>
+    </div>
+  );
+}
+
+/** Long content shows its first ~14rem with a fade and a "Show all" toggle; short content shows whole. */
+export function Clamped({ children }: { children: ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [overflows, setOverflows] = useState(false);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    // 224px is max-h-56; a little slack so a line or two over doesn't get a toggle.
+    const ro = new ResizeObserver(() => setOverflows(el.scrollHeight > 224 + 32));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const clamped = overflows && !open;
+  return (
+    <div>
+      <div className={`relative ${clamped ? "max-h-56 overflow-hidden" : ""}`}>
+        <div ref={inner}>{children}</div>
+        {clamped && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-card to-transparent" />}
+      </div>
+      {overflows && (
+        <button type="button" className="mt-1 min-h-10 text-sm text-muted hover:underline" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "Show less" : "Show all"}
+        </button>
+      )}
     </div>
   );
 }
