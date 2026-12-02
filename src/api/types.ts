@@ -61,6 +61,7 @@ export type Offer = database.Offer;
 export type SessionListItem = database.SessionListItem;
 export type SessionMatch = database.SessionMatch;
 export type Message = database.Message;
+export type Attachment = handlers.Attachment;
 export type Note = database.Note;
 
 export type CommitmentStatus = database.CommitmentStatus;

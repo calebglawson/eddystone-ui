@@ -16,15 +16,15 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../components/icons";
 import { useWide } from "../lib/useMedia";
 import { Disconnected, discardReply, resumeStream, stopReply, streamGreeting, streamMessage } from "../api/client";
-import { keys, useDeleteSession, useEndSession, usePeople, useProfile, useSession, useSkillTitle } from "../api/queries";
+import { keys, useDeleteSession, useEndSession, usePeople, useProfile, useSession, useSkillTitle, useUploadDocuments } from "../api/queries";
 import { deferDelete } from "../lib/undo";
-import type { Commitment, ContextUse, Goal, Message, Offer, ProfileSuggestion, Note, SessionDetail, StreamEvent } from "../api/types";
+import type { Attachment, Commitment, ContextUse, Goal, Message, Offer, ProfileSuggestion, Note, SessionDetail, StreamEvent } from "../api/types";
 import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
 import { OfferCard } from "../components/OfferCard";
 import { SuggestionCard } from "../components/SuggestionCard";
 import { Button, Card, Markdown, Status } from "../components/ui";
-import { firstSentence, formatDate, formatDateTime, formatDayTime } from "../format";
+import { firstSentence, formatDate, formatDateTime, formatDayTime, localToday } from "../format";
 
 type Pending = { user: string; reply: string; commitments: Commitment[]; goals: Goal[]; suggestions: ProfileSuggestion[]; offers: Offer[]; tools: string[]; error?: string };
 
@@ -91,6 +91,9 @@ export default function SessionPage() {
   const wide = useWide();
   // The draft survives a reload or leaving the page, per session.
   const [draft, setDraft] = useState(() => localStorage.getItem(draftKey(id)) ?? "");
+  // Files picked with + for the next message.
+  const [attached, setAttached] = useState<File[]>([]);
+  const upload = useUploadDocuments();
   const [pending, setPending] = useState<Pending | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
   // Desktop's side rail, kept fitted below the session header.
@@ -247,9 +250,27 @@ export default function SessionPage() {
   }, [voice.data, micOn, ended]);
 
   async function send(override?: string, auto = false) {
-    const text = (override ?? draft).trim();
-    if (!text || pendingRef.current) return;
+    let text = (override ?? draft).trim();
+    const files = attached;
+    if ((!text && files.length === 0) || pendingRef.current) return;
     pendingRef.current = true;
+    // Attachments are saved as notes first, then sent with the message by id.
+    let documentIds: number[] = [];
+    if (files.length > 0) {
+      const form = new FormData();
+      form.append("kind", "personal_note");
+      form.append("occurred_on", localToday());
+      files.forEach((f) => form.append("files", f));
+      try {
+        const docs = await upload.mutateAsync(form);
+        documentIds = docs.map((d) => d.id);
+        if (!text) text = `(Attached: ${docs.map((d) => d.title).join(", ")})`;
+      } catch {
+        pendingRef.current = false;
+        return; // the upload's error shows by the composer; the draft and files stay
+      }
+      setAttached([]);
+    }
     setDraft("");
     if (auto) setUndo(text);
     const interruptedAt = bargeIns.get();
@@ -258,7 +279,7 @@ export default function SessionPage() {
     const ctrl = new AbortController();
     abortRef.current = { ctrl, text };
     const speech = speechFor(interruptedAt);
-    const p = await follow(() => streamMessage(id, text, spoken(), ctrl.signal), emptyPending(text), ctrl, speech);
+    const p = await follow(() => streamMessage(id, text, spoken(), ctrl.signal, documentIds), emptyPending(text), ctrl, speech);
     if (abortRef.current?.ctrl === ctrl) abortRef.current = null;
     if (ctrl.signal.aborted) {
       // Interrupted or undone: the reply is gone. Refresh once the server has forgotten it.
@@ -516,6 +537,7 @@ export default function SessionPage() {
               id={m.id}
               role={m.role}
               text={m.text}
+              attachments={detail.data?.attachments[m.id]}
               // The name sits over the first of Eddy's replies in each exchange.
               label={m.role === "assistant" && ex.messages[j - 1]?.role !== "assistant" ? assistantName : undefined}
               speakable={!ended && m.id === lastReplyId && !pending}
@@ -590,7 +612,45 @@ export default function SessionPage() {
             ) : null
           }
         >
+          {attached.length > 0 && (
+            <ul className="mb-2 flex flex-wrap gap-2" aria-label="Attached">
+              {attached.map((f, i) => (
+                <li key={`${f.name}-${i}`} className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-full border border-line bg-card pl-3 text-sm">
+                  <span className="truncate">{f.name}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${f.name}`}
+                    onClick={() => setAttached(attached.filter((_, j) => j !== i))}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:text-ink"
+                  >
+                    <Icon name="close" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {upload.error && <Status error={upload.error} />}
           <div className="flex items-start gap-2">
+            <label
+              title="Attach a note or picture"
+              className={`inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line text-muted hover:border-water hover:text-water focus-within:ring-2 focus-within:ring-water ${attached.length >= MAX_ATTACHMENTS ? "pointer-events-none opacity-40" : ""}`}
+            >
+              <Icon name="plus" />
+              <span className="sr-only">Attach a note or picture</span>
+              <input
+                type="file"
+                className="sr-only"
+                multiple
+                accept=".md,.txt,image/*"
+                disabled={attached.length >= MAX_ATTACHMENTS}
+                onChange={(e) => {
+                  const picked = Array.from(e.target.files ?? []);
+                  upload.reset();
+                  setAttached([...attached, ...picked].slice(0, MAX_ATTACHMENTS));
+                  e.target.value = "";
+                }}
+              />
+            </label>
             <div className="min-w-0 flex-1">
               <DictatedTextarea
                 owner="composer"
@@ -617,7 +677,7 @@ export default function SessionPage() {
               type="button"
               aria-label="Send"
               title="Send"
-              disabled={!draft.trim() || Boolean(pending)}
+              disabled={(!draft.trim() && attached.length === 0) || Boolean(pending) || upload.isPending}
               onClick={() => void send()}
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-water text-on-water hover:opacity-90 disabled:opacity-40"
             >
@@ -761,8 +821,38 @@ function dividerLabel(prev: Exchange, ex: Exchange): string | null {
 }
 
 /** One message. You: solid teal on the right. Eddy: an outlined card on the left, named above its first reply in an exchange. */
-function Bubble({ id, role, text, label, speakable = false }: { id?: number; role: "user" | "assistant"; text: string; label?: string; speakable?: boolean }) {
-  if (role === "user") return <div className="max-w-[80%] self-end whitespace-pre-wrap rounded-2xl rounded-br-md bg-water px-4 py-2 text-on-water">{text}</div>;
+function Bubble({
+  id,
+  role,
+  text,
+  label,
+  speakable = false,
+  attachments,
+}: {
+  id?: number;
+  role: "user" | "assistant";
+  text: string;
+  label?: string;
+  speakable?: boolean;
+  attachments?: Attachment[];
+}) {
+  if (role === "user") {
+    const only = attachments?.length && /^\(Attached: .*\)$/.test(text);
+    return (
+      <div className="flex max-w-[80%] flex-col items-end gap-1 self-end">
+        {attachments?.map((a) => (
+          <Link key={a.document_id} to={`/history/${a.document_id}`} title={`Open ${a.title}`}>
+            {a.has_image ? (
+              <img src={`/api/documents/${a.document_id}/image`} alt={a.title} className="max-h-60 rounded-2xl border border-line" />
+            ) : (
+              <span className="inline-flex min-h-9 items-center rounded-full border border-line bg-card px-3 text-sm">{a.title}</span>
+            )}
+          </Link>
+        ))}
+        {!only && <div className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-water px-4 py-2 text-on-water">{text}</div>}
+      </div>
+    );
+  }
   return (
     <div className="max-w-[85%] self-start">
       {label && <p className="mb-1 pl-1 text-xs font-medium text-muted">{label}</p>}
@@ -777,6 +867,9 @@ function Bubble({ id, role, text, label, speakable = false }: { id?: number; rol
     </div>
   );
 }
+
+// Notes and pictures one message can carry (the API's limit).
+const MAX_ATTACHMENTS = 4;
 
 type Exchange = { messages: Message[]; commitments: Commitment[]; goals: Goal[]; suggestions: ProfileSuggestion[]; offers: Offer[] };
 

@@ -36,6 +36,18 @@ export interface SessionDetail {
   context: { tokens: number; window: number } | null;
   note_pending: boolean;
   note_error: string;
+  /**
+   * Attachments lists the notes attached to user messages, by message id.
+   */
+  attachments: { [key: number /* int64 */]: Attachment[]};
+}
+/**
+ * Attachment is a note attached to a message. A deleted note is left out.
+ */
+export interface Attachment {
+  document_id: number /* int64 */;
+  title: string;
+  has_image: boolean;
 }
 export interface DebriefRef {
   id: number /* int64 */;

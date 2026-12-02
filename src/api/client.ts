@@ -64,9 +64,9 @@ export const createRecording = (body: { title: string; other_label: string; occu
 export const addRecordingSegment = (docId: number, form: FormData) => api.upload<Transcription>(`/recordings/${docId}/segments`, form);
 export const finishRecording = (docId: number) => api.post<Doc>(`/recordings/${docId}/finish`);
 
-/** POSTs a message and yields the server-sent events of the reply. voice: the reply will be read aloud. */
-export const streamMessage = (sessionId: number, text: string, voice: boolean, signal?: AbortSignal) =>
-  streamPost(`/api/sessions/${sessionId}/messages`, { text, voice }, signal);
+/** POSTs a message and yields the server-sent events of the reply. voice: the reply will be read aloud. documentIds: notes attached to it. */
+export const streamMessage = (sessionId: number, text: string, voice: boolean, signal?: AbortSignal, documentIds: number[] = []) =>
+  streamPost(`/api/sessions/${sessionId}/messages`, { text, voice, document_ids: documentIds }, signal);
 
 /** Asks for the opening message of a session with no messages yet. */
 export const streamGreeting = (sessionId: number, voice: boolean, signal?: AbortSignal) =>
