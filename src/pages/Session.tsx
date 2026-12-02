@@ -270,7 +270,7 @@ export default function SessionPage() {
       return;
     }
     if (p.error) speech.cancel();
-    else speech.finish(spokenCards(p));
+    else speech.finish();
     await qc.invalidateQueries({ queryKey: keys.session(id) });
     // A message that never reached the server goes back in the draft instead of vanishing.
     const stored = qc.getQueryData<SessionDetail>(keys.session(id))?.messages.some((m) => m.role === "user" && m.text === text);
@@ -341,9 +341,8 @@ export default function SessionPage() {
         start();
         if (started) push(key, t);
       },
-      finish(tail = "") {
-        if (tail.trim()) start();
-        if (started) endSpeech(key, tail);
+      finish() {
+        if (started) endSpeech(key);
       },
       cancel() {
         if (started) stopSpeakingReply(key);
@@ -699,20 +698,6 @@ function barState(d: DictationState, p: PlayerState, pending: Pending | null): B
   return null;
 }
 
-/** A spoken pointer to cards the reply put on screen, since a hands-free user may not be looking. */
-function spokenCards(p: Pending): string {
-  const n = (count: number, one: string, many: string) => (count === 0 ? [] : [count === 1 ? one : `${count} ${many}`]);
-  const parts = [
-    ...n(p.commitments.length, "a suggested commitment", "suggested commitments"),
-    ...n(p.goals.length, "a suggested goal", "suggested goals"),
-    ...n(p.suggestions.filter((s) => s.kind === "commitment").length, "a suggested change to a commitment", "suggested changes to commitments"),
-    ...n(p.suggestions.filter((s) => s.kind !== "commitment").length, "a suggested profile update", "suggested profile updates"),
-  ];
-  if (parts.length === 0) return "";
-  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
-  return `\n\nI've put ${list} on screen for you to accept, edit or dismiss.`;
-}
-
 const isNarrow = () => window.matchMedia("(max-width: 639px)").matches;
 
 /** The session note. foldOnMobile: on a phone, show only its first line until opened, so the conversation stays in view. */
@@ -736,7 +721,7 @@ function NoteCard({ note, foldOnMobile = false }: { note: Note; foldOnMobile?: b
       <Markdown>{note.summary_md}</Markdown>
       {note.themes.length > 0 && <p className="mt-2 text-sm text-muted">Themes: {note.themes.join(", ")}</p>}
       {note.feelings.length > 0 && (
-        <p className="text-sm text-muted">Feelings: {note.feelings.map((f) => `${f.name}${f.about ? ` about ${f.about}` : ""} (${f.intensity}/10)`).join(", ")}</p>
+        <p className="text-sm text-muted">Feelings: {note.feelings.map((f) => `${f.name}${f.about ? ` about ${f.about}` : ""} (${f.rated ? "" : "~"}${f.intensity}/10)`).join(", ")}</p>
       )}
       {note.skills_discussed.length > 0 && (
         <p className="text-sm text-muted">

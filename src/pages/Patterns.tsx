@@ -48,7 +48,7 @@ export default function PatternsPage() {
   );
 }
 
-type FeelingPoint = { date: string; session_id: number; name: string; about: string; person_id?: number | null; intensity: number };
+type FeelingPoint = { date: string; session_id: number; name: string; about: string; person_id?: number | null; intensity: number; rated?: boolean };
 
 /**
  * One line per feeling, whoever it was about. Same-day sessions merge (highest wins), and
@@ -141,7 +141,7 @@ function SubjectList({ title, items }: { title: string; items: Subject[] }) {
                 <Link
                   key={f.name}
                   to={`/sessions/${f.session_id}`}
-                  title={`${f.name} ${f.intensity}/10, ${formatDay(f.date)}: open the session`}
+                  title={`${f.name}: ${f.rated ? "you rated it" : "estimated"} ${f.intensity}/10, ${formatDay(f.date)}. Open the session`}
                   className={`inline-flex min-h-9 items-center gap-1 rounded-full border px-3 text-sm hover:border-water ${chipShade(f.intensity)}`}
                 >
                   {f.name} <span className="tabular-nums text-muted">{f.intensity}</span>

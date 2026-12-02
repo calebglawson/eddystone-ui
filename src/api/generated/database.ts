@@ -272,12 +272,18 @@ export interface SearchSources {
 export interface Scores extends instruments.Result {
 }
 /**
- * Feeling is one feeling a session note names, 0-10.
+ * Feeling is one feeling a session note names, with its intensity on a 0-10 scale
+ * (see the note schema in internal/assistant/claude.go).
  */
 export interface Feeling {
   name: string;
   about: string; // who or what it was about, or ""
   intensity: number /* int */;
+  /**
+   * Rated: the user gave the number; otherwise it's estimated from their words.
+   * Notes from before v0.7.0 have no flag and read as estimated.
+   */
+  rated: boolean;
 }
 export type Feelings = Feeling[];
 /**
@@ -335,6 +341,7 @@ export interface FeelingPoint {
    */
   person_id: number /* int64 */ | null;
   intensity: number /* int */;
+  rated: boolean; // the user gave the number
 }
 
 //////////

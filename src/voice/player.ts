@@ -69,11 +69,11 @@ export function push(key: string, text: string) {
   pump(run);
 }
 
-/** Marks reply key complete, speaking any unfinished sentence and tail after it. */
-export function end(key: string, tail = "") {
+/** Marks reply key complete, speaking any unfinished sentence. */
+export function end(key: string) {
   if (run?.key !== key) return;
   const r = run;
-  const { chunks } = splitSentences(r.buf + tail + "\n", 1);
+  const { chunks } = splitSentences(r.buf + "\n", 1);
   r.buf = "";
   r.clips.push(...chunks.map((t) => ({ text: t })));
   r.ended = true;
