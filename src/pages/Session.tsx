@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { DictatedTextarea } from "../components/Dictation";
 import { insertAt } from "../lib/text";
+import { useSmoothText } from "../lib/useSmoothText";
 import { SpeakButton } from "../components/SpeakButton";
 import { SessionBar, type BarState } from "../components/SessionBar";
 import { VoiceControls } from "../components/VoiceControls";
@@ -96,6 +97,7 @@ export default function SessionPage() {
   const upload = useUploadDocuments();
   const [pending, setPending] = useState<Pending | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const column = useRef<HTMLDivElement>(null);
   // Desktop's side rail, kept fitted below the session header.
   const { rail, head } = useFitRail(wide && Boolean(detail.data));
   const draftRef = useRef(draft);
@@ -191,15 +193,33 @@ export default function SessionPage() {
   }, [detail.data, ended]);
 
   const noteText = detail.data?.note?.summary_md;
-  // Cards arriving mid-reply should scroll into view, not wait for the next bit of text.
-  const cards =
-    (pending ? pending.commitments.length + pending.goals.length + pending.suggestions.length + pending.offers.length : 0) +
-    (detail.data ? detail.data.commitments.length + detail.data.goals.length + detail.data.suggestions.length + (detail.data.offers?.length ?? 0) : 0);
-  // Live sessions follow the newest message; an ended one opens at the top, on its note.
+  // Live sessions follow the newest message while you're at the bottom; scrolling up to reread
+  // stops that until you come back down or send. An ended one opens at the top, on its note.
+  // Jumps are instant: a smooth scroll per streamed chunk stacks up and shakes on phones.
+  const following = useRef(true);
+  useEffect(() => {
+    const onScroll = () => {
+      const el = document.documentElement;
+      following.current = el.scrollHeight - (window.scrollY + window.innerHeight) < 120;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   useEffect(() => {
     if (ended && !justEnded) return void window.scrollTo({ top: 0 });
-    bottom.current?.scrollIntoView({ behavior: "smooth" });
-  }, [ended, messages.length, pending?.reply, cards, justEnded && noteText]);
+    following.current = true;
+    bottom.current?.scrollIntoView();
+  }, [ended, messages.length, pending?.user, justEnded && noteText]);
+  useEffect(() => {
+    const el = column.current;
+    if (!el || (ended && !justEnded)) return;
+    // Any growth (streamed text, a card, a picture loading) keeps the bottom in view.
+    const ro = new ResizeObserver(() => {
+      if (following.current) bottom.current?.scrollIntoView();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ended, justEnded]);
 
   // The note goes in above whatever the rail was scrolled to; start it at its first line.
   useEffect(() => {
@@ -468,7 +488,7 @@ export default function SessionPage() {
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={column} className="flex flex-col gap-4">
       <header ref={head} className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-(--gutter) py-2">
         <button
           type="button"
@@ -595,7 +615,7 @@ export default function SessionPage() {
           {t}
         </p>
       ))}
-      {pending && pending.reply && <Bubble role="assistant" text={pending.reply} label={assistantName} />}
+      {pending && pending.reply && <Bubble role="assistant" text={pending.reply} label={assistantName} streaming />}
       {wide && pending && (
         <div className="flex flex-col gap-1 empty:hidden">
           {pending.commitments.map((c) => <CardMarker key={`pc${c.id}`} target={`card-c${c.id}`} label={commitmentLabel(c)} />)}
@@ -833,6 +853,7 @@ function Bubble({
   label,
   speakable = false,
   attachments,
+  streaming,
 }: {
   id?: number;
   role: "user" | "assistant";
@@ -840,6 +861,7 @@ function Bubble({
   label?: string;
   speakable?: boolean;
   attachments?: Attachment[];
+  streaming?: boolean;
 }) {
   if (role === "user") {
     const only = attachments?.length && /^\(Attached: .*\)$/.test(text);
@@ -862,7 +884,7 @@ function Bubble({
     <div className="max-w-[85%] self-start">
       {label && <p className="mb-1 pl-1 text-xs font-medium text-muted">{label}</p>}
       <div className="rounded-2xl rounded-bl-md border border-line bg-card px-4 py-1 [&_.prose-eddystone>:first-child]:mt-2 [&_.prose-eddystone>:last-child]:mb-2">
-        <Markdown>{text}</Markdown>
+        {streaming ? <StreamingText text={text} /> : <Markdown>{text}</Markdown>}
         {speakable && id !== undefined && (
           <div className="-mt-1 mb-1 flex justify-end">
             <SpeakButton id={`m${id}`} text={text} />
@@ -870,6 +892,22 @@ function Bubble({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * A reply still arriving. Finished paragraphs are parsed once and left alone (the compiler keeps
+ * that element stable); only the paragraph being written re-renders as text comes in.
+ */
+function StreamingText({ text }: { text: string }) {
+  const shown = useSmoothText(text);
+  const cut = shown.lastIndexOf("\n\n");
+  if (cut < 0) return <Markdown>{shown}</Markdown>;
+  return (
+    <>
+      <Markdown>{shown.slice(0, cut)}</Markdown>
+      <Markdown>{shown.slice(cut + 2)}</Markdown>
+    </>
   );
 }
 
