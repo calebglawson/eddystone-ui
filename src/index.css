@@ -43,4 +43,5 @@ html[data-immersive] .tabbar { display: none; }
 .prose-eddystone h1, .prose-eddystone h2, .prose-eddystone h3 { font-weight: 600; margin: 0.9em 0 0.3em; }
 .prose-eddystone h2 { font-size: 1.1em; }
 .prose-eddystone strong { font-weight: 600; }
+.prose-eddystone a { color: var(--color-water); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .prose-eddystone blockquote { border-left: 3px solid var(--color-line); padding-left: 0.75em; color: var(--color-muted); }

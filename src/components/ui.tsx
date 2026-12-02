@@ -3,13 +3,13 @@ import { Link } from "react-router-dom";
 import { buttonClass, linkClass, type Variant } from "../format";
 
 // react-markdown is a large share of the bundle, so it loads on first use; until then the raw text shows.
-const ReactMarkdown = lazy(() => import("react-markdown"));
+const MarkdownBody = lazy(() => import("./MarkdownBody"));
 
 export function Markdown({ children }: { children: string }) {
   return (
     <div className="prose-eddystone leading-relaxed">
       <Suspense fallback={<p className="whitespace-pre-wrap">{children}</p>}>
-        <ReactMarkdown>{children}</ReactMarkdown>
+        <MarkdownBody>{children}</MarkdownBody>
       </Suspense>
     </div>
   );
