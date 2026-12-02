@@ -35,6 +35,7 @@ export default function DocumentPage() {
           {d.title}
         </PageTitle>
       </div>
+      {d.has_image && <img src={`/api/documents/${d.id}/image`} alt={d.title} className="max-h-[70vh] rounded-xl border border-line" />}
       {d.status === "pending" && <p className="text-muted">Summarizing…</p>}
       {d.status === "recording" && <p className="text-muted">This recording hasn't been saved yet. Finish it from Import and Export.</p>}
       {d.status === "failed" && <p className="text-danger">{d.error}</p>}

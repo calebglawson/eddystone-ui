@@ -170,8 +170,8 @@ function ImportNotes() {
   return (
     <Card className="space-y-3">
       <h2 className="font-semibold">Import notes</h2>
-      <p className="text-xs text-muted">Your own notes as Markdown or text files. You can choose several at once.</p>
-      <FileButton key={formKey} multiple accept=".md,.txt" label="Choose files…" files={files} onFiles={choose} />
+      <p className="text-xs text-muted">Your own notes as Markdown or text files, or pictures such as a photo of a journal page. You can choose several at once.</p>
+      <FileButton key={formKey} multiple accept=".md,.txt,image/*" label="Choose files…" files={files} onFiles={choose} />
       <label className="block text-sm">
         Date {files.length > 1 && <span className="text-xs text-muted">(applies to all; leave empty to use a date in each file name)</span>}
         <input type="date" className={`${inputClass} mt-1`} value={date} onChange={(e) => setDate(e.target.value)} />

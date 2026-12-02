@@ -82,6 +82,11 @@ export interface MediaText {
   kind: string;
   text: string;
 }
+/**
+ * NoteImagePath names a personal note's picture in document_media. Unlike a conversation's
+ * staged media, it is kept: the note shows it, and a chat it was attached to replays it.
+ */
+export const NoteImagePath = "note.jpg";
 export interface Preferences {
   DebriefOffers: boolean;
   DebriefOffersAskedAt: string /* RFC 3339 */ | null;
@@ -210,6 +215,10 @@ export interface Document {
    * UntranscribedAudio counts a conversation's voice messages and audio that couldn't be transcribed.
    */
   untranscribed_audio: number /* int */;
+  /**
+   * HasImage marks a personal note that is a picture, served at /documents/:id/image.
+   */
+  has_image: boolean;
 }
 export interface NewDocument {
   Kind: string;
