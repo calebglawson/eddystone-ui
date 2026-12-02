@@ -441,8 +441,31 @@ export default function SessionPage() {
     ...(pending?.offers.filter((o) => !offers.some((x) => x.id === o.id)).map((o) => <OfferCard key={`po${o.id}`} offer={o} />) ?? []),
   ];
   const waiting = <>{railWaiting}</>;
-  // With the mic on, typing is tucked away; it opens on demand, or when there's text waiting to send.
-  const composerOpen = typing || !micOn || draft !== "";
+  // With the mic on, typing is tucked away; it opens on demand, or when there's text or a file waiting to send.
+  const composerOpen = typing || !micOn || draft !== "" || attached.length > 0;
+  // In the composer, and in the bar while it's tucked away, so a picture can go with a spoken message.
+  const attachButton = (
+    <label
+      title="Attach a note or picture"
+      className={`inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line text-muted hover:border-water hover:text-water focus-within:ring-2 focus-within:ring-water ${attached.length >= MAX_ATTACHMENTS ? "pointer-events-none opacity-40" : ""}`}
+    >
+      <Icon name="plus" />
+      <span className="sr-only">Attach a note or picture</span>
+      <input
+        type="file"
+        className="sr-only"
+        multiple
+        accept=".md,.txt,image/*"
+        disabled={attached.length >= MAX_ATTACHMENTS}
+        onChange={(e) => {
+          const picked = Array.from(e.target.files ?? []);
+          upload.reset();
+          setAttached([...attached, ...picked].slice(0, MAX_ATTACHMENTS));
+          e.target.value = "";
+        }}
+      />
+    </label>
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -605,6 +628,7 @@ export default function SessionPage() {
           onUndo={undoSend}
           composerOpen={composerOpen}
           onToggleComposer={micOn ? () => setTyping(!typing) : null}
+          attach={attachButton}
           context={ended ? null : (liveContext ?? detail.data?.context ?? null)}
           settings={
             hasVoice && voice.data ? (
@@ -631,26 +655,7 @@ export default function SessionPage() {
           )}
           {upload.error && <Status error={upload.error} />}
           <div className="flex items-start gap-2">
-            <label
-              title="Attach a note or picture"
-              className={`inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line text-muted hover:border-water hover:text-water focus-within:ring-2 focus-within:ring-water ${attached.length >= MAX_ATTACHMENTS ? "pointer-events-none opacity-40" : ""}`}
-            >
-              <Icon name="plus" />
-              <span className="sr-only">Attach a note or picture</span>
-              <input
-                type="file"
-                className="sr-only"
-                multiple
-                accept=".md,.txt,image/*"
-                disabled={attached.length >= MAX_ATTACHMENTS}
-                onChange={(e) => {
-                  const picked = Array.from(e.target.files ?? []);
-                  upload.reset();
-                  setAttached([...attached, ...picked].slice(0, MAX_ATTACHMENTS));
-                  e.target.value = "";
-                }}
-              />
-            </label>
+            {attachButton}
             <div className="min-w-0 flex-1">
               <DictatedTextarea
                 owner="composer"

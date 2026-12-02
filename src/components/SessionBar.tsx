@@ -49,6 +49,8 @@ export function SessionBar(props: {
   onUndo: () => void;
   composerOpen: boolean;
   onToggleComposer: (() => void) | null;
+  /** The attach button, shown in the row while the composer is closed. */
+  attach: ReactNode;
   settings: ReactNode | null;
   context: ContextUse | null;
   children: ReactNode;
@@ -101,6 +103,7 @@ export function SessionBar(props: {
         )}
         {props.speaking && <IconButton icon="stop" label="Stop speaking" onClick={props.onStopSpeaking} />}
         {props.mic && <IconButton icon={props.mic === "on" ? "mic" : "micOff"} label={props.mic === "on" ? "Pause mic" : "Resume mic"} pressed={props.mic === "on"} onClick={props.onToggleMic} />}
+        {!props.composerOpen && props.attach}
         {/* With the mic on you can still type: a labelled button, so it's easy to find. */}
         {props.onToggleComposer && (
           <button
