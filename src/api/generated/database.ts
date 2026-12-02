@@ -2,6 +2,8 @@
 import type * as instruments from "./instruments";
 /** A calendar day, YYYY-MM-DD. */
 export type Day = string;
+/** A time of day on the user's clock, HH:MM (24-hour). */
+export type Clock = string;
 
 //////////
 // source: acknowledgment.go
@@ -145,6 +147,7 @@ export interface Goal {
   why_md: string;
   status: GoalStatus;
   target_on: Day | null;
+  target_time: Clock | null; // refines TargetOn
   created_at: string /* RFC 3339 */;
   updated_at: string /* RFC 3339 */;
 }
@@ -155,6 +158,7 @@ export interface ProfileSuggestion {
   kind: SuggestionKind; // about | timeline | identity | person
   about_text: string;
   occurred_on: Day | null;
+  occurred_time: Clock | null; // refines OccurredOn
   period_label: string;
   title: string;
   body_md: string;
@@ -189,6 +193,7 @@ export interface Document {
   kind: DocumentKind;
   title: string;
   occurred_on: Day | null;
+  occurred_time: Clock | null; // refines OccurredOn
   filename: string;
   self_label: string | null;
   status: DocumentStatus;
@@ -210,6 +215,7 @@ export interface NewDocument {
   Kind: string;
   Title: string;
   OccurredOn: Day | null;
+  OccurredTime: Clock | null;
   Filename: string;
   Content: string;
   SelfLabel: string | null;
@@ -447,6 +453,10 @@ export interface Identity {
 export interface TimelineEvent {
   id: number /* int64 */;
   occurred_on: Day | null;
+  /**
+   * OccurredTime refines OccurredOn when the time of day is known.
+   */
+  occurred_time: Clock | null;
   period_label: string;
   title: string;
   body_md: string;
@@ -490,6 +500,10 @@ export interface Commitment {
   skill_slug: string | null;
   description: string;
   due_on: Day | null;
+  /**
+   * DueTime refines DueOn: due at that time on the user's clock instead of by the end of the day.
+   */
+  due_time: Clock | null;
   status: CommitmentStatus;
   outcome_md: string | null;
   helpfulness: number /* int16 */ | null;
@@ -532,4 +546,5 @@ export interface CommitmentChange {
   helpfulness: number /* int16 */ | null; // 1-5
   description: string | null;
   due_on: Day | null;
+  due_time: Clock | null; // with DueOn: the new time, or none when nil
 }

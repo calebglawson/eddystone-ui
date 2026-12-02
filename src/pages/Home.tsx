@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useCommitments, useCreateSession, useQuestionnaires, useSessions } from "../api/queries";
 import { SessionRow } from "../components/SessionRow";
 import { Button, Card, SectionHead, Status } from "../components/ui";
-import { byDue, formatDateTime, formatDay, isOverdue } from "../format";
+import { byDue, formatDateTime, formatDayTime, isOverdue } from "../format";
 
 // Home stays short: a few of each, with a link to the rest.
 const RECENT_SESSIONS = 4;
@@ -71,7 +71,7 @@ export default function Home() {
                 {c.due_on && (
                   <span className={`shrink-0 text-xs ${isOverdue(c) ? "font-medium text-danger" : "text-muted"}`}>
                     {isOverdue(c) ? "Overdue · " : "Due "}
-                    {formatDay(c.due_on)}
+                    {formatDayTime(c.due_on, c.due_time)}
                   </span>
                 )}
               </Link>

@@ -4,7 +4,8 @@ import { useDeleteDocument, useDocuments, useFinishRecording, useResummarize, us
 import { ConsentCheckbox } from "../components/Consent";
 import { useRecorder } from "../voice/hooks";
 import { Button, Card, Checkbox, Chip, FileButton, Status } from "../components/ui";
-import { buttonClass, dayOf, formatDay, inputClass } from "../format";
+import { buttonClass, dayOf, formatDayTime, inputClass } from "../format";
+import { DateTimeInput } from "../components/DateTimeInput";
 import { deferDelete, useHidden } from "../lib/undo";
 import type { Doc } from "../api/types";
 
@@ -101,7 +102,7 @@ export default function HistoryPage() {
                   </Link>
                   <p className="text-xs text-muted">
                     {kindLabel[docKind(d)]}
-                    {d.occurred_on && ` · ${formatDay(d.occurred_on)}`}
+                    {d.occurred_on && ` · ${formatDayTime(d.occurred_on, d.occurred_time)}`}
                     {d.status === "digested" && d.digest && ` · ${d.digest.themes.join(", ")}`}
                   </p>
                   {d.status === "failed" && <p className="text-xs text-danger">{d.error}</p>}
@@ -194,6 +195,7 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
   const [file, setFile] = useState<File | null>(null);
   const [self, setSelf] = useState("");
   const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
   const [consent, setConsent] = useState(false);
   const [formKey, setFormKey] = useState(0);
 
@@ -202,6 +204,7 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
     setFile(f);
     setSelf("");
     setDate(f?.name.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "");
+    setTime("");
     if (f) speakers.mutate(f);
     else speakers.reset();
   }
@@ -214,6 +217,7 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
     form.append("self_label", self);
     form.append("consent", "true");
     if (date) form.append("occurred_on", date);
+    if (date && time) form.append("occurred_time", time);
     upload.mutate(form, {
       onSuccess: () => {
         setFile(null);
@@ -267,10 +271,10 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
         </fieldset>
       )}
       {speakers.data && (
-        <label className="block text-sm">
+        <div className="text-sm">
           Date
-          <input type="date" className={`${inputClass} mt-1`} value={date} onChange={(e) => setDate(e.target.value)} />
-        </label>
+          <DateTimeInput className="mt-1" day={date} time={time} onDay={setDate} onTime={setTime} />
+        </div>
       )}
       {conversation ? (
         <div className="space-y-1.5 rounded-lg border-l-4 border-l-water bg-water-soft/40 px-3 py-2.5">

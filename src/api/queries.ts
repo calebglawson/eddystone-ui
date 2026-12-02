@@ -381,7 +381,7 @@ export function usePatchCommitment() {
   });
 }
 
-export type NewCommitment = { description: string; goal_id?: number | null; due_on?: string | null; skill_slug?: string | null };
+export type NewCommitment = { description: string; goal_id?: number | null; due_on?: string | null; due_time?: string | null; skill_slug?: string | null };
 export function useCreateCommitment() {
   const qc = useQueryClient();
   return useMutation({

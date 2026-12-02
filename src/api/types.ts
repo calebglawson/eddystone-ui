@@ -67,16 +67,16 @@ export type CommitmentStatus = database.CommitmentStatus;
 export type CommitmentChange = database.CommitmentChange;
 export type Commitment = database.Commitment;
 /** A PATCH: a key left out keeps the field, null clears it. */
-export type CommitmentPatch = Partial<Pick<Commitment, "description" | "due_on" | "status" | "outcome_md" | "helpfulness" | "goal_id">>;
+export type CommitmentPatch = Partial<Pick<Commitment, "description" | "due_on" | "due_time" | "status" | "outcome_md" | "helpfulness" | "goal_id">>;
 
 export type GoalStatus = database.GoalStatus;
 export type Goal = database.Goal;
-export type GoalPatch = Partial<Pick<Goal, "title" | "why_md" | "target_on" | "status">>;
+export type GoalPatch = Partial<Pick<Goal, "title" | "why_md" | "target_on" | "target_time" | "status">>;
 
 /** fields: Partial<Identity> for an identity suggestion, PersonFields for a person. */
 export type ProfileSuggestion = Omit<database.ProfileSuggestion, "fields"> & { fields: Record<string, unknown> };
 export type SuggestionPatch = { status: "accepted" | "dismissed" } & Partial<
-  Pick<ProfileSuggestion, "about_text" | "occurred_on" | "period_label" | "title" | "body_md" | "category" | "fields">
+  Pick<ProfileSuggestion, "about_text" | "occurred_on" | "occurred_time" | "period_label" | "title" | "body_md" | "category" | "fields">
 >;
 
 /** A session's latest context size against the model's limit, in tokens. Null until a reply since the API started. */

@@ -6,7 +6,8 @@ import { PersonalitySection } from "../components/PersonalitySection";
 import { SuggestionCard } from "../components/SuggestionCard";
 import type { TimelineEvent, TimelineInput } from "../api/types";
 import { Button, Card, Markdown, Status } from "../components/ui";
-import { formatDateTime, formatDay, inputClass } from "../format";
+import { formatDateTime, formatDayTime, inputClass } from "../format";
+import { DateTimeInput } from "../components/DateTimeInput";
 import { deferDelete, useHidden } from "../lib/undo";
 
 export default function ProfilePage() {
@@ -144,7 +145,7 @@ function chronological(events: TimelineEvent[]) {
 
 const RECENT_EVENTS = 5;
 
-const emptyEvent: TimelineInput = { occurred_on: null, period_label: "", title: "", body_md: "", category: "" };
+const emptyEvent: TimelineInput = { occurred_on: null, occurred_time: null, period_label: "", title: "", body_md: "", category: "" };
 
 function Timeline() {
   const timeline = useTimeline();
@@ -159,13 +160,13 @@ function Timeline() {
   const form = (editing: TimelineInput & { id?: number }) => (
         <Card className="mb-3 space-y-2">
           <input className={inputClass} placeholder="Title" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
+          <DateTimeInput
+            day={editing.occurred_on ?? ""}
+            time={editing.occurred_time ?? ""}
+            onDay={(v) => setEditing((cur) => cur && { ...cur, occurred_on: v || null, occurred_time: v ? cur.occurred_time : null })}
+            onTime={(v) => setEditing((cur) => cur && { ...cur, occurred_time: v || null })}
+          />
           <div className="flex gap-2">
-            <input
-              type="date"
-              className={inputClass}
-              value={editing.occurred_on ?? ""}
-              onChange={(e) => setEditing({ ...editing, occurred_on: e.target.value || null })}
-            />
             <input className={inputClass} placeholder="Period (e.g. childhood, 2015-2018)" value={editing.period_label} onChange={(e) => setEditing({ ...editing, period_label: e.target.value })} />
             <input className={inputClass} placeholder="Category (family, work...)" value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} />
           </div>
@@ -210,7 +211,7 @@ function Timeline() {
               <div className="flex items-baseline justify-between gap-2">
                 <span className="font-medium">{e.title}</span>
                 <span className="shrink-0 text-xs text-muted">
-                  {[e.occurred_on && formatDay(e.occurred_on), e.period_label, e.category].filter(Boolean).join(" · ")}
+                  {[e.occurred_on && formatDayTime(e.occurred_on, e.occurred_time), e.period_label, e.category].filter(Boolean).join(" · ")}
                 </span>
               </div>
               {e.body_md && <Markdown>{e.body_md}</Markdown>}

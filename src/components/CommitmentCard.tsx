@@ -4,7 +4,9 @@ import { Link } from "react-router-dom";
 import { useGoals, usePatchCommitment, useSkillTitle } from "../api/queries";
 import type { Commitment } from "../api/types";
 import { Button, Card } from "./ui";
-import { formatDay, inputClass, isOverdue } from "../format";
+import { formatDayTime, inputClass, isOverdue } from "../format";
+import { DateTimeInput } from "./DateTimeInput";
+
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
 
 export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
@@ -16,6 +18,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const [editing, setEditing] = useState(false);
   const [description, setDescription] = useState(c.description);
   const [due, setDue] = useState(c.due_on ?? "");
+  const [dueTime, setDueTime] = useState(c.due_time ?? "");
   const [followUp, setFollowUp] = useState(false);
   const [outcome, setOutcome] = useState(c.outcome_md ?? "");
   const [rating, setRating] = useState<number | null>(c.helpfulness);
@@ -43,7 +46,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
         )}
         {c.due_on && (
           <span className={`whitespace-nowrap normal-case ${isOverdue(c) ? "font-medium text-danger" : ""}`}>
-            {isOverdue(c) ? "overdue · " : ""}due {formatDay(c.due_on)}
+            {isOverdue(c) ? "overdue · " : ""}due {formatDayTime(c.due_on, c.due_time)}
           </span>
         )}
         {goal && (
@@ -56,7 +59,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
       {editing ? (
         <div className="space-y-2">
           <textarea className={inputClass} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
-          <input type="date" className={inputClass} value={due} onChange={(e) => setDue(e.target.value)} />
+          <DateTimeInput day={due} time={dueTime} onDay={setDue} onTime={setDueTime} dayLabel="Due" />
           <select className={inputClass} value={goalId} onChange={(e) => setGoalId(Number(e.target.value))}>
             <option value={0}>No goal</option>
             {goals.data
@@ -68,7 +71,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
               ))}
           </select>
           <div className="flex gap-2">
-            <Button onClick={() => save({ id: c.id, description, due_on: due || null, goal_id: goalId || null, status: c.status === "proposed" ? "active" : c.status })}>
+            <Button onClick={() => save({ id: c.id, description, due_on: due || null, due_time: (due && dueTime) || null, goal_id: goalId || null, status: c.status === "proposed" ? "active" : c.status })}>
               Save
             </Button>
             <Button variant="ghost" onClick={() => setEditing(false)}>

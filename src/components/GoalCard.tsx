@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useSaveGoal } from "../api/queries";
 import type { Goal, GoalPatch } from "../api/types";
-import { formatDay, inputClass } from "../format";
+import { formatDayTime, inputClass } from "../format";
+import { DateTimeInput } from "./DateTimeInput";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
 import { Button, Card, Markdown } from "./ui";
 
@@ -19,6 +20,7 @@ export function GoalCard({ goal: g, children }: { goal: Goal; children?: React.R
   const [title, setTitle] = useState(g.title);
   const [why, setWhy] = useState(g.why_md);
   const [target, setTarget] = useState(g.target_on ?? "");
+  const [targetTime, setTargetTime] = useState(g.target_time ?? "");
   const patch = (p: GoalPatch) => save.mutate({ id: g.id, ...p }, { onSuccess: () => setEditing(false) });
   const hidden = useHidden();
   if (hidden.has(`goal:${g.id}`)) return null;
@@ -27,13 +29,13 @@ export function GoalCard({ goal: g, children }: { goal: Goal; children?: React.R
     <Card className={g.status === "proposed" ? "border-water bg-water-soft/40" : ""}>
       <div className="mb-1 flex items-center gap-2 text-xs uppercase tracking-wide text-muted">
         <span>{statusLabel[g.status]}</span>
-        {g.target_on && <span className="normal-case">by {formatDay(g.target_on)}</span>}
+        {g.target_on && <span className="normal-case">by {formatDayTime(g.target_on, g.target_time)}</span>}
       </div>
       {editing ? (
         <div className="space-y-2">
           <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
           <textarea className={inputClass} rows={2} placeholder="Why it matters" value={why} onChange={(e) => setWhy(e.target.value)} />
-          <input type="date" className={inputClass} value={target} onChange={(e) => setTarget(e.target.value)} />
+          <DateTimeInput day={target} time={targetTime} onDay={setTarget} onTime={setTargetTime} dayLabel="Target date" />
           <div className="flex gap-2">
             <Button
               disabled={!title.trim()}
@@ -42,6 +44,7 @@ export function GoalCard({ goal: g, children }: { goal: Goal; children?: React.R
                   title,
                   why_md: why,
                   target_on: target || null,
+                  target_time: (target && targetTime) || null,
                   status: g.status === "proposed" ? "active" : g.status,
                 })
               }

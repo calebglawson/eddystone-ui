@@ -6,6 +6,7 @@ import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
 import { Button, Card, PageTitle, Status } from "../components/ui";
 import { byDue, inputClass } from "../format";
+import { DateTimeInput } from "../components/DateTimeInput";
 import { useNarrow } from "../lib/useMedia";
 
 /**
@@ -180,15 +181,16 @@ function CommitmentForm({ goalId, onClose }: { goalId?: number; onClose: () => v
   const [description, setDescription] = useState("");
   const [goal, setGoal] = useState(goalId ?? 0);
   const [due, setDue] = useState("");
+  const [dueTime, setDueTime] = useState("");
   const [skill, setSkill] = useState("");
   return (
     <Card className="space-y-2">
       <textarea className={inputClass} autoFocus rows={2} placeholder="Something to try, in your words" value={description} onChange={(e) => setDescription(e.target.value)} />
       <div className="grid gap-2 sm:grid-cols-3">
-        <label className="text-xs text-muted">
+        <div className="text-xs text-muted">
           Due
-          <input type="date" className={`${inputClass} mt-1`} value={due} onChange={(e) => setDue(e.target.value)} />
-        </label>
+          <DateTimeInput className="mt-1" day={due} time={dueTime} onDay={setDue} onTime={setDueTime} dayLabel="Due" />
+        </div>
         {goalId === undefined && (
           <label className="text-xs text-muted">
             Toward
@@ -219,7 +221,7 @@ function CommitmentForm({ goalId, onClose }: { goalId?: number; onClose: () => v
       <div className="flex gap-2">
         <Button
           disabled={!description.trim() || create.isPending}
-          onClick={() => create.mutate({ description, goal_id: goal || null, due_on: due || null, skill_slug: skill || null }, { onSuccess: onClose })}
+          onClick={() => create.mutate({ description, goal_id: goal || null, due_on: due || null, due_time: (due && dueTime) || null, skill_slug: skill || null }, { onSuccess: onClose })}
         >
           Add
         </Button>

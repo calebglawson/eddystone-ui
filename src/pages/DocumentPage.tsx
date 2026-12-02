@@ -2,7 +2,7 @@ import { useParams } from "react-router-dom";
 import { useDocument, useResummarize, useSuggestions } from "../api/queries";
 import { SuggestionCard } from "../components/SuggestionCard";
 import { BackLink, Button, Card, Markdown, PageTitle, Status } from "../components/ui";
-import { formatDay } from "../format";
+import { formatDayTime } from "../format";
 
 export default function DocumentPage() {
   const id = Number(useParams().id);
@@ -28,7 +28,7 @@ export default function DocumentPage() {
               : d.kind === "conversation"
                 ? `Conversation${d.self_label ? ` (you are ${d.self_label})` : ""}`
                 : `Personal note · ${d.filename}`}
-          {d.occurred_on && ` · ${formatDay(d.occurred_on)}`}
+          {d.occurred_on && ` · ${formatDayTime(d.occurred_on, d.occurred_time)}`}
             </>
           }
         >

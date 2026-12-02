@@ -28,18 +28,34 @@ export function formatDay(day: string) {
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
+/** A YYYY-MM-DD date with an optional HH:MM time, e.g. "Dec 3, 2026 · 3:00 PM". */
+export function formatDayTime(day: string, time?: string | null) {
+  if (!time) return formatDay(day);
+  const [y, m, d] = day.split("-").map(Number);
+  const [h, min] = time.split(":").map(Number);
+  return `${formatDay(day)} · ${new Date(y, m - 1, d, h, min).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+}
+
 /** Today as YYYY-MM-DD in local time, comparable with due dates. */
 export function localToday() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** An active commitment whose due date has passed. */
-export const isOverdue = (c: { status: string; due_on: string | null }) => c.status === "active" && Boolean(c.due_on) && c.due_on! < localToday();
+/** An active commitment past its due time, or, without one, past its due day. */
+export function isOverdue(c: { status: string; due_on: string | null; due_time?: string | null }) {
+  if (c.status !== "active" || !c.due_on) return false;
+  if (!c.due_time) return c.due_on < localToday();
+  const [y, m, d] = c.due_on.split("-").map(Number);
+  const [h, min] = c.due_time.split(":").map(Number);
+  return new Date(y, m - 1, d, h, min) < new Date();
+}
 
-/** Soonest due date first; no date last; then newest first. */
-export const byDue = (a: { due_on: string | null; created_at: string }, b: { due_on: string | null; created_at: string }) =>
-  (a.due_on ?? "9999").localeCompare(b.due_on ?? "9999") || b.created_at.localeCompare(a.created_at);
+type Due = { due_on: string | null; due_time?: string | null; created_at: string };
+/** A day with no time sorts after the timed ones that day, as it's due by the end of it. */
+const dueKey = (c: Due) => (c.due_on ? `${c.due_on} ${c.due_time ?? "99"}` : "9999");
+/** Soonest due first; no date last; then newest first. */
+export const byDue = (a: Due, b: Due) => dueKey(a).localeCompare(dueKey(b)) || b.created_at.localeCompare(a.created_at);
 
 /** The first sentence of a Markdown summary, as plain text, for list rows. */
 export function firstSentence(md: string) {

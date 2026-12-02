@@ -3,7 +3,8 @@ import { useCommitments, usePeople, useResolveSuggestion } from "../api/queries"
 import type { CommitmentChange, ProfileSuggestion } from "../api/types";
 import { RatingPicker } from "./CommitmentCard";
 import { DictatedTextarea } from "./Dictation";
-import { formatDay, inputClass } from "../format";
+import { formatDayTime, inputClass } from "../format";
+import { DateTimeInput } from "./DateTimeInput";
 import { Button, Card } from "./ui";
 import { deferDelete, useHidden } from "../lib/undo";
 
@@ -104,6 +105,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
   const [title, setTitle] = useState(s.title);
   const [body, setBody] = useState(s.body_md);
   const [when, setWhen] = useState(s.occurred_on ?? "");
+  const [whenTime, setWhenTime] = useState(s.occurred_time ?? "");
   const [period, setPeriod] = useState(s.period_label);
   const where = s.kind === "about" ? "About me" : "your timeline";
   const hidden = useHidden();
@@ -127,6 +129,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
             title,
             body_md: body,
             occurred_on: when || null,
+            occurred_time: (when && whenTime) || null,
             period_label: period,
           },
     );
@@ -140,10 +143,8 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
         ) : (
           <div className="space-y-2">
             <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
-            <div className="flex gap-2">
-              <input type="date" className={inputClass} value={when} onChange={(e) => setWhen(e.target.value)} />
-              <input className={inputClass} value={period} onChange={(e) => setPeriod(e.target.value)} placeholder="or a period, e.g. Summer 2014" />
-            </div>
+            <DateTimeInput day={when} time={whenTime} onDay={setWhen} onTime={setWhenTime} />
+            <input className={inputClass} value={period} onChange={(e) => setPeriod(e.target.value)} placeholder="or a period, e.g. Summer 2014" />
             <textarea className={inputClass} rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Details" />
           </div>
         )
@@ -152,7 +153,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
       ) : (
         <p className="text-sm">
           <span className="font-medium">{s.title}</span>
-          <span className="text-muted"> · {s.occurred_on ? formatDay(s.occurred_on) : s.period_label || "undated"}</span>
+          <span className="text-muted"> · {s.occurred_on ? formatDayTime(s.occurred_on, s.occurred_time) : s.period_label || "undated"}</span>
           {s.body_md && <span className="block">{s.body_md}</span>}
         </p>
       )}
@@ -186,6 +187,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
   const [rating, setRating] = useState<number | null>(ch.helpfulness);
   const [description, setDescription] = useState(ch.description ?? "");
   const [due, setDue] = useState(ch.due_on ?? "");
+  const [dueTime, setDueTime] = useState(ch.due_time ?? "");
   if (hidden.has(`suggestion:${s.id}`)) return null;
 
   const current = commitments.data?.find((c) => c.id === s.commitment_id)?.description ?? "a commitment";
@@ -202,6 +204,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
       helpfulness: rating,
       description: description.trim() || null,
       due_on: due || null,
+      due_time: (due && dueTime) || null,
     };
     resolve.mutate({ id: s.id, status: "accepted", fields: fields as unknown as Record<string, unknown> });
   };
@@ -215,7 +218,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
           {closing && <DictatedTextarea owner={`change-${s.id}`} rows={3} placeholder="How did it go?" value={outcome} onValue={setOutcome} />}
           {closing && <RatingPicker value={rating} onChange={setRating} />}
           {!closing && <input className={inputClass} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="New wording (leave empty to keep it)" />}
-          {!closing && <input type="date" className={inputClass} value={due} onChange={(e) => setDue(e.target.value)} />}
+          {!closing && <DateTimeInput day={due} time={dueTime} onDay={setDue} onTime={setDueTime} dayLabel="Due" />}
         </div>
       ) : (
         <dl className="mt-1 text-sm">
@@ -228,7 +231,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
           {due && (
             <>
               <dt className="mt-2 text-xs text-muted">Due</dt>
-              <dd>{formatDay(due)}</dd>
+              <dd>{formatDayTime(due, dueTime)}</dd>
             </>
           )}
           {outcome && (

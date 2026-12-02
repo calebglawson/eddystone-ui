@@ -24,7 +24,7 @@ import { GoalCard } from "../components/GoalCard";
 import { OfferCard } from "../components/OfferCard";
 import { SuggestionCard } from "../components/SuggestionCard";
 import { Button, Card, Markdown, Status } from "../components/ui";
-import { firstSentence, formatDate, formatDateTime, formatDay } from "../format";
+import { firstSentence, formatDate, formatDateTime, formatDayTime } from "../format";
 
 type Pending = { user: string; reply: string; commitments: Commitment[]; goals: Goal[]; suggestions: ProfileSuggestion[]; offers: Offer[]; tools: string[]; error?: string };
 
@@ -822,7 +822,7 @@ function exchanges(messages: Message[], commitments: Commitment[], goals: Goal[]
 const commitmentLabel = (c: Commitment) =>
   ({ active: "Commitment", done: "Done", dropped: "Dropped", proposed: "Suggested" })[c.status] +
   `: ${c.description}` +
-  (c.status === "active" && c.due_on ? ` (due ${formatDay(c.due_on)})` : "");
+  (c.status === "active" && c.due_on ? ` (due ${formatDayTime(c.due_on, c.due_time)})` : "");
 
 const suggestionLabel = (sg: ProfileSuggestion, personName: (id: number) => string | undefined) => {
   const name = typeof sg.fields?.name === "string" ? sg.fields.name : "";
