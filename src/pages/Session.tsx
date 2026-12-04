@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
 import { DictatedTextarea } from "../components/Dictation";
 import { insertAt } from "../lib/text";
 import { useSmoothText } from "../lib/useSmoothText";
@@ -242,15 +242,16 @@ export default function SessionPage() {
   useWakeLock(micOn);
 
   // Hands-free: the mic stays open; each utterance goes into the draft, or is sent.
+  // An effect event, so a spoken message uses the latest send() and the files attached since the mic turned on.
+  const onHeard = useEffectEvent((t: string) => {
+    // While a reply is still coming, keep what was said in the draft instead of dropping it.
+    if (autoSend && !pendingRef.current) void send(insertAt(draftRef.current, t, null), true);
+    else appendToDraft(t);
+  });
   useEffect(() => {
     if (!micOn) return;
-    setHandsFree(true, "composer", (t) => {
-      // While a reply is still coming, keep what was said in the draft instead of dropping it.
-      if (autoSend && !pendingRef.current) void send(insertAt(draftRef.current, t, null), true);
-      else appendToDraft(t);
-    });
+    setHandsFree(true, "composer", (t) => onHeard(t));
     return () => cancel();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [micOn, autoSend]);
 
   // Space starts dictation when no text field has focus; Esc cancels.
