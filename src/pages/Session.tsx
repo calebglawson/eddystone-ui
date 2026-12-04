@@ -5,6 +5,7 @@ import { useSmoothText } from "../lib/useSmoothText";
 import { SpeakButton } from "../components/SpeakButton";
 import { SessionBar, type BarState } from "../components/SessionBar";
 import { VoiceControls } from "../components/VoiceControls";
+import { RateFeeling } from "../components/RateFeeling";
 import { defaultVoiceMode, readAloudVoice } from "../voice/prefs";
 import { usePrefs } from "../lib/settings";
 import { warm } from "../voice/api";
@@ -651,6 +652,7 @@ export default function SessionPage() {
           composerOpen={composerOpen}
           onToggleComposer={micOn ? () => setTyping(!typing) : null}
           attach={attachButton}
+          rate={<RateFeeling sessionId={id} />}
           // Dictate sits in the bar's row rather than under the text box, so typing on a phone takes two rows, not three.
           lead={composerOpen && !micOn && voice.data?.dictation ? <DictationButton compact owner="composer" onText={appendToDraft} /> : null}
           context={ended ? null : (liveContext ?? detail.data?.context ?? null)}

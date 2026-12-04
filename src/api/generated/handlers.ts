@@ -65,6 +65,11 @@ export interface Patterns {
   skill_use: database.SkillUse;
   themes: database.ThemeCount[];
   feelings: database.FeelingPoint[];
+  /**
+   * Families counts the basic feeling families over the last FamilyDays days, to notice what rarely comes up.
+   */
+  families: any /* database.FamilyCount */[];
+  family_days: number /* int */;
 }
 export interface Explanation {
   explanation_md: string;
@@ -156,4 +161,11 @@ export interface ScorePoint {
 export interface TimeUse {
   this_week: any /* database.WeekUse */;
   last_week: any /* database.WeekUse */;
+}
+/**
+ * EvidenceLog is the old patterns and every moment logged against them, newest first.
+ */
+export interface EvidenceLog {
+  patterns: any /* database.OldPattern */[];
+  evidence: any /* database.Evidence */[];
 }

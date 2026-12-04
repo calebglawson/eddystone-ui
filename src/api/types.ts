@@ -74,6 +74,12 @@ export type Rep = database.Rep;
 /** Something set aside to bring to therapy. */
 export type TherapyItem = database.TherapyItem;
 export type TherapyItemStatus = database.TherapyItemStatus;
+/** A feeling the user rated themselves during a session. */
+export type FeelingRating = database.FeelingRating;
+/** An old pattern the user works against, and moments that went against one. */
+export type OldPattern = database.OldPattern;
+export type Evidence = database.Evidence;
+export type EvidenceLog = handlers.EvidenceLog;
 /** A PATCH: a key left out keeps the field, null clears it. */
 export type CommitmentPatch = Partial<Pick<Commitment, "description" | "due_on" | "due_time" | "status" | "outcome_md" | "helpfulness" | "goal_id">>;
 

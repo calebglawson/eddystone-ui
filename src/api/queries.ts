@@ -13,6 +13,8 @@ import type {
   Commitment,
   CommitmentPatch,
   Rep,
+  FeelingRating,
+  EvidenceLog,
   TherapyItem,
   TherapyItemStatus,
   Goal,
@@ -63,6 +65,8 @@ export const keys = {
   session: (id: number) => ["session", id],
   commitments: ["commitments"],
   reps: ["reps"],
+  ratings: (sessionId: number) => ["ratings", sessionId],
+  evidence: ["evidence"],
   therapyItems: ["therapy-items"],
   goals: ["goals"],
   suggestions: ["suggestions"],
@@ -544,3 +548,32 @@ export const useAddTherapyItem = () => useTherapyMutation((body_md: string) => a
 export const useUpdateTherapyItem = () =>
   useTherapyMutation(({ id, body_md, status }: { id: number; body_md: string; status: TherapyItemStatus }) => api.put<TherapyItem>(`/therapy-items/${id}`, { body_md, status }));
 export const useDeleteTherapyItem = () => useTherapyMutation((id: number) => api.del(`/therapy-items/${id}`));
+
+// --- feeling ratings and the evidence log
+
+export const useFeelingRatings = (sessionId: number) =>
+  useQuery({ queryKey: keys.ratings(sessionId), queryFn: () => api.get<FeelingRating[]>(`/sessions/${sessionId}/ratings`) });
+export function useAddFeelingRating(sessionId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (r: { name: string; about: string; intensity: number }) => api.post<FeelingRating>(`/sessions/${sessionId}/ratings`, r),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.ratings(sessionId) }),
+  });
+}
+export function useDeleteFeelingRating(sessionId: number) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: number) => api.del(`/ratings/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: keys.ratings(sessionId) }) });
+}
+
+export const useEvidence = () => useQuery({ queryKey: keys.evidence, queryFn: () => api.get<EvidenceLog>("/evidence"), refetchOnWindowFocus: true });
+function useEvidenceMutation<V>(fn: (v: V) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: keys.evidence }) });
+}
+export type EvidenceInput = { body_md: string; pattern: string; occurred_on: string | null };
+export const useAddEvidence = () => useEvidenceMutation((e: EvidenceInput) => api.post("/evidence", e));
+export const useUpdateEvidence = () => useEvidenceMutation(({ id, ...e }: EvidenceInput & { id: number }) => api.put(`/evidence/${id}`, e));
+export const useDeleteEvidence = () => useEvidenceMutation((id: number) => api.del(`/evidence/${id}`));
+export const useUpdateOldPattern = () =>
+  useEvidenceMutation(({ id, name, description_md }: { id: number; name: string; description_md: string }) => api.put(`/old-patterns/${id}`, { name, description_md }));
+export const useDeleteOldPattern = () => useEvidenceMutation((id: number) => api.del(`/old-patterns/${id}`));

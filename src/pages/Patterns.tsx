@@ -27,6 +27,7 @@ export default function PatternsPage() {
           The {TOP_FEELINGS} feelings named most often, 0-10, highest per day. Filled dots and solid lines are ratings you gave; hollow dots (~) are estimated from what you said.
         </p>
         {patterns.data?.feelings.length === 0 ? <p className="text-sm text-muted">Feelings appear after sessions end.</p> : <Feelings points={feelings} />}
+        {patterns.data && patterns.data.families.some((f) => f.count > 0) && <Families families={patterns.data.families} days={patterns.data.family_days} />}
       </section>
 
       <section className="space-y-4">
@@ -172,6 +173,16 @@ function Feelings({ points }: { points: FeelingPoint[] }) {
       {series.length > 0 ? <MultiLineChart series={series} max={10} unit="/10" /> : <p className="text-sm text-muted">Lines appear once a feeling comes up on two different days.</p>}
       {once.length > 0 && <p className="text-xs text-muted">Also named once: {once.join(", ")}</p>}
     </div>
+  );
+}
+
+/** How often each basic kind of feeling came up lately, quiet ones included: what's missing can say as much. */
+function Families({ families, days }: { families: { family: string; count: number }[]; days: number }) {
+  const sorted = [...families].sort((a, b) => b.count - a.count);
+  return (
+    <p className="mt-3 text-xs text-muted">
+      Last {days} days, by kind: {sorted.map((f) => `${f.family} ${f.count}`).join(" · ")}. Kinds that hardly come up can be worth a look too.
+    </p>
   );
 }
 
