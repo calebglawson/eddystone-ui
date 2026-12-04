@@ -23,6 +23,7 @@ import type {
   QuestionnaireResponse,
   QuestionnaireSummary,
   Patterns,
+  TimeUse,
   Profile,
   Identity,
   Person,
@@ -70,6 +71,7 @@ export const keys = {
   books: ["books"],
   drafts: ["drafts"],
   patterns: ["patterns"],
+  timeUse: ["time-use"],
   overlaps: ["overlaps"],
   /** One skill's Markdown; with no slug, every skill's (for invalidating). */
   skillMarkdown: (slug?: string) => (slug === undefined ? ["skill-markdown"] : ["skill-markdown", slug]),
@@ -113,6 +115,7 @@ export const useQuestionnaire = (code: string) =>
   useQuery({ queryKey: keys.questionnaire(code), queryFn: () => api.get<QuestionnaireDefinition>(`/questionnaires/${code}`), staleTime: Infinity });
 export const useQuestionnaireResponses = (code: string) =>
   useQuery({ queryKey: keys.responses(code), queryFn: () => api.get<QuestionnaireResponse[]>(`/questionnaires/${code}/responses`) });
+export const useTimeUse = () => useQuery({ queryKey: keys.timeUse, queryFn: () => api.get<TimeUse>("/insights/time"), refetchOnWindowFocus: true });
 export const usePatterns = () => useQuery({ queryKey: keys.patterns, queryFn: () => api.get<Patterns>("/insights/patterns") });
 export const useLibrary = () => useQuery({ queryKey: keys.library, queryFn: () => api.get<Skill[]>("/library") });
 /** "slow-exhale" as "Slow exhale", for a skill the library doesn't list. */

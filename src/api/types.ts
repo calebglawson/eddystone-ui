@@ -41,6 +41,8 @@ export type QuestionnaireDefinition = instruments.Public;
 export type ScoreReference = instruments.Reference;
 export type ScoreMeta = instruments.PublicScore;
 export type Patterns = handlers.Patterns;
+/** Sessions and active minutes this week and last. */
+export type TimeUse = handlers.TimeUse;
 
 export type Source = library.Source;
 export type Skill = library.Skill;

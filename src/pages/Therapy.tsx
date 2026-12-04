@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { api } from "../api/client";
 import { Link } from "react-router-dom";
 import { useAddTherapyItem, useDeleteTherapyItem, useTherapyItems, useUpdateTherapyItem } from "../api/queries";
 import type { TherapyItem } from "../api/types";
 import { DictatedTextarea } from "../components/Dictation";
-import { Button, Status } from "../components/ui";
-import { formatDay, inputClass } from "../format";
+import { Button, Markdown, Status } from "../components/ui";
+import { formatDay, inputClass, localToday } from "../format";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
 
 /** Things to raise with a therapist: set aside by Eddy in a session or added here, ticked off once brought. */
@@ -28,6 +29,7 @@ export default function TherapyPage() {
           ))}
         </ul>
       )}
+      <Summary />
       {done.length > 0 && (
         <section className="space-y-2">
           <button type="button" className="min-h-10 text-sm text-muted hover:underline" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
@@ -120,5 +122,101 @@ function Item({ item: t }: { item: TherapyItem }) {
         <Status error={update.error ?? del.error} />
       </div>
     </li>
+  );
+}
+
+// What the summary can hold, in the API's names; the first four are ticked to start with.
+const PARTS: [string, string, boolean][] = [
+  ["notes", "Session notes (summaries, never what was said)", true],
+  ["commitments", "Things you tried, with practice reps", true],
+  ["therapy", "This list", true],
+  ["feelings", "Feelings you rated yourself", true],
+  ["memory", "What Eddy is keeping track of", false],
+  ["people", "People and Eddy's notes on them", false],
+  ["measures", "Questionnaire scores", false],
+];
+
+const daysAgo = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+/** A Markdown summary for a date range, to download, or preview and print (or save as PDF). */
+function Summary() {
+  const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState(() => daysAgo(29));
+  const [to, setTo] = useState(localToday);
+  const [parts, setParts] = useState(() => new Set(PARTS.filter((p) => p[2]).map((p) => p[0])));
+  const [preview, setPreview] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const query = `from=${from}&to=${to}&include=${PARTS.map((p) => p[0]).filter((k) => parts.has(k)).join(",")}`;
+  const ready = parts.size > 0 && Boolean(from && to) && from <= to;
+  const toggle = (k: string) => {
+    const next = new Set(parts);
+    if (next.has(k)) next.delete(k);
+    else next.add(k);
+    setParts(next);
+    setPreview(null);
+  };
+  const show = () =>
+    api.getText(`/export/therapist?${query}&view=1`).then(
+      (md) => (setPreview(md), setError(null)),
+      (e: Error) => setError(e),
+    );
+  return (
+    <section className="space-y-3 rounded-xl border border-line p-4">
+      <button type="button" className="flex min-h-10 w-full items-center justify-between text-left font-semibold" aria-expanded={open} onClick={() => setOpen(!open)}>
+        Summary for your therapist
+        <span className="text-sm font-normal text-muted">{open ? "Hide" : "Make one"}</span>
+      </button>
+      {open && (
+        <>
+          <p className="text-sm text-muted">A file you download and share yourself; nothing is sent from here. You choose what goes in.</p>
+          <div className="flex flex-wrap gap-3">
+            <label className="flex items-center gap-2 text-sm">
+              From
+              <input type="date" className={`${inputClass} w-auto`} value={from} max={to} onChange={(e) => (setFrom(e.target.value), setPreview(null))} />
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              To
+              <input type="date" className={`${inputClass} w-auto`} value={to} min={from} onChange={(e) => (setTo(e.target.value), setPreview(null))} />
+            </label>
+          </div>
+          <fieldset className="space-y-1">
+            <legend className="sr-only">What to include</legend>
+            {PARTS.map(([k, label]) => (
+              <label key={k} className="flex min-h-9 items-center gap-2 text-sm">
+                <input type="checkbox" className="h-4 w-4 accent-[var(--color-water)]" checked={parts.has(k)} onChange={() => toggle(k)} />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <div className="flex flex-wrap gap-2">
+            {ready ? (
+              <a href={`/api/export/therapist?${query}`} download className="inline-flex min-h-10 items-center rounded-lg bg-water px-4 text-sm font-medium text-on-water hover:opacity-90">
+                Download
+              </a>
+            ) : (
+              <Button disabled>Download</Button>
+            )}
+            <Button variant="ghost" className="min-h-10" disabled={!ready} onClick={show}>
+              Preview
+            </Button>
+            {preview !== null && (
+              <Button variant="ghost" className="min-h-10" onClick={() => window.print()}>
+                Print or save as PDF
+              </Button>
+            )}
+          </div>
+          <Status error={error} />
+          {preview !== null && (
+            <div className="print-area rounded-lg border border-line bg-card p-4">
+              <Markdown>{preview}</Markdown>
+            </div>
+          )}
+        </>
+      )}
+    </section>
   );
 }

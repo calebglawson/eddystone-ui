@@ -4,7 +4,7 @@ import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useParams } from
 import Home from "./pages/Home";
 import { Tabs } from "./components/Tabs";
 import { PageTitle, Status } from "./components/ui";
-import { useApp, useDrafts, useTherapyItems } from "./api/queries";
+import { useApp, useDrafts, useTherapyItems, useTimeUse } from "./api/queries";
 import { API_CONTRACT } from "./api/generated/contract";
 import { UndoToast } from "./components/UndoToast";
 import { useHidden } from "./lib/undo";
@@ -138,10 +138,20 @@ function YouLayout() {
   );
 }
 
+/** "45 minutes", "about 1 hour", "about 2.5 hours". */
+function spent(minutes: number) {
+  if (minutes < 60) return `${minutes} minutes`;
+  const h = Math.round(minutes / 30) / 2;
+  return `about ${h} ${h === 1 ? "hour" : "hours"}`;
+}
+
 function InsightsLayout() {
+  const time = useTimeUse().data;
+  const week = (w: { sessions: number; minutes: number }) => `${w.sessions} ${w.sessions === 1 ? "session" : "sessions"}, ${spent(w.minutes)}`;
   return (
     <div>
-      <PageTitle>Insights</PageTitle>
+      {/* Plain totals, no streaks: time spent is something to notice, not a score. */}
+      <PageTitle subtitle={time && `This week: ${week(time.this_week)}. Last week: ${week(time.last_week)}.`}>Insights</PageTitle>
       <Tabs
         items={[
           { to: "/insights", label: "Check-ins", end: true },

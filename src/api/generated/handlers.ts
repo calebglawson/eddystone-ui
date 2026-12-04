@@ -150,3 +150,10 @@ export interface ScorePoint {
   date: string /* RFC 3339 */;
   scores: instruments.Scored[];
 }
+/**
+ * TimeUse is time spent in sessions: the 7 days ending today and the 7 before.
+ */
+export interface TimeUse {
+  this_week: any /* database.WeekUse */;
+  last_week: any /* database.WeekUse */;
+}

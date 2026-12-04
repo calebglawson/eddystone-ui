@@ -623,3 +623,23 @@ export interface CommitmentChange {
   due_on: Day | null;
   due_time: Clock | null; // with DueOn: the new time, or none when nil
 }
+
+//////////
+// source: usage.go
+
+/**
+ * DayUse is one day's sessions and active minutes with Eddy, on the user's clock.
+ */
+export interface DayUse {
+  day: Day;
+  sessions: number /* int */;
+  minutes: number /* int */;
+}
+/**
+ * WeekUse is one 7-day stretch of time with Eddy.
+ */
+export interface WeekUse {
+  sessions: number /* int */; // distinct sessions with messages in the week
+  minutes: number /* int */;
+  max_day_minutes: number /* int */;
+}

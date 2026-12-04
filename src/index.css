@@ -45,3 +45,19 @@ html[data-immersive] .tabbar { display: none; }
 .prose-eddystone strong { font-weight: 600; }
 .prose-eddystone a { color: var(--color-water); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .prose-eddystone blockquote { border-left: 3px solid var(--color-line); padding-left: 0.75em; color: var(--color-muted); }
+
+/* Printing a page with a .print-area (the therapist summary preview) prints only that. */
+@media print {
+  body:has(.print-area) * {
+    visibility: hidden;
+  }
+  body:has(.print-area) .print-area,
+  body:has(.print-area) .print-area * {
+    visibility: visible;
+  }
+  body:has(.print-area) .print-area {
+    position: absolute;
+    inset: 0 0 auto 0;
+    border: none;
+  }
+}
