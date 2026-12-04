@@ -100,7 +100,8 @@ export const SessionKindSetup = "setup";
 export type SessionKind = typeof SessionKindRegular | typeof SessionKindSetup;
 export const OfferKindVoice = "voice";
 export const OfferKindQuestionnaire = "questionnaire";
-export type OfferKind = typeof OfferKindVoice | typeof OfferKindQuestionnaire;
+export const OfferKindRating = "rating";
+export type OfferKind = typeof OfferKindVoice | typeof OfferKindQuestionnaire | typeof OfferKindRating;
 export const MessageRoleUser = "user";
 export const MessageRoleAssistant = "assistant";
 export type MessageRole = typeof MessageRoleUser | typeof MessageRoleAssistant;
@@ -638,12 +639,13 @@ export interface Commitment {
   created_at: string /* RFC 3339 */;
 }
 /**
- * Offer is a card Eddy showed in a session: choose a voice, or take a questionnaire (Code).
+ * Offer is a card Eddy showed in a session: choose a voice, take a questionnaire, or rate a feeling.
  */
 export interface Offer {
   id: number /* int64 */;
-  kind: OfferKind; // voice | questionnaire
-  code: string;
+  kind: OfferKind; // voice | questionnaire | rating
+  code: string; // the questionnaire, or the feeling to rate
+  about: string; // rating: the person or topic, if any
   created_at: string /* RFC 3339 */;
 }
 /**

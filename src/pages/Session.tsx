@@ -5,7 +5,6 @@ import { useSmoothText } from "../lib/useSmoothText";
 import { SpeakButton } from "../components/SpeakButton";
 import { SessionBar, type BarState } from "../components/SessionBar";
 import { VoiceControls } from "../components/VoiceControls";
-import { RateFeeling } from "../components/RateFeeling";
 import { defaultVoiceMode, readAloudVoice } from "../voice/prefs";
 import { usePrefs } from "../lib/settings";
 import { warm } from "../voice/api";
@@ -457,11 +456,11 @@ export default function SessionPage() {
     ...(wide ? commitments.filter((c) => c.status === "proposed").map((c) => <RailCard key={`c${c.id}`} id={`card-c${c.id}`}><CommitmentCard commitment={c} /></RailCard>) : []),
     ...(wide ? goals.filter((g) => g.status === "proposed").map((g) => <RailCard key={`g${g.id}`} id={`card-g${g.id}`}><GoalCard goal={g} /></RailCard>) : []),
     ...(wide ? suggestions.filter((sg) => sg.status === "proposed").map((sg) => <RailCard key={`s${sg.id}`} id={`card-s${sg.id}`}><SuggestionCard suggestion={sg} /></RailCard>) : []),
-    ...(wide && !ended ? offers.map((o) => <OfferCard key={`o${o.id}`} offer={o} />) : []),
+    ...(wide && !ended ? offers.map((o) => <OfferCard key={`o${o.id}`} offer={o} sessionId={id} />) : []),
     ...(pending?.commitments.filter((c) => !commitments.some((x) => x.id === c.id)).map((c) => <RailCard key={`pc${c.id}`} id={`card-c${c.id}`}><CommitmentCard commitment={c} /></RailCard>) ?? []),
     ...(pending?.goals.filter((g) => !goals.some((x) => x.id === g.id)).map((g) => <RailCard key={`pg${g.id}`} id={`card-g${g.id}`}><GoalCard goal={g} /></RailCard>) ?? []),
     ...(pending?.suggestions.filter((sg) => !suggestions.some((x) => x.id === sg.id)).map((sg) => <RailCard key={`ps${sg.id}`} id={`card-s${sg.id}`}><SuggestionCard suggestion={sg} /></RailCard>) ?? []),
-    ...(pending?.offers.filter((o) => !offers.some((x) => x.id === o.id)).map((o) => <OfferCard key={`po${o.id}`} offer={o} />) ?? []),
+    ...(pending?.offers.filter((o) => !offers.some((x) => x.id === o.id)).map((o) => <OfferCard key={`po${o.id}`} offer={o} sessionId={id} />) ?? []),
   ];
   const waiting = <>{railWaiting}</>;
   // With the mic on, typing is tucked away; it opens on demand, or when there's text or a file waiting to send.
@@ -608,7 +607,7 @@ export default function SessionPage() {
             {ex.suggestions.map((sg) =>
               wide && sg.status === "proposed" ? <CardMarker key={sg.id} target={`card-s${sg.id}`} label={suggestionLabel(sg, personName)} /> : <SuggestionCard key={sg.id} suggestion={sg} />,
             )}
-            {!ended && !wide && ex.offers.map((o) => <OfferCard key={o.id} offer={o} />)}
+            {!ended && !wide && ex.offers.map((o) => <OfferCard key={o.id} offer={o} sessionId={id} />)}
           </div>
         </Fragment>
       ))}
@@ -652,7 +651,6 @@ export default function SessionPage() {
           composerOpen={composerOpen}
           onToggleComposer={micOn ? () => setTyping(!typing) : null}
           attach={attachButton}
-          rate={<RateFeeling sessionId={id} />}
           // Dictate sits in the bar's row rather than under the text box, so typing on a phone takes two rows, not three.
           lead={composerOpen && !micOn && voice.data?.dictation ? <DictationButton compact owner="composer" onText={appendToDraft} /> : null}
           context={ended ? null : (liveContext ?? detail.data?.context ?? null)}

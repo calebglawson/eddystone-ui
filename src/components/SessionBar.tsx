@@ -49,22 +49,22 @@ export function SessionBar(props: {
   onUndo: () => void;
   composerOpen: boolean;
   onToggleComposer: (() => void) | null;
-  /** The attach button, shown in the row while the composer is closed. */
+  /** The attach button, in the More panel. */
   attach: ReactNode;
   /** Shown first in the row, such as the composer's Dictate button, so it needs no row of its own. */
   lead?: ReactNode;
+  /** Voice settings, in the More panel. */
   settings: ReactNode | null;
-  /** The rate-a-feeling panel, opened from its own button; null hides the button. */
-  rate?: ReactNode | null;
   context: ContextUse | null;
   children: ReactNode;
 }) {
   const contextNote = contextNotice(props.context);
   // With nothing to say and no voice controls, the row would only push the composer up. The status stays mounted for aria-live.
-  const rowEmpty = !props.lead && !props.rate && !props.state && !contextNote && !props.undo && !props.speaking && !props.mic && !props.onToggleComposer && !props.settings;
+  const rowEmpty = !props.lead && !props.state && !contextNote && !props.undo && !props.speaking && !props.mic && !props.onToggleComposer && !props.settings;
   const ref = useRef<HTMLDivElement>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [rateOpen, setRateOpen] = useState(false);
+  // Attach and voice settings sit behind one More button, so the row fits a phone.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const more = !props.composerOpen || props.settings;
 
   useEffect(() => {
     const el = ref.current;
@@ -86,8 +86,12 @@ export function SessionBar(props: {
 
   return (
     <div ref={ref} className="sticky bottom-[var(--tabbar-h,0px)] z-10 -mx-(--gutter) -mb-6 space-y-2 border-t border-line bg-paper px-(--gutter) pb-3 pt-2">
-      {settingsOpen && props.settings && <div className="rounded-lg border border-line bg-card p-3 text-sm">{props.settings}</div>}
-      {rateOpen && props.rate && <div className="rounded-lg border border-line bg-card p-3 text-sm">{props.rate}</div>}
+      {moreOpen && more && (
+        <div className="space-y-3 rounded-lg border border-line bg-card p-3 text-sm">
+          {!props.composerOpen && <div className="flex items-center gap-2">{props.attach}<span aria-hidden className="text-muted">Attach a note or picture</span></div>}
+          {props.settings}
+        </div>
+      )}
       <div className={`flex items-center gap-2 ${rowEmpty ? "hidden" : ""}`}>
         {props.lead}
         <span role="status" aria-live="polite" className="inline-flex min-h-10 min-w-0 flex-1 items-center gap-2 font-medium">
@@ -110,7 +114,6 @@ export function SessionBar(props: {
         )}
         {props.speaking && <IconButton icon="stop" label="Stop speaking" onClick={props.onStopSpeaking} />}
         {props.mic && <IconButton icon={props.mic === "on" ? "mic" : "micOff"} label={props.mic === "on" ? "Pause mic" : "Resume mic"} pressed={props.mic === "on"} onClick={props.onToggleMic} />}
-        {!props.composerOpen && props.attach}
         {/* With the mic on you can still type: a labelled button, so it's easy to find. */}
         {props.onToggleComposer && (
           <button
@@ -123,8 +126,7 @@ export function SessionBar(props: {
             {props.composerOpen ? "Hide" : "Type"}
           </button>
         )}
-        {props.rate && <IconButton icon="gauge" label="Rate a feeling" expanded={rateOpen} onClick={() => (setRateOpen(!rateOpen), setSettingsOpen(false))} />}
-        {props.settings && <IconButton icon="gear" label="Voice settings" expanded={settingsOpen} onClick={() => (setSettingsOpen(!settingsOpen), setRateOpen(false))} />}
+        {more && <IconButton icon="more" label="More" expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)} />}
       </div>
       {props.composerOpen && props.children}
     </div>

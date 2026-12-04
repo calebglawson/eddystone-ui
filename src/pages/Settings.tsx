@@ -93,7 +93,7 @@ function Voice() {
         {s && (s.dictation || s.speech) ? (
           <>
             <VoiceControls status={s} />
-            <p className="text-xs text-muted">You can also change these during a session, from the gear in the session bar.</p>
+            <p className="text-xs text-muted">You can also change these during a session, under More (⋯) in the session bar.</p>
           </>
         ) : (
           s && <p className="text-sm text-muted">Talking and reading aloud aren't set up on this server. The README's Voice section explains how.</p>

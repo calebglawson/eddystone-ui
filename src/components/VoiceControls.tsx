@@ -4,7 +4,7 @@ import { defaultVoiceMode, type VoiceMode } from "../voice/prefs";
 import { usePrefs, useUpdateSettings } from "../lib/settings";
 import { Segmented, SwitchRow } from "./ui";
 
-/** Voice settings, in the session bar's settings panel and on the Settings page. You can always type, in either mode. */
+/** Voice settings, under More in the session bar and on the Settings page. You can always type, in either mode. */
 export function VoiceControls({ status, onModeChange }: { status: VoiceStatus; onModeChange?: (m: VoiceMode) => void }) {
   const prefs = usePrefs();
   const update = useUpdateSettings();

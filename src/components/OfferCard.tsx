@@ -1,18 +1,21 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuestionnaire } from "../api/queries";
+import { useAddFeelingRating, useDeleteFeelingRating, useFeelingRatings, useQuestionnaire } from "../api/queries";
 import type { Offer } from "../api/types";
 import { usePlayer, useVoices, useVoiceStatus } from "../voice/hooks";
 import { play, stopSpeaking } from "../voice/player";
 import { readAloudVoice } from "../voice/prefs";
 import { useUpdateSettings } from "../lib/settings";
-import { Button, Card } from "./ui";
+import { inputClass } from "../format";
+import { Button, Card, Status } from "./ui";
 
 const SAMPLE = "Hi, this is how I'd sound reading replies to you.";
 
-/** A card Eddy showed: choose a read-aloud voice, or open a questionnaire. */
-export function OfferCard({ offer }: { offer: Offer }) {
-  return offer.kind === "voice" ? <VoiceOffer id={offer.id} /> : <QuestionnaireOffer code={offer.code} />;
+/** A card Eddy showed: choose a read-aloud voice, open a questionnaire, or rate a feeling. */
+export function OfferCard({ offer, sessionId }: { offer: Offer; sessionId: number }) {
+  if (offer.kind === "voice") return <VoiceOffer id={offer.id} />;
+  if (offer.kind === "rating") return <RatingOffer offer={offer} sessionId={sessionId} />;
+  return <QuestionnaireOffer code={offer.code} />;
 }
 
 // Kokoro voice ids look like "af_heart": a = American, b = British; f/m = female/male voice.
@@ -63,7 +66,7 @@ function VoiceOffer({ id }: { id: number }) {
           );
         })}
       </ul>
-      <p className="mt-2 text-xs text-muted">You can change it later in the session bar's settings.</p>
+      <p className="mt-2 text-xs text-muted">You can change it later under More in the session bar.</p>
     </Card>
   );
 }
@@ -77,6 +80,65 @@ function QuestionnaireOffer({ code }: { code: string }) {
       <Link to={`/questionnaires/${code}?take=1`} className="mt-2 inline-flex min-h-10 items-center text-sm text-water underline">
         Take it now ›
       </Link>
+    </Card>
+  );
+}
+
+/** Eddy asked how strong a feeling is: a 0-10 slider with the feeling filled in. Eddy sees the number, and the session note keeps it as the user's own. */
+function RatingOffer({ offer, sessionId }: { offer: Offer; sessionId: number }) {
+  const ratings = useFeelingRatings(sessionId);
+  const add = useAddFeelingRating(sessionId);
+  const del = useDeleteFeelingRating(sessionId);
+  const [name, setName] = useState(offer.code);
+  const [about, setAbout] = useState(offer.about);
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(5);
+  const [savedId, setSavedId] = useState<number | null>(null);
+  // After a reload, a rating of this feeling made since the card appeared counts as this card's answer.
+  const saved =
+    ratings.data?.find((r) => r.id === savedId) ??
+    (savedId === null ? ratings.data?.find((r) => r.name.toLowerCase() === offer.code && r.about === offer.about && Date.parse(r.created_at) >= Date.parse(offer.created_at)) : undefined);
+  if (saved)
+    return (
+      <p className="flex min-h-10 items-center gap-2 text-sm text-muted">
+        <span className="min-w-0 flex-1">
+          Rated {saved.name}
+          {saved.about && ` about ${saved.about}`} <span className="font-medium tabular-nums text-ink">{saved.intensity}</span>
+        </span>
+        <button type="button" className="min-h-8 text-xs underline" onClick={() => del.mutate(saved.id, { onSuccess: () => setSavedId(-1) })}>
+          Remove
+        </button>
+      </p>
+    );
+  return (
+    <Card className="space-y-3 border-water bg-water-soft/40 text-sm">
+      {editing ? (
+        <div className="flex flex-wrap gap-2">
+          <input aria-label="Feeling" className={`${inputClass} min-w-0 flex-1`} placeholder="Feeling" value={name} onChange={(e) => setName(e.target.value)} />
+          <input aria-label="About (optional)" className={`${inputClass} min-w-0 flex-1`} placeholder="About (optional)" value={about} onChange={(e) => setAbout(e.target.value)} />
+        </div>
+      ) : (
+        <p className="font-medium">
+          How strong is the {name}
+          {about && ` about ${about}`} right now?{" "}
+          <button type="button" className="text-xs font-normal text-muted underline" onClick={() => setEditing(true)}>
+            Change
+          </button>
+        </p>
+      )}
+      <label className="flex items-center gap-3">
+        <span className="w-6 text-right text-lg font-semibold tabular-nums">{value}</span>
+        <input type="range" min={0} max={10} step={1} className="min-w-0 flex-1 accent-[var(--color-water)]" aria-label="Intensity, 0 to 10" value={value} onChange={(e) => setValue(Number(e.target.value))} />
+      </label>
+      <p className="flex justify-between gap-2 text-xs text-muted">
+        <span>0 not at all</span>
+        <span className="text-center">5 hard to set aside</span>
+        <span className="text-right">10 as strong as it gets</span>
+      </p>
+      <Button className="min-h-10" disabled={!name.trim() || add.isPending} onClick={() => add.mutate({ name, about, intensity: value }, { onSuccess: (r) => setSavedId(r.id) })}>
+        Save
+      </Button>
+      <Status error={add.error ?? del.error} />
     </Card>
   );
 }
