@@ -486,7 +486,7 @@ export interface Settings {
   voice: string; // empty: the server's default voice
   headphones: boolean;
   debrief_offers: boolean;
-  time_zone: string; // IANA name the browser reports; empty until it does
+  time_zone: string; // IANA name the user picked; empty until they do (the server's zone is used)
 }
 /**
  * SettingsUpdate changes the fields that are set. VoiceMode can't go back to unchosen.

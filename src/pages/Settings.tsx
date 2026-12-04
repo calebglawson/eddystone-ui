@@ -2,7 +2,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useCreateSession, useSessions } from "../api/queries";
 import { VoiceControls } from "../components/VoiceControls";
 import { Button, Card, Segmented, Status, SwitchRow } from "../components/ui";
-import { deviceTimeZone, usePrefs, useUpdateSettings } from "../lib/settings";
+import { deviceTimeZone, usePrefs, useSettings, useUpdateSettings } from "../lib/settings";
+import { inputClass } from "../format";
 import type { Theme } from "../lib/theme";
 import { useVoiceStatus } from "../voice/hooks";
 
@@ -12,11 +13,49 @@ export default function SettingsPage() {
     <div className="space-y-8">
       <p className="text-sm text-muted">Saved on your server, so they stay put in any browser, even one that clears its storage.</p>
       <Appearance />
+      <TimeZone />
       <Voice />
       <DebriefOffers />
       <GuidedSetup />
       <About />
     </div>
+  );
+}
+
+// Every IANA zone the browser knows, for the picker.
+const ZONES: string[] = Intl.supportedValuesOf?.("timeZone") ?? [];
+
+/** Set by hand: a browser can hide its real zone, so this browser's is only offered. */
+function TimeZone() {
+  const zone = useSettings().data?.time_zone;
+  const update = useUpdateSettings();
+  const here = deviceTimeZone();
+  if (zone === undefined) return null;
+  const options = ZONES.includes(zone) || !zone ? ZONES : [zone, ...ZONES];
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold">Time zone</h2>
+      <Card className="space-y-2">
+        <p className="text-sm text-muted">Eddy's sense of today, dates in the app and reminders follow it.</p>
+        <select aria-label="Time zone" className={inputClass} value={zone} onChange={(e) => update.mutate({ time_zone: e.target.value })}>
+          {!zone && <option value="">Not set: using the server's</option>}
+          {options.map((z) => (
+            <option key={z} value={z}>
+              {z.replace(/_/g, " ")}
+            </option>
+          ))}
+        </select>
+        {here && here !== zone && ZONES.includes(here) && (
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+            This browser says {here.replace(/_/g, " ")}.
+            <Button variant="link" className="text-sm" onClick={() => update.mutate({ time_zone: here })}>
+              Use it
+            </Button>
+          </p>
+        )}
+        {update.error && <Status error={update.error} />}
+      </Card>
+    </section>
   );
 }
 
@@ -39,7 +78,6 @@ function Appearance() {
           onChange={(t) => update.mutate({ theme: t })}
         />
       </Card>
-      <p className="text-xs text-muted">Time zone: {deviceTimeZone()} (from this device). Eddy, dates and reminders use it.</p>
     </section>
   );
 }

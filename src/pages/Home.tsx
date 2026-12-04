@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
+import { useSettings } from "../lib/settings";
 import { useCommitments, useCreateSession, useQuestionnaires, useSessions, useTherapyItems } from "../api/queries";
 import { SessionRow } from "../components/SessionRow";
 import { Button, Card, SectionHead, Status } from "../components/ui";
@@ -16,6 +17,8 @@ export default function Home() {
   const due = (useQuestionnaires().data ?? []).filter((i) => i.due);
   // Just the count: the items themselves are personal and not due, so they stay on Trying.
   const therapy = useTherapyItems().data?.length ?? 0;
+  // Never set automatically (a browser can hide its real zone), so ask until it is.
+  const noZone = useSettings().data?.time_zone === "";
 
   // The server makes a first session a setup session; Profile offers setup again.
   const start = () => create.mutate({}, { onSuccess: (s) => navigate(`/sessions/${s.id}`) });
@@ -49,6 +52,14 @@ export default function Home() {
           </div>
         )}
         <Status error={create.error} />
+        {noZone && (
+          <p className="mt-4 text-sm text-muted">
+            <Link to="/you/settings" className="text-water underline">
+              Set your time zone
+            </Link>{" "}
+            so Eddy knows what day it is for you.
+          </p>
+        )}
         {therapy > 0 && (
           <Link to="/trying/therapy" className="mt-4 inline-flex min-h-10 items-center rounded-full border border-line px-3 text-sm text-muted hover:bg-water-soft">
             For therapy · {therapy}
