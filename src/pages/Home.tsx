@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useCommitments, useCreateSession, useQuestionnaires, useSessions } from "../api/queries";
+import { useCommitments, useCreateSession, useQuestionnaires, useSessions, useTherapyItems } from "../api/queries";
 import { SessionRow } from "../components/SessionRow";
 import { Button, Card, SectionHead, Status } from "../components/ui";
 import { byDue, formatDateTime, formatDayTime, isOverdue } from "../format";
@@ -14,6 +14,8 @@ export default function Home() {
   const sessions = useSessions();
   const active = useCommitments("active");
   const due = (useQuestionnaires().data ?? []).filter((i) => i.due);
+  // Just the count: the items themselves are personal and not due, so they stay on Trying.
+  const therapy = useTherapyItems().data?.length ?? 0;
 
   // The server makes a first session a setup session; Profile offers setup again.
   const start = () => create.mutate({}, { onSuccess: (s) => navigate(`/sessions/${s.id}`) });
@@ -47,6 +49,11 @@ export default function Home() {
           </div>
         )}
         <Status error={create.error} />
+        {therapy > 0 && (
+          <Link to="/trying/therapy" className="mt-4 inline-flex min-h-10 items-center rounded-full border border-line px-3 text-sm text-muted hover:bg-water-soft">
+            For therapy · {therapy}
+          </Link>
+        )}
         {due.length > 0 && (
           <div className="mt-4">
             <p className="mb-1 text-sm text-muted">Check-ins due</p>

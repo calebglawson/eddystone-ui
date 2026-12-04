@@ -1,10 +1,10 @@
 import { DictatedTextarea } from "./Dictation";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useGoals, usePatchCommitment, useSkillTitle } from "../api/queries";
+import { useAddRep, useDeleteRep, useGoals, usePatchCommitment, useReps, useSetTargetReps, useSkillTitle } from "../api/queries";
 import type { Commitment } from "../api/types";
-import { Button, Card } from "./ui";
-import { formatDayTime, inputClass, isOverdue } from "../format";
+import { Button, Card, Status } from "./ui";
+import { formatDay, formatDayTime, inputClass, isOverdue } from "../format";
 import { DateTimeInput } from "./DateTimeInput";
 
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
@@ -95,6 +95,8 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
         </div>
       )}
 
+      {c.status !== "proposed" && <Practice commitment={c} />}
+
       {c.status === "active" && !editing && !followUp && (
         <div className="mt-3 flex gap-2">
           <Button onClick={() => setFollowUp(true)}>Record how it went</Button>
@@ -135,6 +137,97 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
       )}
       {patch.error && <p className="mt-2 text-sm text-danger">{patch.error.message}</p>}
     </Card>
+  );
+}
+
+/**
+ * Practice reps on a commitment: how many so far (of the target, if it has one), each with what
+ * happened. Eddy logs them in sessions; you can log one here, set the target, or delete one.
+ */
+function Practice({ commitment: c }: { commitment: Commitment }) {
+  const reps = useReps();
+  const add = useAddRep();
+  const del = useDeleteRep();
+  const setTarget = useSetTargetReps();
+  const hidden = useHidden();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [target, setTargetDraft] = useState<string | null>(null);
+  const mine = (reps.data ?? []).filter((r) => r.commitment_id === c.id && !hidden.has(`rep:${r.id}`));
+  const active = c.status === "active";
+  // Closed commitments show their reps only if they had any.
+  if (!active && mine.length === 0) return null;
+  const count = c.target_reps ? `${mine.length} of ${c.target_reps}` : `${mine.length}`;
+  return (
+    <div className="mt-3 space-y-2 border-t border-line pt-2 text-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className={c.target_reps && mine.length >= c.target_reps ? "font-medium text-water" : ""}>
+          Practice: {count} {c.target_reps ? "" : mine.length === 1 ? "rep" : "reps"}
+        </span>
+        {mine.length > 0 && (
+          <button type="button" className="min-h-8 text-xs text-muted underline" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? "Hide" : "Show"}
+          </button>
+        )}
+        {active && note === null && (
+          <button type="button" className="min-h-8 text-xs text-muted underline" onClick={() => setNote("")}>
+            Log a rep
+          </button>
+        )}
+        {active && target === null && (
+          <button type="button" className="min-h-8 text-xs text-muted underline" onClick={() => setTargetDraft(c.target_reps ? String(c.target_reps) : "")}>
+            {c.target_reps ? "Change target" : "Set a target"}
+          </button>
+        )}
+      </div>
+      {target !== null && (
+        <div className="flex items-center gap-2">
+          <label className="flex items-center gap-2">
+            Reps to aim for
+            <input type="number" min={1} max={100} inputMode="numeric" className={`${inputClass} w-20`} value={target} onChange={(e) => setTargetDraft(e.target.value)} />
+          </label>
+          <Button
+            className="min-h-10"
+            onClick={() => {
+              const n = Number(target);
+              setTarget.mutate({ commitmentId: c.id, target_reps: target.trim() && n >= 1 ? Math.min(100, Math.round(n)) : null }, { onSuccess: () => setTargetDraft(null) });
+            }}
+          >
+            Save
+          </Button>
+          <Button variant="ghost" className="min-h-10" onClick={() => setTargetDraft(null)}>
+            Cancel
+          </Button>
+        </div>
+      )}
+      {note !== null && (
+        <div className="space-y-2">
+          <DictatedTextarea owner={`rep-${c.id}`} rows={2} placeholder="What happened? (optional)" value={note} onValue={setNote} />
+          <div className="flex gap-2">
+            <Button className="min-h-10" disabled={add.isPending} onClick={() => add.mutate({ commitmentId: c.id, note_md: note }, { onSuccess: () => setNote(null) })}>
+              Log it
+            </Button>
+            <Button variant="ghost" className="min-h-10" onClick={() => setNote(null)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+      {open && (
+        <ul className="space-y-1">
+          {mine.map((r) => (
+            <li key={r.id} className="flex items-baseline gap-2">
+              <span className="shrink-0 text-xs text-muted">{formatDay(r.done_on)}</span>
+              <span className="min-w-0 flex-1">{r.note_md || <span className="text-muted">No note</span>}</span>
+              <button type="button" className="min-h-8 shrink-0 text-xs text-muted underline" onClick={() => deferDelete("Deleted rep", [`rep:${r.id}`], () => del.mutate(r.id))}>
+                Delete
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Status error={add.error ?? del.error ?? setTarget.error} />
+    </div>
   );
 }
 

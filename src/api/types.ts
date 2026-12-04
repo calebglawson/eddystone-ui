@@ -67,6 +67,11 @@ export type Note = database.Note;
 export type CommitmentStatus = database.CommitmentStatus;
 export type CommitmentChange = database.CommitmentChange;
 export type Commitment = database.Commitment;
+/** One time the user practised an open commitment. */
+export type Rep = database.Rep;
+/** Something set aside to bring to therapy. */
+export type TherapyItem = database.TherapyItem;
+export type TherapyItemStatus = database.TherapyItemStatus;
 /** A PATCH: a key left out keeps the field, null clears it. */
 export type CommitmentPatch = Partial<Pick<Commitment, "description" | "due_on" | "due_time" | "status" | "outcome_md" | "helpfulness" | "goal_id">>;
 

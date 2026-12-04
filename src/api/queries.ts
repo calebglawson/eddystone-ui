@@ -12,6 +12,9 @@ import type {
   SkillDraft,
   Commitment,
   CommitmentPatch,
+  Rep,
+  TherapyItem,
+  TherapyItemStatus,
   Goal,
   GoalPatch,
   ProfileSuggestion,
@@ -58,6 +61,8 @@ export const keys = {
   sessions: ["sessions"],
   session: (id: number) => ["session", id],
   commitments: ["commitments"],
+  reps: ["reps"],
+  therapyItems: ["therapy-items"],
   goals: ["goals"],
   suggestions: ["suggestions"],
   documents: ["documents"],
@@ -502,3 +507,37 @@ export const useSaveDraft = () =>
   useDraftMutation(({ slug, markdown }: { slug: string; markdown: string }) => api.put<SkillDraft>(`/skill-drafts/${slug}`, { markdown }));
 export const useApproveDraft = () => useDraftMutation((slug: string) => api.post(`/skill-drafts/${slug}/approve`));
 export const useDeleteDraft = () => useDraftMutation((slug: string) => api.del(`/skill-drafts/${slug}`));
+
+// --- practice reps and the bring-to-therapy list
+
+export const useReps = () => useQuery({ queryKey: keys.reps, queryFn: () => api.get<Rep[]>("/reps"), refetchOnWindowFocus: true });
+export function useAddRep() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ commitmentId, note_md }: { commitmentId: number; note_md: string }) => api.post<Rep>(`/commitments/${commitmentId}/reps`, { note_md }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.reps }),
+  });
+}
+export function useDeleteRep() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: number) => api.del(`/reps/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: keys.reps }) });
+}
+export function useSetTargetReps() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ commitmentId, target_reps }: { commitmentId: number; target_reps: number | null }) => api.put<Commitment>(`/commitments/${commitmentId}/target-reps`, { target_reps }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.commitments }),
+  });
+}
+
+/** The open bring-to-therapy items; with all, the brought and dropped ones too. */
+export const useTherapyItems = (all = false) =>
+  useQuery({ queryKey: [...keys.therapyItems, all], queryFn: () => api.get<TherapyItem[]>(`/therapy-items${all ? "?all=1" : ""}`), refetchOnWindowFocus: true });
+function useTherapyMutation<V>(fn: (v: V) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: keys.therapyItems }) });
+}
+export const useAddTherapyItem = () => useTherapyMutation((body_md: string) => api.post<TherapyItem>("/therapy-items", { body_md }));
+export const useUpdateTherapyItem = () =>
+  useTherapyMutation(({ id, body_md, status }: { id: number; body_md: string; status: TherapyItemStatus }) => api.put<TherapyItem>(`/therapy-items/${id}`, { body_md, status }));
+export const useDeleteTherapyItem = () => useTherapyMutation((id: number) => api.del(`/therapy-items/${id}`));

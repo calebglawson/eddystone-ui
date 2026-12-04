@@ -4,7 +4,7 @@ import { useCommitments, useCreateCommitment, useGoals, useLibrary, useSaveGoal 
 import type { Commitment, Goal } from "../api/types";
 import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
-import { Button, Card, PageTitle, Status } from "../components/ui";
+import { Button, Card, Status } from "../components/ui";
 import { byDue, inputClass } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { useNarrow } from "../lib/useMedia";
@@ -48,7 +48,6 @@ export default function TryingPage() {
 
   return (
     <div className="space-y-8">
-      <PageTitle subtitle="Your goals and the things you're trying toward them. Eddy sees your active goals.">Trying</PageTitle>
       <Status loading={goals.isLoading || commitments.isLoading} error={goals.error ?? commitments.error} />
       {nothing && goals.data && <p className="text-muted">Goals and commitments suggested in sessions show up here.</p>}
 

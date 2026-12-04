@@ -141,6 +141,10 @@ export const SkillStatusDraft = "draft";
 export const SkillStatusApproved = "approved";
 export const SkillStatusRetired = "retired";
 export type SkillStatus = typeof SkillStatusDraft | typeof SkillStatusApproved | typeof SkillStatusRetired;
+export const TherapyItemStatusOpen = "open";
+export const TherapyItemStatusBrought = "brought";
+export const TherapyItemStatusDropped = "dropped";
+export type TherapyItemStatus = typeof TherapyItemStatusOpen | typeof TherapyItemStatusBrought | typeof TherapyItemStatusDropped;
 
 //////////
 // source: goals.go
@@ -420,6 +424,39 @@ export interface PersonFields {
 }
 
 //////////
+// source: practice.go
+
+/**
+ * Rep is one time the user practised an open commitment.
+ */
+export interface Rep {
+  id: number /* int64 */;
+  commitment_id: number /* int64 */;
+  session_id: number /* int64 */ | null; // the session Eddy logged it in; nil when the user did
+  done_on: Day;
+  note_md: string; // what happened, briefly
+  created_at: string /* RFC 3339 */;
+}
+/**
+ * RepCount is how many reps a commitment has and the day of the latest.
+ */
+export interface RepCount {
+  count: number /* int */;
+  last: Day;
+}
+/**
+ * TherapyItem is something set aside to bring to the user's therapist.
+ */
+export interface TherapyItem {
+  id: number /* int64 */;
+  body_md: string;
+  session_id: number /* int64 */ | null; // the session it came up in; nil when the user added it
+  status: TherapyItemStatus;
+  created_at: string /* RFC 3339 */;
+  resolved_at: string /* RFC 3339 */ | null;
+}
+
+//////////
 // source: recordings.go
 
 /**
@@ -543,6 +580,10 @@ export interface Commitment {
   helpfulness: number /* int16 */ | null;
   followed_up_at: string /* RFC 3339 */ | null;
   goal_id: number /* int64 */ | null;
+  /**
+   * TargetReps is how many practice reps it asks for, when it names a number.
+   */
+  target_reps: number /* int32 */ | null;
   created_at: string /* RFC 3339 */;
 }
 /**

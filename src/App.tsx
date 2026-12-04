@@ -4,7 +4,7 @@ import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useParams } from
 import Home from "./pages/Home";
 import { Tabs } from "./components/Tabs";
 import { PageTitle, Status } from "./components/ui";
-import { useApp, useDrafts } from "./api/queries";
+import { useApp, useDrafts, useTherapyItems } from "./api/queries";
 import { API_CONTRACT } from "./api/generated/contract";
 import { UndoToast } from "./components/UndoToast";
 import { useHidden } from "./lib/undo";
@@ -22,6 +22,7 @@ const LibraryPage = lazy(() => import("./pages/Library"));
 const DraftsPage = lazy(() => import("./pages/Drafts"));
 const SkillPage = lazy(() => import("./pages/Library").then((m) => ({ default: m.SkillPage })));
 const TryingPage = lazy(() => import("./pages/Trying"));
+const TherapyPage = lazy(() => import("./pages/Therapy"));
 const HistoryPage = lazy(() => import("./pages/History"));
 const SettingsPage = lazy(() => import("./pages/Settings"));
 const DocumentPage = lazy(() => import("./pages/DocumentPage"));
@@ -71,7 +72,10 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/sessions" element={<SessionsPage />} />
             <Route path="/sessions/:id" element={<SessionPage />} />
-            <Route path="/trying" element={<TryingPage />} />
+            <Route path="/trying" element={<TryingLayout />}>
+              <Route index element={<TryingPage />} />
+              <Route path="therapy" element={<TherapyPage />} />
+            </Route>
             <Route path="/goals" element={<Navigate to="/trying" replace />} />
             <Route path="/commitments" element={<Navigate to="/trying" replace />} />
             <Route path="/library" element={<LibraryLayout />}>
@@ -142,6 +146,24 @@ function InsightsLayout() {
         items={[
           { to: "/insights", label: "Check-ins", end: true },
           { to: "/insights/patterns", label: "Patterns" },
+        ]}
+      />
+      <Outlet />
+    </div>
+  );
+}
+
+function TryingLayout() {
+  const items = useTherapyItems();
+  const hidden = useHidden();
+  const count = items.data?.filter((t) => !hidden.has(`therapy:${t.id}`)).length ?? 0;
+  return (
+    <div>
+      <PageTitle subtitle="Your goals, the things you're trying toward them, and what to bring to therapy. Eddy sees all three.">Trying</PageTitle>
+      <Tabs
+        items={[
+          { to: "/trying", label: "Trying now", end: true },
+          { to: "/trying/therapy", label: count ? `For therapy (${count})` : "For therapy" },
         ]}
       />
       <Outlet />
