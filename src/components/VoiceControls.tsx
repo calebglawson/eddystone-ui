@@ -30,7 +30,8 @@ export function VoiceControls({ status, onModeChange }: { status: VoiceStatus; o
         </div>
       )}
       {status.speech && <SwitchRow label="Read replies aloud" checked={prefs.readAloud} onChange={(v) => update.mutate({ read_aloud: v })} />}
-      {status.speech && status.dictation && (
+      {/* Only matters when the mic listens while a reply is read aloud; the setting is kept either way. */}
+      {status.speech && status.dictation && mode === "talk" && prefs.readAloud && (
         <SwitchRow
           label="I'm wearing headphones"
           description="Talk over Eddy to interrupt. On speakers, Eddy needs clearer speech to stop, so it doesn't hear itself."
