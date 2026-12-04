@@ -5,8 +5,8 @@ import { formatDay } from "../format";
 const SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"];
 const GRID = "var(--color-line)";
 
-/** note: extra context for the value, e.g. "about Priya". */
-type Point = { date: string; value: number; note?: string };
+/** note: extra context for the value, e.g. "about Priya". estimate: inferred rather than given by the user. */
+type Point = { date: string; value: number; note?: string; estimate?: boolean };
 type Band = { min: number; max: number; label: string };
 
 /**
@@ -44,7 +44,10 @@ export function Sparkline({ points, min, max, bands = [], label }: { points: Poi
 /** Monthly counts as thin columns, oldest to newest; each column's title gives month and count. */
 export type Series = { name: string; points: Point[] };
 
-/** Several series on one shared 0..max scale over time, with a legend, crosshair tooltip and a table view. */
+/**
+ * Several series on one shared 0..max scale over time, with a legend, crosshair tooltip and a table view.
+ * Estimated points are hollow and joined by a faint dashed line; the solid line joins only the given values.
+ */
 export function MultiLineChart({ series, max, unit = "" }: { series: Series[]; max: number; unit?: string }) {
   const [hover, setHover] = useState<string | null>(null);
   const [table, setTable] = useState(false);
@@ -64,7 +67,12 @@ export function MultiLineChart({ series, max, unit = "" }: { series: Series[]; m
     const px = ((e.clientX - rect.left) / rect.width) * W;
     setHover(dates.reduce((best, d) => (Math.abs(x(d) - px) < Math.abs(x(best) - px) ? d : best), dates[0]));
   }
-  const at = (s: Series, d: string) => s.points.find((p) => p.date === d)?.value;
+  const at = (s: Series, d: string) => {
+    const p = s.points.find((p) => p.date === d);
+    return p && (p.estimate ? `~${p.value}` : p.value);
+  };
+  const anyEstimate = series.some((s) => s.points.some((p) => p.estimate));
+  const line = (pts: Point[]) => pts.map((p) => `${x(p.date)},${y(p.value)}`).join(" ");
   const noteAt = (s: Series, d: string) => s.points.find((p) => p.date === d)?.note;
 
   return (
@@ -76,6 +84,14 @@ export function MultiLineChart({ series, max, unit = "" }: { series: Series[]; m
             {s.name}
           </li>
         ))}
+        {anyEstimate && (
+          <li className="flex items-center gap-1.5">
+            <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" aria-hidden>
+              <circle cx={5} cy={5} r={3.5} fill="none" stroke="currentColor" strokeWidth={1.5} />
+            </svg>
+            ~ estimated
+          </li>
+        )}
       </ul>
       {table ? (
         <div className="overflow-x-auto">
@@ -125,12 +141,19 @@ export function MultiLineChart({ series, max, unit = "" }: { series: Series[]; m
             {hover && <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={H - PAD.bottom} stroke="var(--color-muted)" strokeWidth={1} strokeDasharray="3 3" />}
             {series.map((s, i) => (
               <g key={s.name}>
-                {s.points.length > 1 && (
-                  <polyline fill="none" stroke={SERIES[i]} strokeWidth={2} strokeLinejoin="round" points={s.points.map((p) => `${x(p.date)},${y(p.value)}`).join(" ")} />
+                {s.points.length > 1 && s.points.some((p) => p.estimate) && (
+                  <polyline fill="none" stroke={SERIES[i]} strokeOpacity={0.45} strokeWidth={1.5} strokeDasharray="4 4" strokeLinejoin="round" points={line(s.points)} />
                 )}
-                {s.points.map((p) => (
-                  <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={4} fill={SERIES[i]} stroke="var(--color-card)" strokeWidth={2} />
-                ))}
+                {s.points.filter((p) => !p.estimate).length > 1 && (
+                  <polyline fill="none" stroke={SERIES[i]} strokeWidth={2} strokeLinejoin="round" points={line(s.points.filter((p) => !p.estimate))} />
+                )}
+                {s.points.map((p) =>
+                  p.estimate ? (
+                    <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={4} fill="var(--color-card)" stroke={SERIES[i]} strokeWidth={2} />
+                  ) : (
+                    <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={4} fill={SERIES[i]} stroke="var(--color-card)" strokeWidth={2} />
+                  ),
+                )}
               </g>
             ))}
           </svg>

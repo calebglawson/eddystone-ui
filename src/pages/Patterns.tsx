@@ -23,7 +23,9 @@ export default function PatternsPage() {
 
       <section>
         <h2 className="mb-1 font-semibold">Feelings over time</h2>
-        <p className="mb-2 text-xs text-muted">The {TOP_FEELINGS} feelings named most often, 0-10, highest per day. Your own rating where you gave one.</p>
+        <p className="mb-2 text-xs text-muted">
+          The {TOP_FEELINGS} feelings named most often, 0-10, highest per day. Filled dots and solid lines are ratings you gave; hollow dots (~) are estimated from what you said.
+        </p>
         {patterns.data?.feelings.length === 0 ? <p className="text-sm text-muted">Feelings appear after sessions end.</p> : <Feelings points={feelings} />}
       </section>
 
@@ -51,16 +53,19 @@ export default function PatternsPage() {
 type FeelingPoint = { date: string; session_id: number; name: string; about: string; person_id?: number | null; intensity: number; rated?: boolean };
 
 /**
- * One line per feeling, whoever it was about. Same-day sessions merge (highest wins), and
- * only feelings from two or more days get a line; the rest are listed by name.
+ * One line per feeling, whoever it was about. Same-day sessions merge: the highest of your own
+ * ratings that day, or the highest estimate when you gave none. Only feelings from two or more
+ * days get a line; the rest are listed by name.
  */
 function feelingSeries(points: FeelingPoint[]): { series: Series[]; once: string[] } {
-  const byName = new Map<string, Map<string, { value: number; about: Set<string> }>>();
+  const byName = new Map<string, Map<string, { value: number; rated: boolean; about: Set<string> }>>();
   for (const p of points) {
     const day = dayOf(p.date);
     const days = byName.get(p.name) ?? new Map();
-    const cur = days.get(day) ?? { value: 0, about: new Set<string>() };
-    cur.value = Math.max(cur.value, p.intensity);
+    const cur = days.get(day) ?? { value: 0, rated: false, about: new Set<string>() };
+    const rated = Boolean(p.rated);
+    if (rated && !cur.rated) [cur.value, cur.rated] = [p.intensity, true];
+    else if (rated === cur.rated) cur.value = Math.max(cur.value, p.intensity);
     if (p.about) cur.about.add(p.about);
     days.set(day, cur);
     byName.set(p.name, days);
@@ -72,7 +77,7 @@ function feelingSeries(points: FeelingPoint[]): { series: Series[]; once: string
     .map(([name, days]) => ({
       name,
       points: [...days]
-        .map(([date, v]) => ({ date, value: v.value, note: v.about.size ? `about ${[...v.about].join(", ")}` : undefined }))
+        .map(([date, v]) => ({ date, value: v.value, estimate: !v.rated, note: v.about.size ? `about ${[...v.about].join(", ")}` : undefined }))
         .sort((a, b) => a.date.localeCompare(b.date)),
     }));
   const once = ranked.filter(([, days]) => days.size === 1).map(([name]) => name);
