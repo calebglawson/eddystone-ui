@@ -51,13 +51,15 @@ export function SessionBar(props: {
   onToggleComposer: (() => void) | null;
   /** The attach button, shown in the row while the composer is closed. */
   attach: ReactNode;
+  /** Shown first in the row, such as the composer's Dictate button, so it needs no row of its own. */
+  lead?: ReactNode;
   settings: ReactNode | null;
   context: ContextUse | null;
   children: ReactNode;
 }) {
   const contextNote = contextNotice(props.context);
   // With nothing to say and no voice controls, the row would only push the composer up. The status stays mounted for aria-live.
-  const rowEmpty = !props.state && !contextNote && !props.undo && !props.speaking && !props.mic && !props.onToggleComposer && !props.settings;
+  const rowEmpty = !props.lead && !props.state && !contextNote && !props.undo && !props.speaking && !props.mic && !props.onToggleComposer && !props.settings;
   const ref = useRef<HTMLDivElement>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -83,6 +85,7 @@ export function SessionBar(props: {
     <div ref={ref} className="sticky bottom-[var(--tabbar-h,0px)] z-10 -mx-(--gutter) -mb-6 space-y-2 border-t border-line bg-paper px-(--gutter) pb-3 pt-2">
       {settingsOpen && props.settings && <div className="rounded-lg border border-line bg-card p-3 text-sm">{props.settings}</div>}
       <div className={`flex items-center gap-2 ${rowEmpty ? "hidden" : ""}`}>
+        {props.lead}
         <span role="status" aria-live="polite" className="inline-flex min-h-10 min-w-0 flex-1 items-center gap-2 font-medium">
           {props.state && (
             <>

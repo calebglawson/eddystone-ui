@@ -10,7 +10,8 @@ function elapsed(since: number | null) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export function DictationButton({ owner, onText }: { owner: string; onText: (text: string) => void }) {
+/** compact: just the button, for a bar whose status line already says what the mic is doing. */
+export function DictationButton({ owner, onText, compact = false }: { owner: string; onText: (text: string) => void; compact?: boolean }) {
   const status = useVoiceStatus();
   const d = useDictation();
   const [, tick] = useState(0);
@@ -23,11 +24,15 @@ export function DictationButton({ owner, onText }: { owner: string; onText: (tex
   if (!status.data?.dictation) return null;
 
   const busy = mine && d.phase !== "off" && d.phase !== "error";
-  const label = !mine
+  const label = compact
+    ? busy
+      ? "Finish"
+      : "Dictate"
+    : !mine
     ? "Dictate"
     : { off: "Dictate", starting: "Starting mic…", listening: "Listening…", recording: `Recording ${elapsed(d.startedAt)}`, transcribing: "Transcribing…", error: "Dictate" }[d.phase];
   return (
-    <span className="inline-flex items-center gap-2 text-xs">
+    <span className={`inline-flex items-center gap-2 ${compact ? "shrink-0 text-sm" : "text-xs"}`}>
       <button
         type="button"
         aria-label={busy ? "Stop dictation" : "Start dictation"}
@@ -38,8 +43,8 @@ export function DictationButton({ owner, onText }: { owner: string; onText: (tex
         <span className={`h-2 w-2 rounded-full ${mine && d.phase === "recording" ? "animate-pulse bg-red-600" : "bg-water"}`} />
         {label}
       </button>
-      {mine && d.phase === "transcribing" && <WakingHint />}
-      {mine && d.phase === "error" && <span className="text-danger">{d.error}</span>}
+      {!compact && mine && d.phase === "transcribing" && <WakingHint />}
+      {!compact && mine && d.phase === "error" && <span className="text-danger">{d.error}</span>}
     </span>
   );
 }

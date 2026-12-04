@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
-import { DictatedTextarea } from "../components/Dictation";
+import { DictatedTextarea, DictationButton } from "../components/Dictation";
 import { insertAt } from "../lib/text";
 import { useSmoothText } from "../lib/useSmoothText";
 import { SpeakButton } from "../components/SpeakButton";
@@ -15,7 +15,7 @@ import { begin, end as endSpeech, playedMs, playerState, push, stopSpeaking, sto
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../components/icons";
-import { useWide } from "../lib/useMedia";
+import { useNarrow, useWide } from "../lib/useMedia";
 import { Disconnected, discardReply, resumeStream, stopReply, streamGreeting, streamMessage } from "../api/client";
 import { keys, useDeleteSession, useEndSession, usePeople, useProfile, useSession, useSkillTitle, useUploadDocuments } from "../api/queries";
 import { deferDelete } from "../lib/undo";
@@ -90,6 +90,7 @@ export default function SessionPage() {
   const navigate = useNavigate();
   // Desktop: cards waiting for a decision, and the note, sit in a side rail beside the conversation.
   const wide = useWide();
+  const narrow = useNarrow();
   // The draft survives a reload or leaving the page, per session.
   const [draft, setDraft] = useState(() => localStorage.getItem(draftKey(id)) ?? "");
   // Files picked with + for the next message.
@@ -650,6 +651,8 @@ export default function SessionPage() {
           composerOpen={composerOpen}
           onToggleComposer={micOn ? () => setTyping(!typing) : null}
           attach={attachButton}
+          // Dictate sits in the bar's row rather than under the text box, so typing on a phone takes two rows, not three.
+          lead={composerOpen && !micOn && voice.data?.dictation ? <DictationButton compact owner="composer" onText={appendToDraft} /> : null}
           context={ended ? null : (liveContext ?? detail.data?.context ?? null)}
           settings={
             hasVoice && voice.data ? (
@@ -680,13 +683,13 @@ export default function SessionPage() {
             <div className="min-w-0 flex-1">
               <DictatedTextarea
                 owner="composer"
-                noDictation={micOn}
-                rows={1}
+                noDictation
+                rows={narrow ? 2 : 1}
                 autoGrow
                 autoFocus={typing}
                 className="resize-none"
                 placeholder={
-                  (voice.data?.dictation && !micOn ? "Write or dictate (Space when not typing)" : "Write here") +
+                  (voice.data?.dictation && !micOn && !narrow ? "Write or dictate (Space when not typing)" : "Write here") +
                   (enterSends() ? ". Enter to send, Shift+Enter for a new line." : "")
                 }
                 value={draft}
