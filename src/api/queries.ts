@@ -110,10 +110,15 @@ export const useQuestionnaireResponses = (code: string) =>
   useQuery({ queryKey: keys.responses(code), queryFn: () => api.get<QuestionnaireResponse[]>(`/questionnaires/${code}/responses`) });
 export const usePatterns = () => useQuery({ queryKey: keys.patterns, queryFn: () => api.get<Patterns>("/insights/patterns") });
 export const useLibrary = () => useQuery({ queryKey: keys.library, queryFn: () => api.get<Skill[]>("/library") });
-/** Looks up a skill's title by slug, falling back to the slug while the library loads or for retired skills. */
+/** "slow-exhale" as "Slow exhale", for a skill the library doesn't list. */
+const deslug = (slug: string) => {
+  const words = slug.replace(/-/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+/** Looks up a skill's title by slug, falling back to a readable slug while the library loads or for retired skills. */
 export function useSkillTitle() {
   const lib = useLibrary();
-  return (slug: string) => lib.data?.find((s) => s.slug === slug)?.title ?? slug;
+  return (slug: string) => lib.data?.find((s) => s.slug === slug)?.title ?? deslug(slug);
 }
 /** Full-text search over what was said in sessions and their notes; idle under 3 characters. */
 export const useSessionSearch = (q: string) =>
@@ -175,7 +180,11 @@ export function useMergeSkills() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (slugs: string[]) => api.post<MergeResult>("/library/merge", { slugs }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.drafts }),
+    // The suggestion leaves the open list once its draft is written.
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.drafts });
+      qc.invalidateQueries({ queryKey: keys.overlaps });
+    },
   });
 }
 
@@ -484,6 +493,8 @@ function useDraftMutation<V>(fn: (v: V) => Promise<unknown>) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: keys.drafts });
       qc.invalidateQueries({ queryKey: keys.library });
+      // Approving a merged draft closes its suggestion; discarding one reopens it.
+      qc.invalidateQueries({ queryKey: keys.overlaps });
     },
   });
 }
