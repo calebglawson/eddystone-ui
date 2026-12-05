@@ -14,11 +14,41 @@ export default function SettingsPage() {
       <p className="text-sm text-muted">Saved on your server, so they stay put in any browser, even one that clears its storage.</p>
       <Appearance />
       <TimeZone />
+      <SessionCheckIn />
       <Voice />
       <DebriefOffers />
       <GuidedSetup />
       <About />
     </div>
+  );
+}
+
+/** How long a session runs before Eddy asks, once, whether to keep going. */
+function SessionCheckIn() {
+  const minutes = useSettings().data?.session_check_in_minutes;
+  const update = useUpdateSettings();
+  if (minutes === undefined) return null;
+  const options = [0, 45, 60, 90, 120];
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold">Check in during long sessions</h2>
+      <Card className="space-y-2">
+        <p className="text-sm text-muted">After this much active time in one session, Eddy asks once whether to keep going; you decide.</p>
+        <select
+          aria-label="Check in during long sessions"
+          className={inputClass}
+          value={minutes}
+          onChange={(e) => update.mutate({ session_check_in_minutes: Number(e.target.value) })}
+        >
+          {(options.includes(minutes) ? options : [...options, minutes].sort((a, b) => a - b)).map((m) => (
+            <option key={m} value={m}>
+              {m === 0 ? "Off" : `After ${m} minutes`}
+            </option>
+          ))}
+        </select>
+        {update.error && <Status error={update.error} />}
+      </Card>
+    </section>
   );
 }
 
