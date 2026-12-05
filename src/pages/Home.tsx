@@ -103,7 +103,7 @@ export default function Home() {
 
       {trying.length > 0 && (
         <section>
-          <SectionHead title="Things you're trying" to="/trying" more={`All ${trying.length}`} />
+          <SectionHead className="mb-2" title="Things you're trying" to="/trying" more={`All ${trying.length}`} />
           <div className="divide-y divide-line rounded-xl border border-line bg-card">
             {trying.slice(0, HOME_ROWS).map((c) => (
               <Link key={c.id} to={`/trying#c-${c.id}`} className="flex items-baseline justify-between gap-3 px-4 py-3 hover:bg-water-soft/40">
@@ -122,7 +122,7 @@ export default function Home() {
 
       {therapy.length > 0 && (
         <section>
-          <SectionHead title="Bring to therapy" to="/trying/therapy" more={`All ${therapy.length}`} />
+          <SectionHead className="mb-2" title="Bring to therapy" to="/trying/therapy" more={`All ${therapy.length}`} />
           <div className="divide-y divide-line rounded-xl border border-line bg-card">
             {therapy.slice(0, HOME_ROWS).map((t) => (
               <Link key={t.id} to={`/trying/therapy#t-${t.id}`} className="block px-4 py-3 hover:bg-water-soft/40">
@@ -136,7 +136,7 @@ export default function Home() {
       </div>
 
       <section>
-        <SectionHead title="Recent sessions" to="/sessions" more={allSessions.length ? `All ${allSessions.length}` : null} />
+        <SectionHead className="mb-2" title="Recent sessions" to="/sessions" more={allSessions.length ? `All ${allSessions.length}` : null} />
         <Status loading={sessions.isLoading} error={sessions.error} />
         {sessions.data?.length === 0 && <p className="text-sm text-muted">No sessions yet.</p>}
         {recent.length > 0 && (

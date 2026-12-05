@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useExplain, useQuestionnaire, useQuestionnaireResponses, useSubmitResponse } from "../api/queries";
 import type { QuestionnaireDefinition, QuestionnaireResponse, ScoreMeta, Scored } from "../api/types";
 import { LineChart } from "../components/LineChart";
-import { BackLink, Button, Card, Markdown, PageTitle, Status, SwitchRow } from "../components/ui";
+import { BackLink, Button, Card, Markdown, PageTitle, SectionHead, Status, SwitchRow } from "../components/ui";
 import { formatDateTime } from "../format";
 import { CrisisCard } from "../components/Notice";
 
@@ -122,7 +122,7 @@ function Questionnaire({ def, onDone }: { def: QuestionnaireDefinition; onDone: 
     <div className="space-y-4">
       {def.about && answered === 0 && (
         <Card className="bg-water-soft/40 text-sm">
-          <h2 className="mb-1 font-semibold">About this questionnaire</h2>
+          <SectionHead title="About this questionnaire" className="mb-1" />
           <p>
             {def.about} {items.length} questions.
           </p>
@@ -210,7 +210,7 @@ function Results({ def, responses, onRetake }: { def: QuestionnaireDefinition; r
       )}
       {def.about && (
         <Card className="bg-water-soft/40 text-sm">
-          <h2 className="mb-1 font-semibold">How to read this</h2>
+          <SectionHead title="How to read this" className="mb-1" />
           <p>{def.about}</p>
         </Card>
       )}
@@ -223,7 +223,7 @@ function Results({ def, responses, onRetake }: { def: QuestionnaireDefinition; r
         return (
           <Card key={s.code} className="space-y-3">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-semibold">{s.name}</h2>
+              <SectionHead title={<>{s.name}</>} />
               <span className="text-sm">
                 <span className="text-lg font-semibold">{s.raw}</span> <span className="text-muted">({s.min}-{s.max})</span>
                 {s.band && <span className="ml-2 rounded-full bg-paper px-2 py-0.5 text-xs">{s.band}</span>}
@@ -312,7 +312,7 @@ function Explanation({ code, response }: { code: string; response: Questionnaire
   return (
     <Card className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">What this might mean for you</h2>
+        <SectionHead title="What this might mean for you" />
         <Button variant={response.explanation_md ? "ghost" : "primary"} disabled={explain.isPending} onClick={() => explain.mutate(response.id)}>
           {explain.isPending ? "Writing…" : response.explanation_md ? "Regenerate" : "Explain my results"}
         </Button>

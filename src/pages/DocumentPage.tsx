@@ -1,6 +1,6 @@
 import { useParams } from "react-router-dom";
 import { useDocument, useResummarize } from "../api/queries";
-import { BackLink, Button, Card, Markdown, PageTitle, Status } from "../components/ui";
+import { BackLink, Button, Card, Markdown, PageTitle, SectionHead, Status } from "../components/ui";
 import { formatDayTime } from "../format";
 
 export default function DocumentPage() {
@@ -36,7 +36,7 @@ export default function DocumentPage() {
       {d.has_image && <img src={`/api/documents/${d.id}/image`} alt={d.title} className="max-h-[70vh] rounded-xl border border-line" />}
       {d.status === "pending" && <p className="text-muted">Summarizing…</p>}
       {d.status === "recording" && <p className="text-muted">This recording hasn't been saved yet. Finish it from Import and Export.</p>}
-      {d.status === "failed" && <p className="text-danger">{d.error}</p>}
+      {d.status === "failed" && <p className="text-sm text-danger">{d.error}</p>}
       {d.untranscribed_audio > 0 && (
         <p className="text-sm text-muted">
           {d.untranscribed_audio === 1 ? "1 voice message wasn't" : `${d.untranscribed_audio} voice messages weren't`} transcribed: speech-to-text
@@ -53,7 +53,7 @@ export default function DocumentPage() {
           <List title="Homework and suggestions" items={g.homework} />
           {g.key_moments.length > 0 && (
             <section>
-              <h2 className="mb-2 font-semibold">Key moments</h2>
+              <SectionHead title="Key moments" className="mb-2" />
               <ol className="list-decimal pl-7 marker:text-sm marker:text-muted space-y-2">
                 {g.key_moments.map((m, i) => (
                   <li key={i}>
@@ -86,7 +86,7 @@ function List({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <section>
-      <h2 className="mb-1 font-semibold">{title}</h2>
+      <SectionHead title={<>{title}</>} className="mb-1" />
       <ol className="list-decimal space-y-1 pl-5 text-sm">
         {items.map((x) => (
           <li key={x}>{x}</li>

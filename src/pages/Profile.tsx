@@ -5,7 +5,7 @@ import { IdentityFields, IdentityLine, PeopleSection } from "../components/Peopl
 import { PersonalitySection } from "../components/PersonalitySection";
 import { SuggestionCard } from "../components/SuggestionCard";
 import type { Identity, TimelineEvent, TimelineInput } from "../api/types";
-import { Button, Card, Clamped, Markdown, Status } from "../components/ui";
+import { Button, Card, Clamped, Markdown, SectionHead, Status } from "../components/ui";
 import { formatDateTime, formatDayTime, inputClass } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { deferDelete, useHidden } from "../lib/undo";
@@ -33,7 +33,7 @@ function PendingSuggestions() {
   if (!list.length) return null;
   return (
     <section className="space-y-2">
-      <h2 className="font-semibold">Suggested additions</h2>
+      <SectionHead title="Suggested additions" />
       <ol className="space-y-2">
         {list.map((s) => (
           <li key={s.id}>
@@ -54,7 +54,7 @@ function MemorySection() {
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="font-semibold">Eddy's notes</h2>
+        <SectionHead title="Eddy's notes" />
         {draft === null && (
           <Button variant="ghost" onClick={() => setDraft(m.body_md)}>
             Edit
@@ -112,7 +112,7 @@ function AboutYou() {
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="font-semibold">About you</h2>
+        <SectionHead title="About you" />
         {draft === null && (
           <Button variant="ghost" onClick={edit}>
             Edit
@@ -211,7 +211,7 @@ function Timeline() {
   return (
     <section>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Life timeline</h2>
+        <SectionHead title="Life timeline" />
         {!editing && (
           <Button variant="ghost" onClick={() => setEditing(emptyEvent)}>
             Add event

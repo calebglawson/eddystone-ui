@@ -3,7 +3,7 @@ import { SettingsSync } from "./lib/settings";
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 import Home from "./pages/Home";
 import { Tabs } from "./components/Tabs";
-import { PageTitle, Status } from "./components/ui";
+import { Button, PageTitle, Status } from "./components/ui";
 import { useApp, useDrafts, useTherapyItems, useTimeUse } from "./api/queries";
 import { API_CONTRACT } from "./api/generated/contract";
 import { UndoToast } from "./components/UndoToast";
@@ -247,9 +247,7 @@ class PageErrors extends Component<{ resetKey: string; children: ReactNode }, { 
       <div className="space-y-3">
         <p className="font-medium">{stale ? "Eddystone was updated." : "Something went wrong on this page."}</p>
         {!stale && <p className="text-sm text-muted">{error.message}</p>}
-        <button type="button" className="min-h-10 rounded-lg bg-water px-4 text-sm font-medium text-on-water" onClick={() => location.reload()}>
-          Reload
-        </button>
+        <Button onClick={() => location.reload()}>Reload</Button>
       </div>
     );
   }

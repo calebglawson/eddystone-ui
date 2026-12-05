@@ -106,7 +106,7 @@ export default function RecordPage() {
               ) : (
                 <Button onClick={() => void stop()}>Stop & save</Button>
               )}
-              <button className="min-h-10 px-2 text-xs underline" onClick={() => setShowText((v) => !v)}>
+              <button type="button" className="min-h-10 px-2 text-xs underline" onClick={() => setShowText((v) => !v)}>
                 {showText ? "Hide live transcript" : "Show live transcript"}
               </button>
               {showText && (

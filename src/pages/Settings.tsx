@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useCreateSession, useSessions } from "../api/queries";
 import { VoiceControls } from "../components/VoiceControls";
 import { Glossary } from "../components/Glossary";
-import { Button, Card, Segmented, Status, SwitchRow } from "../components/ui";
+import { Button, Card, SectionHead, Segmented, Status, SwitchRow } from "../components/ui";
 import { deviceTimeZone, usePrefs, useSettings, useUpdateSettings } from "../lib/settings";
 import { inputClass } from "../format";
 import type { Theme } from "../lib/theme";
@@ -35,7 +35,7 @@ function TimeZone() {
   const options = ZONES.includes(zone) || !zone ? ZONES : [zone, ...ZONES];
   return (
     <section className="space-y-2">
-      <h2 className="font-semibold">Time zone</h2>
+      <SectionHead title="Time zone" />
       <Card className="space-y-2">
         <p className="text-sm text-muted">Eddy's sense of today, dates in the app and reminders follow it.</p>
         <select aria-label="Time zone" className={inputClass} value={zone} onChange={(e) => update.mutate({ time_zone: e.target.value })}>
@@ -65,7 +65,7 @@ function Appearance() {
   const update = useUpdateSettings();
   return (
     <section className="space-y-2">
-      <h2 className="font-semibold">Appearance</h2>
+      <SectionHead title="Appearance" />
       <Card className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">System follows your device's light or dark setting.</p>
         <Segmented<Theme>
@@ -88,7 +88,7 @@ function Voice() {
   const s = status.data;
   return (
     <section className="space-y-2">
-      <h2 className="font-semibold">Voice</h2>
+      <SectionHead title="Voice" />
       <Card className="space-y-2">
         <Status loading={status.isLoading} error={status.error} />
         {s && (s.dictation || s.speech) ? (
@@ -110,7 +110,7 @@ function DebriefOffers() {
   const update = useUpdateSettings();
   return (
     <section className="space-y-2">
-      <h2 className="font-semibold">Debrief offers</h2>
+      <SectionHead title="Debrief offers" />
       <Card>
         <SwitchRow
           label="Offer to talk through new imports"
@@ -130,7 +130,7 @@ function GuidedSetup() {
   const inProgress = useSessions().data?.find((s) => !s.ended_at);
   return (
     <section className="space-y-2">
-      <h2 className="font-semibold">Guided setup</h2>
+      <SectionHead title="Guided setup" />
       <Card className="space-y-2">
         <p className="text-sm text-muted">A session that walks through your profile again, the way your first one did.</p>
         {inProgress ? (
@@ -155,7 +155,7 @@ function About() {
   const link = "text-water underline";
   return (
     <section className="space-y-2">
-      <h2 className="font-semibold">About</h2>
+      <SectionHead title="About" />
       <Card className="space-y-2 text-sm">
         <p>
           Eddystone <span className="font-medium">{__APP_VERSION__}</span>

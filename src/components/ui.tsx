@@ -90,9 +90,9 @@ export function PageTitle({ children, subtitle }: { children: ReactNode; subtitl
 }
 
 /** A section's h2, with an optional link to see more on the right. */
-export function SectionHead({ title, to, more }: { title: ReactNode; to?: string; more?: string | null }) {
+export function SectionHead({ title, to, more, className = "" }: { title: ReactNode; to?: string; more?: string | null; className?: string }) {
   return (
-    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+    <div className={`flex flex-wrap items-center justify-between gap-2 ${className}`}>
       <h2 className="font-semibold">{title}</h2>
       {to && more && (
         <Link to={to} className={`${linkClass} text-sm`}>

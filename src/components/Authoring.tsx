@@ -15,7 +15,7 @@ import {
 import type { Book, DraftJob, PageRange, SkillDraft } from "../api/types";
 import { inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
-import { Button, Card, Checkbox, FileButton, Markdown, Status, SubHead } from "./ui";
+import { Button, Card, Checkbox, FileButton, Markdown, SectionHead, Status, SubHead } from "./ui";
 import { parseDraft } from "../lib/drafts";
 
 /** Books to draft from: one row each with its drafting status, and a page-range form opened from the row. */
@@ -45,7 +45,7 @@ export function Books() {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Books</h2>
+        <SectionHead title="Books" />
         {enabled && (
           <Button variant="ghost" aria-expanded={adding} onClick={() => setAdding(!adding)}>
             {adding ? "Cancel" : "Add a book"}
@@ -239,7 +239,7 @@ export function Drafts() {
   if (!list.length)
     return (
       <section>
-        <h2 className="mb-1 font-semibold">Drafts to review</h2>
+        <SectionHead title="Drafts to review" className="mb-1" />
         <p className="text-sm text-muted">No drafts waiting. Draft skills from a book below.</p>
       </section>
     );
@@ -273,7 +273,7 @@ export function Drafts() {
 
   return (
     <section>
-      <h2 className="mb-1 font-semibold">Drafts to review ({list.length})</h2>
+      <SectionHead title={<>Drafts to review ({list.length})</>} className="mb-1" />
       <p className="mb-3 text-sm text-muted">Check each against the book, edit as needed, then approve it into the library.</p>
       <div className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) mb-3 flex flex-wrap items-center gap-2 border-b border-line bg-paper px-(--gutter) py-2 text-sm">
         <label className="flex min-h-10 items-center gap-2">
@@ -318,7 +318,7 @@ function DraftEditor({ draft, selected, onToggle }: { draft: SkillDraft; selecte
     <Card className={selected ? "border-water" : ""}>
       <div className="flex items-start gap-3">
         <Checkbox aria-label={`Select ${parsed.title || draft.slug}`} checked={selected} onChange={onToggle} />
-        <button className="min-w-0 flex-1 text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="font-medium hover:underline">{parsed.title || draft.slug}</span>
           {parsed.framework && <span className="ml-2 text-xs text-muted">{parsed.framework}</span>}
           {parsed.when && <span className="mt-0.5 block text-sm text-muted">{parsed.when}</span>}

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useDeleteTerm, useGlossary, useSaveTerm } from "../api/queries";
 import { inputClass } from "../format";
-import { Button, Status } from "./ui";
+import { Button, Status, SubHead } from "./ui";
+import { deferDelete, useHidden } from "../lib/undo";
 
 const empty = { term: "", say_as: "" };
 
@@ -10,6 +11,8 @@ export function Glossary() {
   const terms = useGlossary();
   const save = useSaveTerm();
   const del = useDeleteTerm();
+  const hidden = useHidden();
+  const list = (terms.data ?? []).filter((t) => !hidden.has(`term:${t.id}`));
   const [draft, setDraft] = useState(empty);
   const [editing, setEditing] = useState<number | undefined>();
   const ready = draft.term.trim() !== "" && draft.say_as.trim() !== "";
@@ -26,12 +29,12 @@ export function Glossary() {
 
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-medium">Glossary</h3>
+      <SubHead>Glossary</SubHead>
       <p className="text-xs text-muted">How replies read aloud should say a term, like an acronym. Capitals count: QA isn't Qa. Eddy can suggest these too.</p>
       <Status loading={terms.isLoading} error={terms.error} />
-      {terms.data && terms.data.length > 0 && (
-        <ul className="divide-y divide-line rounded-lg border border-line text-sm">
-          {terms.data.map((t) => (
+      {list.length > 0 && (
+        <ul className="divide-y divide-line rounded-xl border border-line bg-card text-sm">
+          {list.map((t) => (
             <li key={t.id} className="flex items-center justify-between gap-3 px-3 py-2">
               <span className="min-w-0">
                 <span className="font-medium">{t.term}</span> <span className="text-muted">· said like “{t.say_as}”</span>
@@ -46,7 +49,7 @@ export function Glossary() {
                 >
                   Edit
                 </Button>
-                <Button variant="ghost" onClick={() => del.mutate(t.id)} disabled={del.isPending}>
+                <Button variant="ghost" onClick={() => deferDelete(`Deleted "${t.term}"`, [`term:${t.id}`], () => del.mutate(t.id))}>
                   Delete
                 </Button>
               </span>

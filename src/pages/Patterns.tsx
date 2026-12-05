@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { usePatterns, usePeople } from "../api/queries";
 import type { Person } from "../api/types";
 import { MultiLineChart, type Series } from "../components/Charts";
-import { ShowMore, Status } from "../components/ui";
+import { SectionHead, ShowMore, Status } from "../components/ui";
 import { TidyThemes } from "../components/Upkeep";
 import { dayOf, formatDay } from "../format";
 
@@ -22,7 +22,7 @@ export default function PatternsPage() {
       <Status loading={patterns.isLoading} error={patterns.error} />
 
       <section>
-        <h2 className="mb-1 font-semibold">Feelings over time</h2>
+        <SectionHead title="Feelings over time" className="mb-1" />
         <p className="mb-2 text-xs text-muted">
           The {TOP_FEELINGS} feelings named most often, 0-10, highest per day. Filled dots and solid lines are ratings you gave; hollow dots (~) are estimated from what you said.
         </p>
@@ -32,7 +32,7 @@ export default function PatternsPage() {
 
       <section className="space-y-4">
         <div>
-          <h2 className="mb-1 font-semibold">People and topics</h2>
+          <SectionHead title="People and topics" className="mb-1" />
           <p className="text-xs text-muted">Who and what your feelings were about in the last {ABOUT_DAYS} days.</p>
         </div>
         {patterns.data && about.length === 0 && <p className="text-sm text-muted">Nothing named yet.</p>}
@@ -41,7 +41,7 @@ export default function PatternsPage() {
       </section>
 
       <section>
-        <h2 className="mb-1 font-semibold">Recurring themes</h2>
+        <SectionHead title="Recurring themes" className="mb-1" />
         <p className="mb-2 text-xs text-muted">How often each theme appears, by month.</p>
         {patterns.data?.themes.length === 0 && <p className="text-sm text-muted">Themes appear after sessions end or imports are summarized.</p>}
         <Themes themes={patterns.data?.themes ?? []} />

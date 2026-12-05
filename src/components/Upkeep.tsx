@@ -15,7 +15,7 @@ import {
 import type { MergeSuggestion, TagChange } from "../api/types";
 import { parseDraft } from "../lib/drafts";
 import { deferDelete, useHidden } from "../lib/undo";
-import { Button, Card, Markdown, Status } from "./ui";
+import { Button, Card, Markdown, SectionHead, Status } from "./ui";
 
 /** Groups of skills Claude found overlapping, each with Merge (writes a draft for review) and Dismiss. */
 export function Overlaps() {
@@ -25,7 +25,7 @@ export function Overlaps() {
   const list = (overlaps.data ?? []).filter((g) => !hidden.has(`overlap:${g.id}`));
   return (
     <section className="space-y-2">
-      <h2 className="font-semibold">Overlapping skills{list.length > 0 && ` (${list.length})`}</h2>
+      <SectionHead title={<>Overlapping skills{list.length > 0 && ` (${list.length})`}</>} />
       <p className="text-sm text-muted">Skills that cover the same ground. Merging writes one combined draft above; nothing changes until you approve it.</p>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="ghost" className="min-h-10" disabled={find.isPending} onClick={() => find.mutate()}>
@@ -97,7 +97,7 @@ function CompareColumn({ slug }: { slug: string }) {
     <div className="max-h-[60vh] overflow-y-auto rounded-lg border border-line p-3">
       <h3 className="font-semibold">{skillTitle(slug)}</h3>
       {draft?.when && <p className="mb-2 text-sm text-muted">{draft.when}</p>}
-      {md.isPending && <p className="text-sm text-muted">Loading…</p>}
+      <Status loading={md.isPending} />
       <Status error={md.error} />
       {draft && <Markdown>{draft.body}</Markdown>}
     </div>
@@ -172,7 +172,7 @@ export function TidyTags() {
   const data = shown ? preview.data : undefined;
   return (
     <section className="space-y-2">
-      <h2 className="font-semibold">Tidy tags & frameworks</h2>
+      <SectionHead title="Tidy tags & frameworks" />
       <p className="text-sm text-muted">Book drafts add new tags over time. Eddy merges synonyms and spellings into one name each; you see every change first.</p>
       {!data && (
         <Button

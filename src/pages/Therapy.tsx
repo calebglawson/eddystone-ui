@@ -6,7 +6,7 @@ import type { TherapyItem } from "../api/types";
 import { DictatedTextarea, DictationButton } from "../components/Dictation";
 import { insertAt } from "../lib/text";
 import { Button, Markdown, ShowMore, Status } from "../components/ui";
-import { dayOf, firstSentence, formatDay, inputClass, localToday } from "../format";
+import { buttonClass, dayOf, firstSentence, formatDay, inputClass, localToday } from "../format";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
 import { useHashTarget } from "../lib/focus";
 
@@ -174,7 +174,7 @@ function Summary() {
       (e: Error) => setError(e),
     );
   return (
-    <section className="space-y-3 rounded-xl border border-line p-4">
+    <section className="space-y-3 rounded-xl border border-line bg-card p-4">
       <button type="button" className="flex min-h-10 w-full items-center justify-between text-left font-semibold" aria-expanded={open} onClick={() => setOpen(!open)}>
         Summary for your therapist
         <span className="text-sm font-normal text-muted">{open ? "Hide" : "Make one"}</span>
@@ -203,7 +203,7 @@ function Summary() {
           </fieldset>
           <div className="flex flex-wrap gap-2">
             {ready ? (
-              <a href={`/api/export/therapist?${query}`} download className="inline-flex min-h-10 items-center rounded-lg bg-water px-4 text-sm font-medium text-on-water hover:opacity-90">
+              <a href={`/api/export/therapist?${query}`} download className={buttonClass("primary")}>
                 Download
               </a>
             ) : (
@@ -220,7 +220,7 @@ function Summary() {
           </div>
           <Status error={error} />
           {preview !== null && (
-            <div className="print-area rounded-lg border border-line bg-card p-4">
+            <div className="print-area rounded-xl border border-line bg-card p-4">
               <Markdown>{preview}</Markdown>
             </div>
           )}

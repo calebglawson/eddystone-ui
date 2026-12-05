@@ -26,7 +26,7 @@ import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
 import { OfferCard } from "../components/OfferCard";
 import { SuggestionCard } from "../components/SuggestionCard";
-import { Button, Card, Markdown, ShowMore, Status } from "../components/ui";
+import { Button, Card, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
 import { firstSentence, formatDate, formatDayTime, localToday } from "../format";
 
 type Pending = { user: string; reply: string; commitments: Commitment[]; goals: Goal[]; suggestions: ProfileSuggestion[]; offers: Offer[]; tools: string[]; error?: string };
@@ -795,7 +795,7 @@ export default function SessionPage() {
           {note && <NoteCard note={note} />}
           {railWaiting.length > 0 && (
             <section className="space-y-3">
-              <h2 className="font-semibold">Waiting for you</h2>
+              <SectionHead title="Waiting for you" />
               {waiting}
             </section>
           )}
@@ -878,7 +878,7 @@ function NoteCard({ note, foldOnMobile = false }: { note: Note; foldOnMobile?: b
   if (folded)
     return (
       <Card className="bg-water-soft/50">
-        <h2 className="mb-1 font-semibold">Session note</h2>
+        <SectionHead title="Session note" className="mb-1" />
         <p className="text-sm">{firstSentence(note.summary_md)}</p>
         {note.themes.length > 0 && <p className="mt-1 text-xs text-muted">{note.themes.join(" · ")}</p>}
         <ShowMore open={false} onToggle={() => setFolded(false)} className="mt-1">
@@ -888,7 +888,7 @@ function NoteCard({ note, foldOnMobile = false }: { note: Note; foldOnMobile?: b
     );
   return (
     <Card className="bg-water-soft/50">
-      <h2 className="mb-1 font-semibold">Session note</h2>
+      <SectionHead title="Session note" className="mb-1" />
       <Markdown>{note.summary_md}</Markdown>
       {note.themes.length > 0 && <p className="mt-2 text-sm text-muted">Themes: {note.themes.join(", ")}</p>}
       {note.feelings.length > 0 && (

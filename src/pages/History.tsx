@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useDeleteDocument, useDocuments, useFinishRecording, useResummarize, useTranscriptSpeakers, useUploadDocuments } from "../api/queries";
 import { ConsentCheckbox } from "../components/Consent";
 import { useRecorder } from "../voice/hooks";
-import { Button, Card, Checkbox, Chip, FileButton, Status } from "../components/ui";
+import { Button, Card, Checkbox, Chip, FileButton, SectionHead, Status } from "../components/ui";
 import { buttonClass, formatDayTime, formatMonth, inputClass } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { deferDelete, useHidden } from "../lib/undo";
@@ -51,7 +51,7 @@ export default function HistoryPage() {
       <p className="text-sm text-muted">Recordings, transcripts, conversations and notes are summarized once when you import them. Eddy looks up the details in a session when they're relevant.</p>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="space-y-3">
-          <h2 className="font-semibold">Record a call</h2>
+          <SectionHead title="Record a call" />
           <p className="text-sm text-muted">Record both sides of a call in another Chrome or Edge tab. It's transcribed as you talk and summarized when you stop.</p>
           {canRecord ? (
             <Link to="/record" className={buttonClass()}>
@@ -67,7 +67,7 @@ export default function HistoryPage() {
         <UploadTranscript conversation />
         <ImportNotes />
         <Card className="space-y-3">
-          <h2 className="font-semibold">Export your data</h2>
+          <SectionHead title="Export your data" />
           <p className="text-sm text-muted">A zip of everything Eddystone holds about you, as JSON for keeping and Markdown for reading. Book PDFs are listed by title only.</p>
           <a href="/api/export" download className={buttonClass()}>
             Export all your data
@@ -75,7 +75,7 @@ export default function HistoryPage() {
         </Card>
       </div>
       <section>
-        <h2 className="mb-2 font-semibold">Imported</h2>
+        <SectionHead title="Imported" className="mb-2" />
         <Status loading={docs.isLoading} error={docs.error} />
         {docs.data?.length === 0 && <p className="text-sm text-muted">No imports yet. Recordings, transcripts, conversations and notes you import show up here.</p>}
         {docs.data && docs.data.length > 0 && (
@@ -168,7 +168,7 @@ function ImportNotes() {
 
   return (
     <Card className="space-y-3">
-      <h2 className="font-semibold">Import notes</h2>
+      <SectionHead title="Import notes" />
       <p className="text-xs text-muted">Your own notes as Markdown or text files, or pictures such as a photo of a journal page. You can choose several at once.</p>
       <FileButton key={formKey} multiple accept=".md,.txt,image/*" label="Choose files…" files={files} onFiles={choose} />
       <label className="block text-sm">
@@ -232,7 +232,7 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
     <Card className="space-y-3">
       {conversation ? (
         <>
-          <h2 className="font-semibold">Import a conversation</h2>
+          <SectionHead title="Import a conversation" />
           <p className="text-xs text-muted">
             A conversation you had with someone, to talk through with Eddy: a chat export (.json, or the export folder zipped to include photos,
             stickers and voice messages), or lines like "Name: what they said" (.txt, .md). Include just the stretch you want to talk about.
@@ -240,7 +240,7 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
         </>
       ) : (
         <>
-          <h2 className="font-semibold">Import a transcript</h2>
+          <SectionHead title="Import a transcript" />
           <p className="text-xs text-muted">
             Zoom, Teams or Google Meet captions (.vtt), a{" "}
             <a href="https://github.com/thewh1teagle/vibe" target="_blank" rel="noreferrer" className="underline">

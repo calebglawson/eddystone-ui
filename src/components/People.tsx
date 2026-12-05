@@ -8,7 +8,7 @@ import { play } from "../voice/player";
 import { readAloudVoice } from "../voice/prefs";
 import { DictatedTextarea } from "./Dictation";
 import { SuggestionCard } from "./SuggestionCard";
-import { Button, Card, ShowMore, Status } from "./ui";
+import { Button, Card, SectionHead, ShowMore, Status } from "./ui";
 
 /**
  * Saves, then speaks the name the way sessions will: the server swaps in the saved
@@ -143,7 +143,7 @@ export function PeopleSection() {
   return (
     <section className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">People</h2>
+        <SectionHead title="People" />
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" disabled={find.isPending} onClick={() => find.mutate()}>
             {find.isPending ? "Looking…" : "Find people in my sessions"}

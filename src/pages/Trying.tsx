@@ -4,7 +4,7 @@ import { useCommitments, useCreateCommitment, useGoals, useLibrary, useSaveGoal 
 import type { Commitment, Goal } from "../api/types";
 import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
-import { Button, Card, ShowMore, Status } from "../components/ui";
+import { Button, Card, SectionHead, ShowMore, Status } from "../components/ui";
 import { byDue, inputClass } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { useNarrow } from "../lib/useMedia";
@@ -42,7 +42,7 @@ export default function TryingPage() {
 
       {(proposedGoals.length > 0 || proposedCommitments.length > 0) && (
         <section className="space-y-3">
-          <h2 className="font-semibold">Waiting for you</h2>
+          <SectionHead title="Waiting for you" />
           {proposedGoals.map((g) => (
             <GoalCard key={g.id} goal={g} />
           ))}
@@ -60,7 +60,7 @@ export default function TryingPage() {
 
       {unlinked.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-semibold">{activeGoals.length > 0 ? "Not tied to a goal" : "Trying now"}</h2>
+          <SectionHead title={<>{activeGoals.length > 0 ? "Not tied to a goal" : "Trying now"}</>} />
           {unlinked.map((c) => (
             <CommitmentCard key={c.id} commitment={c} />
           ))}
