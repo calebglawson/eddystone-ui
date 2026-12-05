@@ -162,10 +162,3 @@ export interface TimeUse {
   this_week: any /* database.WeekUse */;
   last_week: any /* database.WeekUse */;
 }
-/**
- * EvidenceLog is the old patterns and every moment logged against them, newest first.
- */
-export interface EvidenceLog {
-  patterns: any /* database.OldPattern */[];
-  evidence: any /* database.Evidence */[];
-}

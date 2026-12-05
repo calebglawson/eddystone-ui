@@ -23,7 +23,6 @@ const DraftsPage = lazy(() => import("./pages/Drafts"));
 const SkillPage = lazy(() => import("./pages/Library").then((m) => ({ default: m.SkillPage })));
 const TryingPage = lazy(() => import("./pages/Trying"));
 const TherapyPage = lazy(() => import("./pages/Therapy"));
-const EvidencePage = lazy(() => import("./pages/Evidence"));
 const HistoryPage = lazy(() => import("./pages/History"));
 const SettingsPage = lazy(() => import("./pages/Settings"));
 const DocumentPage = lazy(() => import("./pages/DocumentPage"));
@@ -76,7 +75,6 @@ export default function App() {
             <Route path="/trying" element={<TryingLayout />}>
               <Route index element={<TryingPage />} />
               <Route path="therapy" element={<TherapyPage />} />
-              <Route path="evidence" element={<EvidencePage />} />
             </Route>
             <Route path="/goals" element={<Navigate to="/trying" replace />} />
             <Route path="/commitments" element={<Navigate to="/trying" replace />} />
@@ -171,12 +169,11 @@ function TryingLayout() {
   const count = items.data?.filter((t) => !hidden.has(`therapy:${t.id}`)).length ?? 0;
   return (
     <div>
-      <PageTitle subtitle="Your goals and what you're trying toward them, what to bring to therapy, and evidence that the new way is working. Eddy sees all of it.">Trying</PageTitle>
+      <PageTitle subtitle="Your goals and what you're trying toward them, and what to bring to therapy. Eddy sees all of it.">Trying</PageTitle>
       <Tabs
         items={[
           { to: "/trying", label: "Trying now", end: true },
           { to: "/trying/therapy", label: count ? `For therapy (${count})` : "For therapy" },
-          { to: "/trying/evidence", label: "Evidence" },
         ]}
       />
       <Outlet />

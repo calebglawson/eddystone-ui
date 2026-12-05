@@ -148,31 +148,6 @@ export const TherapyItemStatusDropped = "dropped";
 export type TherapyItemStatus = typeof TherapyItemStatusOpen | typeof TherapyItemStatusBrought | typeof TherapyItemStatusDropped;
 
 //////////
-// source: evidence.go
-
-/**
- * OldPattern is a way things tend to go that the user is working against, in their words.
- */
-export interface OldPattern {
-  id: number /* int64 */;
-  name: string;
-  description_md: string;
-  evidence: number /* int */; // moments logged against it
-  created_at: string /* RFC 3339 */;
-}
-/**
- * Evidence is a moment that went against an old pattern (or against none in particular).
- */
-export interface Evidence {
-  id: number /* int64 */;
-  pattern_id: number /* int64 */ | null;
-  body_md: string;
-  occurred_on: Day;
-  session_id: number /* int64 */ | null; // the session Eddy logged it in; nil when the user added it
-  created_at: string /* RFC 3339 */;
-}
-
-//////////
 // source: feelings.go
 
 /**
