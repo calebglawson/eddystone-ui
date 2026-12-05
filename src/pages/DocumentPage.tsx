@@ -1,6 +1,5 @@
 import { useParams } from "react-router-dom";
-import { useDocument, useResummarize, useSuggestions } from "../api/queries";
-import { SuggestionCard } from "../components/SuggestionCard";
+import { useDocument, useResummarize } from "../api/queries";
 import { BackLink, Button, Card, Markdown, PageTitle, Status } from "../components/ui";
 import { formatDayTime } from "../format";
 
@@ -8,7 +7,6 @@ export default function DocumentPage() {
   const id = Number(useParams().id);
   const doc = useDocument(id);
   const resummarize = useResummarize();
-  const suggestions = useSuggestions({ document_id: id });
 
   if (!doc.data) return <Status loading={doc.isLoading} error={doc.error} />;
   const d = doc.data;
@@ -65,18 +63,6 @@ export default function DocumentPage() {
                       </blockquote>
                       <p className="mt-1 text-sm text-muted">{m.why}</p>
                     </Card>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-          {(suggestions.data?.length ?? 0) > 0 && (
-            <section>
-              <h2 className="mb-2 font-semibold">Suggested for your About me</h2>
-              <ol className="list-decimal pl-7 marker:text-sm marker:text-muted space-y-2">
-                {suggestions.data!.map((s) => (
-                  <li key={s.id}>
-                    <SuggestionCard suggestion={s} />
                   </li>
                 ))}
               </ol>

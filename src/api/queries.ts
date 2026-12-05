@@ -250,13 +250,12 @@ export const useCommitments = (status?: string) =>
   });
 
 export const useGoals = () => useQuery({ queryKey: keys.goals, queryFn: () => api.get<Goal[]>("/goals") });
-export const useSuggestions = (filter: { status?: string; document_id?: number }) =>
+export const useSuggestions = (filter: { status?: string }) =>
   useQuery({
     queryKey: [...keys.suggestions, filter],
     queryFn: () => {
       const q = new URLSearchParams();
       if (filter.status) q.set("status", filter.status);
-      if (filter.document_id) q.set("document_id", String(filter.document_id));
       return api.get<ProfileSuggestion[]>(`/profile/suggestions?${q}`);
     },
   });

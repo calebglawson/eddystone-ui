@@ -207,7 +207,6 @@ export interface ProfileSuggestion {
 export interface SuggestionFilter {
   Status: string;
   SessionID: number /* int64 */;
-  DocumentID: number /* int64 */;
 }
 
 //////////
@@ -332,7 +331,6 @@ export interface Digest {
   insights: string[];
   homework: string[];
   key_moments: KeyMoment[];
-  profile_suggestions: string[];
 }
 
 //////////
