@@ -30,7 +30,7 @@ export default function QuestionnairePage() {
         ) : background ? (
           <BackLink to="/you/profile">Profile</BackLink>
         ) : (
-          <BackLink to="/insights">Check-ins</BackLink>
+          <BackLink to="/insights/check-ins">Check-ins</BackLink>
         )}
         <PageTitle>{def.data.name}</PageTitle>
       </div>

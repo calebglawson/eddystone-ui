@@ -84,8 +84,9 @@ export default function App() {
             </Route>
             <Route path="/library/:slug" element={<SkillPage />} />
             <Route path="/insights" element={<InsightsLayout />}>
-              <Route index element={<CheckInsPage />} />
-              <Route path="patterns" element={<PatternsPage />} />
+              <Route index element={<PatternsPage />} />
+              <Route path="check-ins" element={<CheckInsPage />} />
+              <Route path="patterns" element={<Navigate to="/insights" replace />} />
             </Route>
             <Route path="/progress" element={<Navigate to="/insights" replace />} />
             <Route path="/questionnaires/:code" element={<QuestionnairePage />} />
@@ -154,8 +155,8 @@ function InsightsLayout() {
       <PageTitle subtitle={time && `This week: ${week(time.this_week)}. Last week: ${week(time.last_week)}.`}>Insights</PageTitle>
       <Tabs
         items={[
-          { to: "/insights", label: "Check-ins", end: true },
-          { to: "/insights/patterns", label: "Patterns" },
+          { to: "/insights", label: "Patterns", end: true },
+          { to: "/insights/check-ins", label: "Check-ins" },
         ]}
       />
       <Outlet />

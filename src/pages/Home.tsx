@@ -1,6 +1,9 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { streamGreeting } from "../api/client";
 import { useSettings } from "../lib/settings";
-import { useCommitments, useCreateSession, useQuestionnaires, useSessions, useTherapyItems } from "../api/queries";
+import { keys, useCommitments, useCreateSession, useOpeningSession, useQuestionnaires, useSession, useSessions, useTherapyItems } from "../api/queries";
 import { SessionRow } from "../components/SessionRow";
 import { Button, Card, SectionHead, Status } from "../components/ui";
 import { byDue, formatDateTime, formatDayTime, isOverdue } from "../format";
@@ -8,6 +11,8 @@ import { byDue, formatDateTime, formatDayTime, isOverdue } from "../format";
 // Home stays short: a few of each, with a link to the rest.
 const RECENT_SESSIONS = 4;
 const URGENT_COMMITMENTS = 4;
+// How long an unanswered greeting stays fresh; matches greetingTTL on the server.
+const GREETING_TTL_MS = 60 * 60 * 1000;
 
 export default function Home() {
   const navigate = useNavigate();
@@ -23,6 +28,9 @@ export default function Home() {
   // The server makes a first session a setup session; Profile offers setup again.
   const start = () => create.mutate({}, { onSuccess: (s) => navigate(`/sessions/${s.id}`) });
   const inProgress = sessions.data?.find((s) => !s.ended_at);
+  // No greeting while a session is in progress.
+  const opening = useOpeningSession(sessions.isSuccess && !inProgress).data;
+  const begin = () => (opening ? navigate(`/sessions/${opening.id}`) : start());
   const recent = (sessions.data ?? []).filter((s) => s !== inProgress).slice(0, RECENT_SESSIONS);
   const trying = [...(active.data ?? [])].sort(byDue);
 
@@ -30,8 +38,11 @@ export default function Home() {
     <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-12">
       <div className="space-y-8">
       <section>
-        <h1 className="text-2xl font-semibold tracking-tight">What's on your mind?</h1>
-        <p className="mt-1 text-muted">Talk through a situation, a feeling, or several tangled things at once.</p>
+        {opening && !inProgress ? (
+          <Greeting key={opening.id} sessionId={opening.id} startedAt={opening.started_at} />
+        ) : (
+          <DefaultHeading />
+        )}
         {inProgress ? (
           <div className="mt-4 space-y-3">
             <Link to={`/sessions/${inProgress.id}`} className="block">
@@ -46,7 +57,7 @@ export default function Home() {
           </div>
         ) : (
           <div className="mt-4">
-            <Button className="min-h-11 w-full px-5 text-base sm:w-auto" onClick={() => start()} disabled={create.isPending}>
+            <Button className="min-h-11 w-full px-5 text-base sm:w-auto" onClick={begin} disabled={create.isPending}>
               Start a session
             </Button>
           </div>
@@ -114,5 +125,58 @@ export default function Home() {
       </section>
 
     </div>
+  );
+}
+
+function DefaultHeading() {
+  return (
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight">What's on your mind?</h1>
+      <p className="mt-1 text-muted">Talk through a situation, a feeling, or several tangled things at once.</p>
+    </>
+  );
+}
+
+/**
+ * Eddy's greeting, kept in the waiting session so the session opens with the same words. Streamed
+ * here if the session has none yet; once it is over an hour old, the server is asked for a fresh one.
+ */
+function Greeting({ sessionId, startedAt }: { sessionId: number; startedAt: string }) {
+  const qc = useQueryClient();
+  const detail = useSession(sessionId);
+  const [streamed, setStreamed] = useState("");
+  const asked = useRef(false);
+  const stored = detail.data?.messages.find((m) => m.role === "assistant")?.text;
+
+  useEffect(() => {
+    if (!detail.data || detail.data.messages.length > 0 || asked.current) return;
+    asked.current = true;
+    // Not aborted on leaving Home: the server finishes and keeps the greeting, and a session opened
+    // meanwhile picks the stream up.
+    void (async () => {
+      try {
+        for await (const e of streamGreeting(sessionId, false)) {
+          if (e.type === "text") setStreamed((t) => t + e.text);
+        }
+      } catch {
+        // A dropped connection: the stored greeting shows once the session is refetched.
+      }
+      void qc.invalidateQueries({ queryKey: keys.session(sessionId) });
+    })();
+  }, [detail.data, sessionId, qc]);
+
+  useEffect(() => {
+    const left = new Date(startedAt).getTime() + GREETING_TTL_MS - Date.now();
+    const t = setTimeout(() => void qc.invalidateQueries({ queryKey: keys.opening }), Math.max(left, 0));
+    return () => clearTimeout(t);
+  }, [startedAt, qc]);
+
+  const text = stored ?? streamed;
+  if (!text) return <DefaultHeading />;
+  return (
+    <>
+      <h1 className="sr-only">Home</h1>
+      <p className="text-xl leading-snug">{text}</p>
+    </>
   );
 }

@@ -61,6 +61,7 @@ export const keys = {
   responses: (code: string) => ["responses", code],
   library: ["library"],
   sessions: ["sessions"],
+  opening: ["opening"],
   session: (id: number) => ["session", id],
   commitments: ["commitments"],
   reps: ["reps"],
@@ -371,6 +372,18 @@ export function useExplain(code: string) {
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.responses(code) }),
   });
 }
+
+/**
+ * The waiting session that holds Home's greeting, made by the server if needed (or null while a
+ * session is in progress). Refetched on focus: the server swaps a greeting over an hour old.
+ */
+export const useOpeningSession = (enabled: boolean) =>
+  useQuery({
+    queryKey: keys.opening,
+    queryFn: async () => (await api.post<Session | undefined>("/sessions/opening")) ?? null,
+    enabled,
+    refetchOnWindowFocus: true,
+  });
 
 export function useCreateSession() {
   const qc = useQueryClient();
