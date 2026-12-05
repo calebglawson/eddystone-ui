@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useState } from "react";
+import { useHashTarget } from "../lib/focus";
 import { useCommitments, useCreateCommitment, useGoals, useLibrary, useSaveGoal } from "../api/queries";
 import type { Commitment, Goal } from "../api/types";
 import { CommitmentCard } from "../components/CommitmentCard";
@@ -33,18 +33,7 @@ export default function TryingPage() {
   const nothing = gs.length === 0 && cs.length === 0;
 
   // A link to one commitment (#c-12, from Home) opens its goal, scrolls to it and highlights it briefly.
-  const hash = useLocation().hash;
-  const focused = /^#c-\d+$/.test(hash) ? Number(hash.slice(3)) : null;
-  const loaded = Boolean(goals.data && commitments.data);
-  useEffect(() => {
-    if (!loaded || focused === null) return;
-    const el = document.getElementById(`c-${focused}`);
-    if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.classList.add("ring-2", "ring-water");
-    const t = setTimeout(() => el.classList.remove("ring-2", "ring-water"), 2500);
-    return () => clearTimeout(t);
-  }, [loaded, focused]);
+  const focused = useHashTarget("c", Boolean(goals.data && commitments.data));
 
   return (
     <div className="space-y-8">

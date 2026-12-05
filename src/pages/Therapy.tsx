@@ -8,6 +8,7 @@ import { insertAt } from "../lib/text";
 import { Button, Markdown, Status } from "../components/ui";
 import { formatDay, inputClass, localToday } from "../format";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
+import { useHashTarget } from "../lib/focus";
 
 /** Things to raise with a therapist: set aside by Eddy in a session or added here, ticked off once brought. */
 export default function TherapyPage() {
@@ -17,6 +18,8 @@ export default function TherapyPage() {
   const list = (items.data ?? []).filter((t) => !hidden.has(`therapy:${t.id}`));
   const open = list.filter((t) => t.status === "open");
   const done = list.filter((t) => t.status !== "open");
+  // A link to one item (#t-12, from Home) scrolls to it and highlights it briefly.
+  useHashTarget("t", Boolean(items.data));
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted">Things to raise with your therapist. Eddy adds them when you set something aside in a session, and you can add your own. Tick one off once you've brought it.</p>
@@ -77,7 +80,7 @@ function Item({ item: t }: { item: TherapyItem }) {
   const setStatus = (status: TherapyItem["status"], label: string) =>
     update.mutate({ id: t.id, body_md: t.body_md, status }, { onSuccess: () => offerUndo(label, () => update.mutate({ id: t.id, body_md: t.body_md, status: t.status })) });
   return (
-    <li className="flex items-start gap-3 px-4 py-3">
+    <li id={`t-${t.id}`} className="flex scroll-mt-24 items-start gap-3 px-4 py-3 transition-shadow">
       <input
         type="checkbox"
         aria-label={isOpen ? "Brought it" : "Bring it again"}

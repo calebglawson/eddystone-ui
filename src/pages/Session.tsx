@@ -18,6 +18,7 @@ import { Icon } from "../components/icons";
 import { useNarrow, useWide } from "../lib/useMedia";
 import { Disconnected, discardReply, resumeStream, stopReply, streamGreeting, streamMessage, streamReaction } from "../api/client";
 import { CardActionsProvider, type CardEvent } from "../lib/cardActions";
+import { flash } from "../lib/focus";
 import { keys, useDeleteSession, useEndSession, usePeople, useProfile, useSession, useSkillTitle, useUploadDocuments } from "../api/queries";
 import { deferDelete } from "../lib/undo";
 import type { Attachment, Commitment, ContextUse, Goal, Message, Offer, ProfileSuggestion, Note, SessionDetail, StreamEvent } from "../api/types";
@@ -1046,10 +1047,7 @@ const suggestionLabel = (sg: ProfileSuggestion, personName: (id: number) => stri
 function CardMarker({ target, label }: { target: string; label: string }) {
   function show() {
     const el = document.getElementById(target);
-    if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.classList.add("ring-2", "ring-water");
-    setTimeout(() => el.classList.remove("ring-2", "ring-water"), 2500);
+    if (el) flash(el);
   }
   return (
     <button type="button" onClick={show} className="min-h-8 self-start pl-1 text-left text-xs text-muted hover:underline">

@@ -8,10 +8,10 @@ import { SessionRow } from "../components/SessionRow";
 import { Button, Card, SectionHead, Status } from "../components/ui";
 import { byDue, formatDateTime, formatDayTime, isOverdue } from "../format";
 import type { Session } from "../api/types";
+import { useHidden } from "../lib/undo";
 
-// Home stays short: a few of each, with a link to the rest.
-const RECENT_SESSIONS = 4;
-const URGENT_COMMITMENTS = 4;
+// Home stays short: the first few of each section, with a link to the rest.
+const HOME_ROWS = 3;
 // How long an unanswered greeting stays fresh; matches greetingTTL on the server.
 const GREETING_TTL_MS = 60 * 60 * 1000;
 
@@ -21,8 +21,9 @@ export default function Home() {
   const sessions = useSessions();
   const active = useCommitments("active");
   const due = (useQuestionnaires().data ?? []).filter((i) => i.due);
-  // Just the count: the items themselves are personal and not due, so they stay on Trying.
-  const therapy = useTherapyItems().data?.length ?? 0;
+  // Counts and lists leave out what's hidden while its Undo is offered, as the full pages do.
+  const hidden = useHidden();
+  const therapy = (useTherapyItems().data ?? []).filter((t) => !hidden.has(`therapy:${t.id}`));
   // Never set automatically (a browser can hide its real zone), so ask until it is.
   const noZone = useSettings().data?.time_zone === "";
 
@@ -38,8 +39,9 @@ export default function Home() {
     if (opening) navigate(`/sessions/${opening.id}`);
     else start();
   };
-  const recent = (sessions.data ?? []).filter((s) => s !== inProgress).slice(0, RECENT_SESSIONS);
-  const trying = [...(active.data ?? [])].sort(byDue);
+  const allSessions = (sessions.data ?? []).filter((s) => !hidden.has(`session:${s.id}`));
+  const recent = allSessions.filter((s) => s !== inProgress).slice(0, HOME_ROWS);
+  const trying = (active.data ?? []).filter((c) => !hidden.has(`commitment:${c.id}`)).sort(byDue);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-12">
@@ -85,11 +87,6 @@ export default function Home() {
             so Eddy knows what day it is for you.
           </p>
         )}
-        {therapy > 0 && (
-          <Link to="/trying/therapy" className="mt-4 inline-flex min-h-10 items-center rounded-full border border-line px-3 text-sm text-muted hover:bg-water-soft">
-            For therapy · {therapy}
-          </Link>
-        )}
         {due.length > 0 && (
           <div className="mt-4">
             <p className="mb-1 text-sm text-muted">Check-ins due</p>
@@ -108,7 +105,7 @@ export default function Home() {
         <section>
           <SectionHead title="Things you're trying" to="/trying" more={`All ${trying.length}`} />
           <div className="divide-y divide-line rounded-xl border border-line bg-card">
-            {trying.slice(0, URGENT_COMMITMENTS).map((c) => (
+            {trying.slice(0, HOME_ROWS).map((c) => (
               <Link key={c.id} to={`/trying#c-${c.id}`} className="flex items-baseline justify-between gap-3 px-4 py-3 hover:bg-water-soft/40">
                 <p className="min-w-0 line-clamp-2 text-sm">{c.description}</p>
                 {c.due_on && (
@@ -123,10 +120,23 @@ export default function Home() {
         </section>
       )}
 
+      {therapy.length > 0 && (
+        <section>
+          <SectionHead title="Bring to therapy" to="/trying/therapy" more={`All ${therapy.length}`} />
+          <div className="divide-y divide-line rounded-xl border border-line bg-card">
+            {therapy.slice(0, HOME_ROWS).map((t) => (
+              <Link key={t.id} to={`/trying/therapy#t-${t.id}`} className="block px-4 py-3 hover:bg-water-soft/40">
+                <p className="line-clamp-2 text-sm">{t.body_md}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       </div>
 
       <section>
-        <SectionHead title="Recent sessions" to="/sessions" more={sessions.data?.length ? `All ${sessions.data.length}` : null} />
+        <SectionHead title="Recent sessions" to="/sessions" more={allSessions.length ? `All ${allSessions.length}` : null} />
         <Status loading={sessions.isLoading} error={sessions.error} />
         {sessions.data?.length === 0 && <p className="text-sm text-muted">No sessions yet.</p>}
         {recent.length > 0 && (
