@@ -1,10 +1,10 @@
 import { DictatedTextarea } from "../components/Dictation";
 import { useState } from "react";
-import { useDeleteTimelineEvent, useMemory, useProfile, useReshapeAbout, useSaveMemory, useSaveProfile, useSaveTimelineEvent, useSuggestions, useTimeline } from "../api/queries";
-import { PeopleSection, YouCard } from "../components/People";
+import { useDeleteTimelineEvent, useMemory, useProfile, useReshapeAbout, useSaveIdentity, useSaveMemory, useSaveProfile, useSaveTimelineEvent, useSuggestions, useTimeline } from "../api/queries";
+import { IdentityFields, IdentityLine, PeopleSection } from "../components/People";
 import { PersonalitySection } from "../components/PersonalitySection";
 import { SuggestionCard } from "../components/SuggestionCard";
-import type { TimelineEvent, TimelineInput } from "../api/types";
+import type { Identity, TimelineEvent, TimelineInput } from "../api/types";
 import { Button, Card, Clamped, Markdown, Status } from "../components/ui";
 import { formatDateTime, formatDayTime, inputClass } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
@@ -15,11 +15,11 @@ export default function ProfilePage() {
     <div className="space-y-8">
       <p className="text-sm text-muted">Eddy reads everything here before each reply, so it knows your context.</p>
       <PendingSuggestions />
-      <YouCard />
-      <About />
+      <AboutYou />
       <PeopleSection />
-      <PersonalitySection />
       <Timeline />
+      <PersonalitySection />
+      <hr className="border-line" />
       <MemorySection />
     </div>
   );
@@ -54,7 +54,7 @@ function MemorySection() {
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="font-semibold">What Eddy is keeping track of</h2>
+        <h2 className="font-semibold">Eddy's notes</h2>
         {draft === null && (
           <Button variant="ghost" onClick={() => setDraft(m.body_md)}>
             Edit
@@ -92,48 +92,67 @@ function MemorySection() {
   );
 }
 
-function About() {
+/** Name, pronouns and what to call Eddy, then About me, under one Edit. */
+function AboutYou() {
   const profile = useProfile();
-  const save = useSaveProfile();
-  const [draft, setDraft] = useState<string | null>(null);
+  const saveIdentity = useSaveIdentity();
+  const saveAbout = useSaveProfile();
+  const [draft, setDraft] = useState<{ identity: Identity; about: string } | null>(null);
   if (!profile.data) return <Status loading={profile.isLoading} error={profile.error} />;
+  const p = profile.data;
+  const edit = () =>
+    setDraft({ identity: { name: p.name, say_as: p.say_as, pronouns: p.pronouns, gender_identity: p.gender_identity, assistant_name: p.assistant_name }, about: p.about_md });
+  const saving = saveIdentity.isPending || saveAbout.isPending;
+  const save = async () => {
+    if (!draft) return;
+    await saveIdentity.mutateAsync(draft.identity);
+    await saveAbout.mutateAsync(draft.about);
+    setDraft(null);
+  };
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="font-semibold">About me</h2>
+        <h2 className="font-semibold">About you</h2>
         {draft === null && (
-          <Button variant="ghost" onClick={() => setDraft(profile.data.about_md)}>
+          <Button variant="ghost" onClick={edit}>
             Edit
           </Button>
         )}
       </div>
       {draft === null ? (
-        <Card>
-          {profile.data.about_md ? (
+        <Card className="space-y-2">
+          <IdentityLine identity={p} />
+          {p.about_md ? (
             <Clamped>
-              <Markdown>{profile.data.about_md}</Markdown>
+              <Markdown>{p.about_md}</Markdown>
             </Clamped>
           ) : (
             <p className="text-sm text-muted">
-              Who you are, what you're working on, important relationships, what you want from these sessions, patterns you
-              already know about.
+              Your name and pronouns, who you are, what you're working on, important relationships, what you want from these
+              sessions, patterns you already know about. All optional.
             </p>
           )}
         </Card>
       ) : (
-        <div className="space-y-2">
-          <DictatedTextarea owner="about" rows={12} value={draft} onValue={setDraft} />
-          <Reshape text={draft} onUse={setDraft} />
+        <Card className="space-y-3">
+          <IdentityFields draft={draft.identity} onDraft={(identity) => setDraft({ ...draft, identity })} />
+          <label className="block text-sm">
+            About me
+            <div className="mt-1">
+              <DictatedTextarea owner="about" rows={12} value={draft.about} onValue={(about) => setDraft({ ...draft, about })} />
+            </div>
+          </label>
+          <Reshape text={draft.about} onUse={(about) => setDraft({ ...draft, about })} />
           <div className="flex gap-2">
-            <Button disabled={save.isPending} onClick={() => save.mutate(draft, { onSuccess: () => setDraft(null) })}>
+            <Button disabled={saving} onClick={() => void save().catch(() => {})}>
               Save
             </Button>
             <Button variant="ghost" onClick={() => setDraft(null)}>
               Cancel
             </Button>
           </div>
-          <Status error={save.error} />
-        </div>
+          <Status error={saveIdentity.error ?? saveAbout.error} />
+        </Card>
       )}
     </section>
   );

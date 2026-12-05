@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useDeletePerson, useFindPeople, usePeople, useProfile, useSaveIdentity, useSavePerson, useSuggestions } from "../api/queries";
+import { useDeletePerson, useFindPeople, usePeople, useSaveIdentity, useSavePerson, useSuggestions } from "../api/queries";
 import type { Identity, Person, PersonInput } from "../api/types";
 import { inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
@@ -43,66 +43,40 @@ const field = (label: string, input: React.ReactNode, hint?: string) => (
   </label>
 );
 
-/** Name, how it's said, pronouns, and what to call Eddy. */
-export function YouCard() {
-  const profile = useProfile();
-  const save = useSaveIdentity();
-  const [draft, setDraft] = useState<Identity | null>(null);
-  if (!profile.data) return <Status loading={profile.isLoading} error={profile.error} />;
-  const p = profile.data;
-  const set = (k: keyof Identity) => (e: React.ChangeEvent<HTMLInputElement>) => setDraft({ ...draft!, [k]: e.target.value });
+/** Name, how it's said, pronouns, and what to call Eddy, on one line; null when none is set. */
+export function IdentityLine({ identity: p }: { identity: Identity }) {
+  const renamed = p.assistant_name && p.assistant_name.toLowerCase() !== "eddy";
+  if (!p.name && !renamed) return null;
   return (
-    <section>
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="font-semibold">You</h2>
-        {draft === null && (
-          <Button variant="ghost" onClick={() => setDraft({ name: p.name, say_as: p.say_as, pronouns: p.pronouns, gender_identity: p.gender_identity, assistant_name: p.assistant_name })}>
-            Edit
-          </Button>
-        )}
-      </div>
-      {draft === null ? (
-        <Card className="space-y-1 text-sm">
-          {p.name ? (
-            <p>
-              <span className="font-medium">{p.name}</span>
-              {p.say_as && <span className="text-muted"> · said like “{p.say_as}”</span>}
-              {p.pronouns && <span className="text-muted"> · {p.pronouns}</span>}
-              {p.gender_identity && <span className="text-muted"> · {p.gender_identity}</span>}
-            </p>
-          ) : (
-            <p className="text-muted">Your name, how it's said, and your pronouns. All optional.</p>
-          )}
-          {p.assistant_name.toLowerCase() !== "eddy" && <p className="text-muted">You call Eddy “{p.assistant_name}”.</p>}
-        </Card>
-      ) : (
-        <Card className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {field("Name", <input className={inputClass} value={draft.name} onChange={set("name")} />)}
-            {field(
-              "Said like",
-              <div className="flex gap-2">
-                <input className={inputClass} placeholder="e.g. EE-fa" value={draft.say_as} onChange={set("say_as")} />
-                <HearName id="you-name" name={draft.name} save={() => save.mutateAsync(draft)} />
-              </div>,
-              "spell it how it sounds",
-            )}
-            {field("Pronouns", <input className={inputClass} placeholder="e.g. she/her, he/him, they/them, any" value={draft.pronouns} onChange={set("pronouns")} />)}
-            {field("Gender identity", <input className={inputClass} value={draft.gender_identity} onChange={set("gender_identity")} />, "only if you want Eddy to know")}
-            {field("What to call Eddy", <input className={inputClass} placeholder="Eddy" value={draft.assistant_name} onChange={set("assistant_name")} />)}
-          </div>
-          <div className="flex gap-2">
-            <Button disabled={save.isPending} onClick={() => save.mutate(draft, { onSuccess: () => setDraft(null) })}>
-              Save
-            </Button>
-            <Button variant="ghost" onClick={() => setDraft(null)}>
-              Cancel
-            </Button>
-          </div>
-          <Status error={save.error} />
-        </Card>
+    <p className="text-sm">
+      {p.name && <span className="font-medium">{p.name}</span>}
+      {p.say_as && <span className="text-muted"> · said like “{p.say_as}”</span>}
+      {p.pronouns && <span className="text-muted"> · {p.pronouns}</span>}
+      {p.gender_identity && <span className="text-muted"> · {p.gender_identity}</span>}
+      {renamed && <span className="text-muted"> · calls Eddy “{p.assistant_name}”</span>}
+    </p>
+  );
+}
+
+/** The identity fields of the About you editor. "Hear it" saves the identity on its own first. */
+export function IdentityFields({ draft, onDraft }: { draft: Identity; onDraft: (d: Identity) => void }) {
+  const save = useSaveIdentity();
+  const set = (k: keyof Identity) => (e: React.ChangeEvent<HTMLInputElement>) => onDraft({ ...draft, [k]: e.target.value });
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {field("Name", <input className={inputClass} value={draft.name} onChange={set("name")} />)}
+      {field(
+        "Said like",
+        <div className="flex gap-2">
+          <input className={inputClass} placeholder="e.g. EE-fa" value={draft.say_as} onChange={set("say_as")} />
+          <HearName id="you-name" name={draft.name} save={() => save.mutateAsync(draft)} />
+        </div>,
+        "spell it how it sounds",
       )}
-    </section>
+      {field("Pronouns", <input className={inputClass} placeholder="e.g. she/her, he/him, they/them, any" value={draft.pronouns} onChange={set("pronouns")} />)}
+      {field("Gender identity", <input className={inputClass} value={draft.gender_identity} onChange={set("gender_identity")} />, "only if you want Eddy to know")}
+      {field("What to call Eddy", <input className={inputClass} placeholder="Eddy" value={draft.assistant_name} onChange={set("assistant_name")} />)}
+    </div>
   );
 }
 
