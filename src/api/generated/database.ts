@@ -518,10 +518,6 @@ export interface Settings {
   headphones: boolean;
   debrief_offers: boolean;
   time_zone: string; // IANA name the user picked; empty until they do (the server's zone is used)
-  /**
-   * SessionCheckInMinutes: after this much active time in one session Eddy asks once about keeping going; 0 is off.
-   */
-  session_check_in_minutes: number /* int */;
 }
 /**
  * SettingsUpdate changes the fields that are set. VoiceMode can't go back to unchosen.
@@ -534,7 +530,6 @@ export interface SettingsUpdate {
   headphones: boolean | null;
   debrief_offers: boolean | null;
   time_zone: string | null;
-  session_check_in_minutes: number /* int */ | null;
 }
 
 //////////
