@@ -5,12 +5,11 @@ import type { Offer } from "../api/types";
 import { usePlayer, useVoices, useVoiceStatus } from "../voice/hooks";
 import { play, stopSpeaking } from "../voice/player";
 import { readAloudVoice } from "../voice/prefs";
+import { VOICE_SAMPLE, voiceLabel } from "../voice/labels";
 import { useUpdateSettings } from "../lib/settings";
 import { useTell } from "../lib/cardActions";
 import { inputClass } from "../format";
 import { Button, Card, Status } from "./ui";
-
-const SAMPLE = "Hi, this is how I'd sound reading replies to you.";
 
 /** A card Eddy showed: choose a read-aloud voice, open a questionnaire, or rate a feeling. */
 export function OfferCard({ offer, sessionId }: { offer: Offer; sessionId: number }) {
@@ -18,14 +17,6 @@ export function OfferCard({ offer, sessionId }: { offer: Offer; sessionId: numbe
   if (offer.kind === "rating") return <RatingOffer offer={offer} sessionId={sessionId} />;
   return <QuestionnaireOffer code={offer.code} sessionId={sessionId} />;
 }
-
-// Kokoro voice ids look like "af_heart": a = American, b = British; f/m = female/male voice.
-const voiceLabel = (v: string) => {
-  const [tag, name = v] = v.split("_");
-  const accent = { a: "American", b: "British" }[tag[0]] ?? "";
-  const kind = { f: "female", m: "male" }[tag[1]] ?? "";
-  return `${name[0].toUpperCase()}${name.slice(1)}${accent || kind ? ` (${[accent, kind].filter(Boolean).join(", ")})` : ""}`;
-};
 
 function VoiceOffer({ id }: { id: number }) {
   const status = useVoiceStatus();
@@ -50,7 +41,7 @@ function VoiceOffer({ id }: { id: number }) {
                 {v === current && <span className="ml-1 text-xs font-normal text-muted">current</span>}
               </span>
               <span className="flex gap-1">
-                <Button variant="ghost" onClick={() => (playing ? stopSpeaking() : play(key, SAMPLE, v))}>
+                <Button variant="ghost" onClick={() => (playing ? stopSpeaking() : play(key, VOICE_SAMPLE, v))}>
                   {playing ? "Stop" : "▶"}
                 </Button>
                 <Button
@@ -68,7 +59,7 @@ function VoiceOffer({ id }: { id: number }) {
           );
         })}
       </ul>
-      <p className="mt-2 text-xs text-muted">You can change it later under More in the session bar.</p>
+      <p className="mt-2 text-xs text-muted">You can change it later in Settings, or from the session's More menu.</p>
     </Card>
   );
 }

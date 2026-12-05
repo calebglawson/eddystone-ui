@@ -94,7 +94,7 @@ function Voice() {
         {s && (s.dictation || s.speech) ? (
           <>
             <VoiceControls status={s} />
-            <p className="text-xs text-muted">You can also change these during a session, under More (⋯) in the session bar.</p>
+            <p className="text-xs text-muted">You can change these during a session too, from the session's More menu.</p>
             {s.speech && <Glossary />}
           </>
         ) : (

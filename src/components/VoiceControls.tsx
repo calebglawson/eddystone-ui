@@ -1,8 +1,10 @@
 import type { VoiceStatus } from "../api/types";
-import { useVoices } from "../voice/hooks";
+import { usePlayer, useVoices } from "../voice/hooks";
+import { play, stopSpeaking } from "../voice/player";
+import { VOICE_SAMPLE, voiceLabel } from "../voice/labels";
 import { defaultVoiceMode, type VoiceMode } from "../voice/prefs";
 import { usePrefs, useUpdateSettings } from "../lib/settings";
-import { Segmented, SwitchRow } from "./ui";
+import { Button, Segmented, SwitchRow } from "./ui";
 
 /** Voice settings, under More in the session bar and on the Settings page. You can always type, in either mode. */
 export function VoiceControls({ status, onModeChange }: { status: VoiceStatus; onModeChange?: (m: VoiceMode) => void }) {
@@ -40,17 +42,39 @@ export function VoiceControls({ status, onModeChange }: { status: VoiceStatus; o
         />
       )}
       {status.speech && prefs.readAloud && voices.data && voices.data.length > 0 && (
-        <label className="flex min-h-10 items-center gap-3">
-          Voice
-          <select className="rounded border border-line bg-card px-2 py-1" value={prefs.voice || status.default_voice} onChange={(e) => update.mutate({ voice: e.target.value })}>
-            {voices.data.map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
+        <VoicePicker voices={voices.data} value={prefs.voice || status.default_voice} onChange={(v) => update.mutate({ voice: v })} />
       )}
+    </div>
+  );
+}
+
+/** The read-aloud voice, with a button to hear it first. */
+function VoicePicker({ voices, value, onChange }: { voices: string[]; value: string; onChange: (v: string) => void }) {
+  const p = usePlayer();
+  const key = `preview-${value}`;
+  const playing = p.phase !== "idle" && p.phase !== "error" && p.key === key;
+  return (
+    <div className="flex min-h-10 flex-wrap items-center gap-3">
+      <label className="flex items-center gap-3">
+        Voice
+        <select
+          className="rounded border border-line bg-card px-2 py-1"
+          value={value}
+          onChange={(e) => {
+            stopSpeaking();
+            onChange(e.target.value);
+          }}
+        >
+          {voices.map((v) => (
+            <option key={v} value={v}>
+              {voiceLabel(v)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Button variant="ghost" aria-label={playing ? "Stop" : `Hear ${voiceLabel(value)}`} onClick={() => (playing ? stopSpeaking() : play(key, VOICE_SAMPLE, value))}>
+        {playing ? "Stop" : "▶ Hear it"}
+      </Button>
     </div>
   );
 }
