@@ -7,6 +7,7 @@ import { keys, useCommitments, useCreateSession, useOpeningSession, useQuestionn
 import { SessionRow } from "../components/SessionRow";
 import { Button, Card, SectionHead, Status } from "../components/ui";
 import { byDue, formatDateTime, formatDayTime, isOverdue } from "../format";
+import type { Session } from "../api/types";
 
 // Home stays short: a few of each, with a link to the rest.
 const RECENT_SESSIONS = 4;
@@ -30,7 +31,13 @@ export default function Home() {
   const inProgress = sessions.data?.find((s) => !s.ended_at);
   // No greeting while a session is in progress.
   const opening = useOpeningSession(sessions.isSuccess && !inProgress).data;
-  const begin = () => (opening ? navigate(`/sessions/${opening.id}`) : start());
+  const greeting = useGreeting(sessions.isSuccess, Boolean(inProgress), opening);
+  const begin = () => {
+    // The greeting now lives in that session; it never shows on Home again.
+    clearCachedGreeting();
+    if (opening) navigate(`/sessions/${opening.id}`);
+    else start();
+  };
   const recent = (sessions.data ?? []).filter((s) => s !== inProgress).slice(0, RECENT_SESSIONS);
   const trying = [...(active.data ?? [])].sort(byDue);
 
@@ -38,11 +45,18 @@ export default function Home() {
     <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-12">
       <div className="space-y-8">
       <section>
-        {opening && !inProgress ? (
-          <Greeting key={opening.id} sessionId={opening.id} startedAt={opening.started_at} />
-        ) : (
-          <DefaultHeading />
-        )}
+        <h1 className="text-2xl font-semibold tracking-tight">What's on your mind?</h1>
+        {/* One slot, its height kept, so the greeting arriving doesn't move the page. Empty until
+            the sessions list says whether a session is in progress. */}
+        <div className="mt-1 min-h-14">
+          {greeting ? (
+            <p key="greeting" className="text-lg leading-snug transition-opacity duration-500 starting:opacity-0">
+              {greeting}
+            </p>
+          ) : (
+            sessions.isSuccess && <p className="text-muted">Talk through a situation, a feeling, or several tangled things at once.</p>
+          )}
+        </div>
         {inProgress ? (
           <div className="mt-4 space-y-3">
             <Link to={`/sessions/${inProgress.id}`} className="block">
@@ -128,55 +142,81 @@ export default function Home() {
   );
 }
 
-function DefaultHeading() {
-  return (
-    <>
-      <h1 className="text-2xl font-semibold tracking-tight">What's on your mind?</h1>
-      <p className="mt-1 text-muted">Talk through a situation, a feeling, or several tangled things at once.</p>
-    </>
-  );
+const GREETING_KEY = "eddystone.greeting";
+
+/** The last greeting Home showed, so a reload shows it at once instead of after three requests. */
+type CachedGreeting = { id: number; startedAt: string; text: string };
+
+function readCachedGreeting(): CachedGreeting | null {
+  try {
+    const c = JSON.parse(localStorage.getItem(GREETING_KEY) ?? "null") as CachedGreeting | null;
+    return c && Date.now() - new Date(c.startedAt).getTime() < GREETING_TTL_MS ? c : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearCachedGreeting() {
+  localStorage.removeItem(GREETING_KEY);
 }
 
 /**
- * Eddy's greeting, kept in the waiting session so the session opens with the same words. Streamed
- * here if the session has none yet; once it is over an hour old, the server is asked for a fresh one.
+ * Eddy's greeting for Home, or "" for none. It is kept in the waiting session so the session opens
+ * with the same words, streamed there if the session has none yet. Nothing shows until the sessions
+ * list has loaded, or while a session is in progress. `opening` is undefined while loading and null
+ * when the server has no greeting to give.
  */
-function Greeting({ sessionId, startedAt }: { sessionId: number; startedAt: string }) {
+function useGreeting(loaded: boolean, inProgress: boolean, opening: Session | null | undefined): string {
   const qc = useQueryClient();
-  const detail = useSession(sessionId);
-  const [streamed, setStreamed] = useState("");
-  const asked = useRef(false);
+  const allowed = loaded && !inProgress;
+  const [cached, setCached] = useState(readCachedGreeting);
+  const id = opening?.id ?? 0;
+  const detail = useSession(id, allowed && id > 0);
+  const [streamed, setStreamed] = useState({ id: 0, text: "" });
+  const asked = useRef(0);
   const stored = detail.data?.messages.find((m) => m.role === "assistant")?.text;
 
   useEffect(() => {
-    if (!detail.data || detail.data.messages.length > 0 || asked.current) return;
-    asked.current = true;
+    if (!allowed || !opening || !detail.data || detail.data.messages.length > 0 || asked.current === opening.id) return;
+    const sessionId = opening.id;
+    asked.current = sessionId;
     // Not aborted on leaving Home: the server finishes and keeps the greeting, and a session opened
     // meanwhile picks the stream up.
     void (async () => {
       try {
         for await (const e of streamGreeting(sessionId, false)) {
-          if (e.type === "text") setStreamed((t) => t + e.text);
+          if (e.type === "text") setStreamed((s) => ({ id: sessionId, text: (s.id === sessionId ? s.text : "") + e.text }));
         }
       } catch {
         // A dropped connection: the stored greeting shows once the session is refetched.
       }
       void qc.invalidateQueries({ queryKey: keys.session(sessionId) });
     })();
-  }, [detail.data, sessionId, qc]);
+  }, [allowed, opening, detail.data, qc]);
 
+  // Remember the stored greeting; forget it once there is none to give or a session is in progress.
   useEffect(() => {
+    if (inProgress || opening === null) clearCachedGreeting();
+    else if (opening && stored) localStorage.setItem(GREETING_KEY, JSON.stringify({ id: opening.id, startedAt: opening.started_at, text: stored }));
+  }, [inProgress, opening, stored]);
+
+  // Past its hour, a greeting is dropped and the server is asked for a fresh one.
+  const startedAt = opening?.started_at ?? cached?.startedAt;
+  useEffect(() => {
+    if (!startedAt) return;
     const left = new Date(startedAt).getTime() + GREETING_TTL_MS - Date.now();
-    const t = setTimeout(() => void qc.invalidateQueries({ queryKey: keys.opening }), Math.max(left, 0));
+    const t = setTimeout(() => {
+      clearCachedGreeting();
+      setCached(null);
+      void qc.invalidateQueries({ queryKey: keys.opening });
+    }, Math.max(left, 0));
     return () => clearTimeout(t);
   }, [startedAt, qc]);
 
-  const text = stored ?? streamed;
-  if (!text) return <DefaultHeading />;
-  return (
-    <>
-      <h1 className="sr-only">Home</h1>
-      <p className="text-xl leading-snug">{text}</p>
-    </>
-  );
+  if (!allowed) return "";
+  if (opening === null) return "";
+  if (opening && stored) return stored;
+  if (opening && streamed.id === opening.id && streamed.text) return streamed.text;
+  if (cached && (!opening || cached.id === opening.id)) return cached.text;
+  return "";
 }

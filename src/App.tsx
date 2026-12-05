@@ -56,7 +56,8 @@ export default function App() {
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-(--gutter)">
       <header className="-mx-(--gutter) flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-6 border-b border-line bg-paper px-(--gutter) pt-[env(safe-area-inset-top)] md:sticky md:top-0 md:z-30">
-        <NavLink to="/" className="text-xl font-semibold text-water">
+        <NavLink to="/" className="inline-flex items-center gap-2 text-xl font-semibold text-water">
+          <img src="/icon.svg" alt="" className="size-7 rounded-md" />
           Eddystone
         </NavLink>
         <nav className="hidden gap-5 md:flex">{nav.map((n) => link(n, "text-sm"))}</nav>

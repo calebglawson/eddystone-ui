@@ -224,10 +224,11 @@ export function useApplyTidyTags() {
 
 export const useSessions = () => useQuery({ queryKey: keys.sessions, queryFn: () => api.get<SessionListItem[]>("/sessions"), refetchOnWindowFocus: true });
 /** A session; polls while its note is being written. */
-export const useSession = (id: number) =>
+export const useSession = (id: number, enabled = true) =>
   useQuery({
     queryKey: keys.session(id),
     queryFn: () => api.get<SessionDetail>(`/sessions/${id}`),
+    enabled,
     refetchInterval: (q) => (q.state.data?.note_pending ? 2000 : false),
   });
 /** Deletes a session for good; the server rebuilds the client memory if it had a note. */
