@@ -75,7 +75,7 @@ export function contextNotice(use: { tokens: number; window: number } | null | u
   const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n % 1_000_000 ? 1 : 0)}M` : `${Math.round(n / 1000)}k`);
   return {
     label: pct >= 95 ? `Context ${pct}% · start a new session` : `Context ${pct}%`,
-    detail: `About ${k(use.tokens)} of ${k(use.window)} tokens. Eddy carries its memory into the next session.`,
+    detail: `About ${k(use.tokens)} of ${k(use.window)} tokens. Eddy's notes carry into the next session.`,
   };
 }
 

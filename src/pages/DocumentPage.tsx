@@ -20,7 +20,7 @@ export default function DocumentPage() {
           subtitle={
             <>
           {d.filename === "recording.json"
-            ? `Recorded session (you and ${d.other_label ?? "your therapist"})`
+            ? `Recording (you and ${d.other_label ?? "your therapist"})`
             : d.kind === "transcript"
               ? `Transcript${d.self_label ? ` (you are ${d.self_label})` : ""} · ${d.filename}`
               : d.kind === "conversation"
@@ -49,7 +49,7 @@ export default function DocumentPage() {
             <Markdown>{g.summary_md}</Markdown>
             <p className="mt-2 text-sm text-muted">Themes: {g.themes.join(", ")}</p>
           </Card>
-          <List title="Insights" items={g.insights} />
+          <List title="Takeaways" items={g.insights} />
           <List title="Homework and suggestions" items={g.homework} />
           {g.key_moments.length > 0 && (
             <section>

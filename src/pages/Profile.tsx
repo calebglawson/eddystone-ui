@@ -72,7 +72,7 @@ function MemorySection() {
             <Clamped>
               <Markdown>{m.body_md}</Markdown>
             </Clamped>
-          ) : <p className="text-sm text-muted">Nothing yet. It fills in when you end a session.</p>}
+          ) : <p className="text-sm text-muted">No notes yet. They fill in when you end a session.</p>}
         </Card>
       ) : (
         <div className="space-y-2">

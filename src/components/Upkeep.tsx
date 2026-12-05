@@ -143,7 +143,7 @@ export function TidyThemes() {
       )}
       {data && groups.size > 0 && (
         <Card className="space-y-3">
-          <p className="text-sm text-muted">Claude grouped themes that say the same thing in different words. Your session notes stay as written; only the counts here combine.</p>
+          <p className="text-sm text-muted">Eddy grouped themes that say the same thing in different words. Your session notes stay as written; only the counts here combine.</p>
           <ul className="space-y-1 text-sm">
             {[...groups].sort(([a], [b]) => a.localeCompare(b)).map(([to, froms]) => (
               <li key={to}>
@@ -173,7 +173,7 @@ export function TidyTags() {
   return (
     <section className="space-y-2">
       <h2 className="font-semibold">Tidy tags & frameworks</h2>
-      <p className="text-sm text-muted">Book drafts add new tags over time. Claude merges synonyms and spellings into one name each; you see every change first.</p>
+      <p className="text-sm text-muted">Book drafts add new tags over time. Eddy merges synonyms and spellings into one name each; you see every change first.</p>
       {!data && (
         <Button
           variant="ghost"

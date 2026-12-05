@@ -16,7 +16,7 @@ export default function RecordPage() {
   const voice = useVoiceStatus();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [title, setTitle] = useState(`Therapy session ${today()}`);
+  const [title, setTitle] = useState(`Therapy recording ${today()}`);
   const [other, setOther] = useState(() => localStorage.getItem(labelKey) ?? "Therapist");
   const [showText, setShowText] = useState(false);
   // Asked before every recording, never remembered.

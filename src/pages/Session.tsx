@@ -612,7 +612,7 @@ export default function SessionPage() {
       )}
       {confirmDelete && (
         <Card className="basis-full space-y-2">
-          <p className="text-sm">Delete this session for good? Its messages, note and commitments go, and Eddy's memory is rebuilt without it.</p>
+          <p className="text-sm">Delete this session for good? Its messages, note and commitments go, and Eddy's notes are rebuilt without it.</p>
           <div className="flex flex-wrap gap-2">
             <Button
               className="min-h-10"

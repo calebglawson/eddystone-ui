@@ -195,8 +195,8 @@ export function PeopleSection() {
                 <Button variant="ghost" onClick={() => edit(p)}>
                   Edit
                 </Button>
-                <Button variant="ghost" onClick={() => deferDelete(`Removed ${p.name}`, [`person:${p.id}`], () => del.mutate(p.id))}>
-                  Remove
+                <Button variant="ghost" onClick={() => deferDelete(`Deleted "${p.name}"`, [`person:${p.id}`], () => del.mutate(p.id))}>
+                  Delete
                 </Button>
               </div>
             </li>

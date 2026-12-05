@@ -6,11 +6,11 @@ import type { TherapyItem } from "../api/types";
 import { DictatedTextarea, DictationButton } from "../components/Dictation";
 import { insertAt } from "../lib/text";
 import { Button, Markdown, Status } from "../components/ui";
-import { formatDay, inputClass, localToday } from "../format";
+import { firstSentence, formatDay, inputClass, localToday } from "../format";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
 import { useHashTarget } from "../lib/focus";
 
-/** Things to raise with a therapist: set aside by Eddy in a session or added here, ticked off once brought. */
+/** Things to bring to therapy: set aside by Eddy in a session or added here, ticked off once brought. */
 export default function TherapyPage() {
   const items = useTherapyItems(true);
   const hidden = useHidden();
@@ -22,7 +22,7 @@ export default function TherapyPage() {
   useHashTarget("t", Boolean(items.data));
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted">Things to raise with your therapist. Eddy adds them when you set something aside in a session, and you can add your own. Tick one off once you've brought it.</p>
+      <p className="text-sm text-muted">Things to bring to therapy. Eddy adds them when you set something aside in a session, and you can add your own. Tick one off once you've brought it.</p>
       <Status loading={items.isLoading} error={items.error} />
       <AddItem />
       {items.data && open.length === 0 && <p className="text-sm text-muted">Nothing waiting.</p>}
@@ -60,7 +60,7 @@ function AddItem() {
     <div className="space-y-2">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <DictatedTextarea owner="therapy-add" noDictation rows={1} autoGrow className="resize-none" placeholder="Something to bring up" value={text} onValue={setText} />
+          <DictatedTextarea owner="therapy-add" noDictation rows={1} autoGrow className="resize-none" placeholder="Something to bring to therapy" value={text} onValue={setText} />
         </div>
         <DictationButton compact owner="therapy-add" onText={(t) => setText((v) => insertAt(v, t, null))} />
         <Button className="min-h-10 shrink-0" disabled={!text.trim() || add.isPending} onClick={submit}>
@@ -124,7 +124,7 @@ function Item({ item: t }: { item: TherapyItem }) {
               Drop
             </button>
           )}
-          <button type="button" className="min-h-8 underline" onClick={() => deferDelete("Deleted", [`therapy:${t.id}`], () => del.mutate(t.id))}>
+          <button type="button" className="min-h-8 underline" onClick={() => deferDelete(`Deleted "${firstSentence(t.body_md)}"`, [`therapy:${t.id}`], () => del.mutate(t.id))}>
             Delete
           </button>
         </p>
@@ -140,7 +140,7 @@ const PARTS: [string, string, boolean][] = [
   ["commitments", "Things you tried, with practice reps", true],
   ["therapy", "This list", true],
   ["feelings", "Feelings you rated yourself", true],
-  ["memory", "What Eddy is keeping track of", false],
+  ["memory", "Eddy's notes", false],
   ["people", "People and Eddy's notes on them", false],
   ["measures", "Questionnaire scores", false],
 ];

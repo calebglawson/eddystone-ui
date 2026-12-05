@@ -49,7 +49,7 @@ export default function HistoryPage() {
   const rec = useRecorder();
   return (
     <div className="space-y-8">
-      <p className="text-sm text-muted">Recordings, transcripts, conversations and notes are summarized once when you add them. Eddy looks up the details in a session when they're relevant.</p>
+      <p className="text-sm text-muted">Recordings, transcripts, conversations and notes are summarized once when you import them. Eddy looks up the details in a session when they're relevant.</p>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="space-y-3">
           <h2 className="font-semibold">Record a call</h2>
@@ -78,7 +78,7 @@ export default function HistoryPage() {
       <section>
         <h2 className="mb-2 font-semibold">Imported</h2>
         <Status loading={docs.isLoading} error={docs.error} />
-        {docs.data?.length === 0 && <p className="text-sm text-muted">Nothing here yet. Recordings, transcripts, conversations and notes you add show up here.</p>}
+        {docs.data?.length === 0 && <p className="text-sm text-muted">No imports yet. Recordings, transcripts, conversations and notes you import show up here.</p>}
         {docs.data && docs.data.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-1.5">
             {kinds.map(([k, label]) => (

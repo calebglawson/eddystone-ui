@@ -128,7 +128,7 @@ function GoalSection({ goal, active, closed, focused }: { goal: Goal; active: Co
         </div>
       ) : null}
       <div className="pl-3 sm:pl-5">
-        <AddCommitment goalId={goal.id} label={active.length ? "Add a step" : "Nothing active toward this goal yet. Add a step"} />
+        <AddCommitment goalId={goal.id} label={active.length ? "Add something to try" : "Nothing active toward this goal yet. Add something to try"} />
       </div>
     </section>
   );
@@ -242,7 +242,7 @@ function AddGoal({ onClose }: { onClose: () => void }) {
             )
           }
         >
-          Add goal
+          Add a goal
         </Button>
         <Button variant="ghost" onClick={onClose}>
           Cancel
