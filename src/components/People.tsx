@@ -8,7 +8,7 @@ import { play } from "../voice/player";
 import { readAloudVoice } from "../voice/prefs";
 import { DictatedTextarea } from "./Dictation";
 import { SuggestionCard } from "./SuggestionCard";
-import { Button, Card, Status } from "./ui";
+import { Button, Card, ShowMore, Status } from "./ui";
 
 /**
  * Saves, then speaks the name the way sessions will: the server swaps in the saved
@@ -204,9 +204,9 @@ export function PeopleSection() {
         )}
       </ul>
       {!q && everyone.length > TOP_PEOPLE && (
-        <button type="button" className="min-h-10 text-sm text-muted hover:underline" aria-expanded={all} onClick={() => setAll(!all)}>
+        <ShowMore open={all} onToggle={() => setAll(!all)}>
           {all ? "Show fewer" : `Show all ${everyone.length}`}
-        </button>
+        </ShowMore>
       )}
     </section>
   );

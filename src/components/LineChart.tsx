@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ShowMore } from "./ui";
 import { formatDay } from "../format";
 import { useNarrow } from "../lib/useMedia";
 
@@ -100,9 +101,9 @@ export function LineChart({ points, min, max, bands = [], title }: { points: Poi
           </div>
         )}
       </div>
-      <button className="-ml-2 min-h-10 px-2 text-xs text-muted underline" onClick={() => setTable(!table)}>
+      <ShowMore open={table} onToggle={() => setTable(!table)}>
         {table ? "Hide table" : "Show as table"}
-      </button>
+      </ShowMore>
       {table && (
         <div className="overflow-x-auto">
         <table className="mt-1 w-full text-left text-xs">

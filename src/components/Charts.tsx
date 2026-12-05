@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ShowMore } from "./ui";
 import { formatDay } from "../format";
 
 /** Categorical slots in fixed order (validated on the card surface); identity also carried by legend and table. */
@@ -177,9 +178,9 @@ export function MultiLineChart({ series, max, unit = "" }: { series: Series[]; m
           )}
         </div>
       )}
-      <button type="button" className="mt-1 min-h-10 text-xs text-muted underline" onClick={() => setTable(!table)}>
+      <ShowMore open={table} onToggle={() => setTable(!table)} className="mt-1">
         {table ? "Show chart" : "Show as table"}
-      </button>
+      </ShowMore>
     </div>
   );
 }

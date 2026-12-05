@@ -36,6 +36,12 @@ export function formatDayTime(day: string, time?: string | null) {
   return `${formatDay(day)} · ${new Date(y, m - 1, d, h, min).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 }
 
+/** "December 2026" for a YYYY-MM-DD date or a timestamp, for grouping lists by month. */
+export function formatMonth(day: string) {
+  const [y, m] = dayOf(day).split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+}
+
 /** Today as YYYY-MM-DD in local time, comparable with due dates. */
 export function localToday() {
   const d = new Date();

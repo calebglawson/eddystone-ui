@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAddRep, useDeleteRep, useGoals, usePatchCommitment, useReps, useSetTargetReps, useSkillTitle } from "../api/queries";
 import type { Commitment } from "../api/types";
-import { Button, Card, Status } from "./ui";
+import { Button, Card, ShowMore, Status } from "./ui";
 import { formatDay, formatDayTime, inputClass, isOverdue } from "../format";
 import { DateTimeInput } from "./DateTimeInput";
 
@@ -171,9 +171,9 @@ function Practice({ commitment: c }: { commitment: Commitment }) {
           Practice: {count} {c.target_reps ? "" : mine.length === 1 ? "rep" : "reps"}
         </span>
         {mine.length > 0 && (
-          <button type="button" className="min-h-8 text-xs text-muted underline" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <ShowMore open={open} onToggle={() => setOpen(!open)}>
             {open ? "Hide" : "Show"}
-          </button>
+          </ShowMore>
         )}
         {active && note === null && (
           <button type="button" className="min-h-8 text-xs text-muted underline" onClick={() => setNote("")}>

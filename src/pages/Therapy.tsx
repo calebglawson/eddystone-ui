@@ -5,8 +5,8 @@ import { useAddTherapyItem, useDeleteTherapyItem, useTherapyItems, useUpdateTher
 import type { TherapyItem } from "../api/types";
 import { DictatedTextarea, DictationButton } from "../components/Dictation";
 import { insertAt } from "../lib/text";
-import { Button, Markdown, Status } from "../components/ui";
-import { firstSentence, formatDay, inputClass, localToday } from "../format";
+import { Button, Markdown, ShowMore, Status } from "../components/ui";
+import { dayOf, firstSentence, formatDay, inputClass, localToday } from "../format";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
 import { useHashTarget } from "../lib/focus";
 
@@ -36,9 +36,9 @@ export default function TherapyPage() {
       <Summary />
       {done.length > 0 && (
         <section className="space-y-2">
-          <button type="button" className="min-h-10 text-sm text-muted hover:underline" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
+          <ShowMore open={showDone} onToggle={() => setShowDone(!showDone)}>
             {showDone ? "Hide" : "Show"} brought or dropped ({done.length})
-          </button>
+          </ShowMore>
           {showDone && (
             <ul className="divide-y divide-line rounded-xl border border-line bg-card">
               {done.map((t) => (
@@ -148,7 +148,7 @@ const PARTS: [string, string, boolean][] = [
 const daysAgo = (n: number) => {
   const d = new Date();
   d.setDate(d.getDate() - n);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return dayOf(d.toISOString());
 };
 
 /** A Markdown summary for a date range, to download, or preview and print (or save as PDF). */

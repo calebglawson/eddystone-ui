@@ -50,7 +50,7 @@ function OverlapRow({ group: g }: { group: MergeSuggestion }) {
     <Card className="space-y-2">
       <div className="flex flex-wrap gap-1.5">
         {g.slugs.map((s) => (
-          <Link key={s} to={`/library/${s}`} className="rounded-full border border-line px-2.5 py-0.5 text-sm hover:bg-water-soft">
+          <Link key={s} to={`/library/${s}`} className="inline-flex min-h-10 items-center rounded-full border border-line px-3 text-sm hover:bg-water-soft">
             {skillTitle(s)}
           </Link>
         ))}

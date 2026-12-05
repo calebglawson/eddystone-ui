@@ -4,19 +4,18 @@ import { useQueryClient } from "@tanstack/react-query";
 import { keys } from "../api/queries";
 import { BackLink, Button, Card, PageTitle } from "../components/ui";
 import { ConsentCheckbox } from "../components/Consent";
-import { inputClass } from "../format";
+import { inputClass, localToday } from "../format";
 import { useRecorder, useVoiceStatus } from "../voice/hooks";
 import { resetRecorder, startRecording, stopRecording } from "../voice/recorder";
 
 const labelKey = "eddystone.recording.other-label";
-const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
 
 export default function RecordPage() {
   const rec = useRecorder();
   const voice = useVoiceStatus();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [title, setTitle] = useState(`Therapy recording ${today()}`);
+  const [title, setTitle] = useState(`Therapy recording ${localToday()}`);
   const [other, setOther] = useState(() => localStorage.getItem(labelKey) ?? "Therapist");
   const [showText, setShowText] = useState(false);
   // Asked before every recording, never remembered.
@@ -34,7 +33,7 @@ export default function RecordPage() {
     if (!consent) return;
     setConsent(false);
     localStorage.setItem(labelKey, other);
-    void startRecording({ title, otherLabel: other, occurredOn: today() });
+    void startRecording({ title, otherLabel: other, occurredOn: localToday() });
   };
   const stop = async () => {
     const id = await stopRecording();

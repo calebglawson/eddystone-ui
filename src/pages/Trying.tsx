@@ -4,7 +4,7 @@ import { useCommitments, useCreateCommitment, useGoals, useLibrary, useSaveGoal 
 import type { Commitment, Goal } from "../api/types";
 import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
-import { Button, Card, Status } from "../components/ui";
+import { Button, Card, ShowMore, Status } from "../components/ui";
 import { byDue, inputClass } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { useNarrow } from "../lib/useMedia";
@@ -69,9 +69,9 @@ export default function TryingPage() {
 
       {closedCount > 0 && (
         <section className="space-y-3">
-          <button type="button" className="min-h-10 text-sm text-muted hover:underline" aria-expanded={showClosed} onClick={() => setShowClosed(!showClosed)}>
+          <ShowMore open={showClosed} onToggle={() => setShowClosed(!showClosed)}>
             {showClosed ? "Hide" : "Show"} {closedCount} finished or dropped
-          </button>
+          </ShowMore>
           {showClosed && (
             <>
               {closedGoals.map((g) => (

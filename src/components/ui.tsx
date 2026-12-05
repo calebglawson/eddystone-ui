@@ -36,11 +36,20 @@ export function Clamped({ children }: { children: ReactNode }) {
         {clamped && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-card to-transparent" />}
       </div>
       {overflows && (
-        <button type="button" className="mt-1 min-h-10 text-sm text-muted hover:underline" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <ShowMore open={open} onToggle={() => setOpen(!open)} className="mt-1">
           {open ? "Show less" : "Show all"}
-        </button>
+        </ShowMore>
       )}
     </div>
+  );
+}
+
+/** The one style for showing and hiding more of something: finished items, a table, a long list. */
+export function ShowMore({ open, onToggle, className = "", children }: { open: boolean; onToggle: () => void; className?: string; children: ReactNode }) {
+  return (
+    <button type="button" className={`min-h-10 text-sm text-muted hover:underline ${className}`} aria-expanded={open} onClick={onToggle}>
+      {children}
+    </button>
   );
 }
 

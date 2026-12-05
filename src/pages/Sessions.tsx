@@ -3,7 +3,7 @@ import { useSessions, useSessionSearch } from "../api/queries";
 import type { SessionListItem } from "../api/types";
 import { SessionRow } from "../components/SessionRow";
 import { BackLink, Chip, PageTitle, Status } from "../components/ui";
-import { inputClass } from "../format";
+import { formatMonth, inputClass } from "../format";
 import { useHidden } from "../lib/undo";
 
 // Ending a session writes its note, so every ended session has one; the only split worth filtering is in progress.
@@ -78,7 +78,7 @@ function useDebounced<T>(value: T, ms: number) {
 function byMonth(sessions: SessionListItem[]): [string, SessionListItem[]][] {
   const groups = new Map<string, SessionListItem[]>();
   for (const s of sessions) {
-    const month = new Date(s.started_at).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    const month = formatMonth(s.started_at);
     groups.set(month, [...(groups.get(month) ?? []), s]);
   }
   return [...groups];

@@ -89,9 +89,9 @@ export default function LibraryPage() {
       <div className="-mx-(--gutter) flex items-center gap-1.5 overflow-x-auto px-(--gutter) pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
         {(allTags ? tags : tags.slice(0, TOP_TAGS)).map((t) => chip(t, tag === t, () => setTag(tag === t ? null : t)))}
         {tags.length > TOP_TAGS && (
-          <button className="min-h-8 shrink-0 whitespace-nowrap px-2 text-xs text-muted underline" onClick={() => setAllTags(!allTags)}>
+          <Chip active={false} onClick={() => setAllTags(!allTags)}>
             {allTags ? "Fewer tags" : `More tags (${tags.length - TOP_TAGS})`}
-          </button>
+          </Chip>
         )}
       </div>
       {lib.data && shown.length === 0 && <p className="text-sm text-muted">No skills match.</p>}

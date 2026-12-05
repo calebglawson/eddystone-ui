@@ -26,7 +26,7 @@ import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
 import { OfferCard } from "../components/OfferCard";
 import { SuggestionCard } from "../components/SuggestionCard";
-import { Button, Card, Markdown, Status } from "../components/ui";
+import { Button, Card, Markdown, ShowMore, Status } from "../components/ui";
 import { firstSentence, formatDate, formatDayTime, localToday } from "../format";
 
 type Pending = { user: string; reply: string; commitments: Commitment[]; goals: Goal[]; suggestions: ProfileSuggestion[]; offers: Offer[]; tools: string[]; error?: string };
@@ -881,9 +881,9 @@ function NoteCard({ note, foldOnMobile = false }: { note: Note; foldOnMobile?: b
         <h2 className="mb-1 font-semibold">Session note</h2>
         <p className="text-sm">{firstSentence(note.summary_md)}</p>
         {note.themes.length > 0 && <p className="mt-1 text-xs text-muted">{note.themes.join(" · ")}</p>}
-        <button type="button" className="mt-1 min-h-10 text-sm text-water underline" onClick={() => setFolded(false)}>
+        <ShowMore open={false} onToggle={() => setFolded(false)} className="mt-1">
           Read note
-        </button>
+        </ShowMore>
       </Card>
     );
   return (
