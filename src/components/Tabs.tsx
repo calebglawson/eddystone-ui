@@ -3,7 +3,7 @@ import { NavLink } from "react-router-dom";
 /** Sub-page tabs under a page title. */
 export function Tabs({ items }: { items: { to: string; label: string; end?: boolean }[] }) {
   return (
-    <nav className="-mt-1 mb-6 flex gap-1 overflow-x-auto border-b border-line">
+    <nav className="-mt-1 mb-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none]">
       {items.map((t) => (
         <NavLink
           key={t.to}

@@ -48,8 +48,10 @@ function QuestionnaireChoices({ all, titled }: { all: QuestionnaireSummary[]; ti
         {all.map((i) => (
           <li key={i.code} className="flex min-h-11 items-start gap-3 px-4 py-2 text-sm">
             <Switch label={`Do ${i.name}`} checked={i.active} disabled={set.isPending} onChange={(active) => set.mutate({ code: i.code, active })} />
-            {i.about ? (
-              <details className={`min-w-0 flex-1 ${i.active ? "" : "text-muted"}`}>
+            {/* On a phone the interval and Take go on a second line, so the name keeps the width. */}
+            <div className="min-w-0 flex-1 sm:flex sm:items-start sm:gap-3">
+              {i.about ? (
+                <details className={`min-w-0 sm:flex-1 ${i.active ? "" : "text-muted"}`}>
                 <summary className="cursor-pointer" title="What it measures">
                   {i.name}
                 </summary>
@@ -58,15 +60,18 @@ function QuestionnaireChoices({ all, titled }: { all: QuestionnaireSummary[]; ti
                 </p>
               </details>
             ) : (
-              <span className={`min-w-0 flex-1 ${i.active ? "" : "text-muted"}`}>{i.name}</span>
-            )}
+                <span className={`block min-w-0 sm:flex-1 ${i.active ? "" : "text-muted"}`}>{i.name}</span>
+              )}
+              <div className="flex items-center gap-3 sm:contents">
             <span className="shrink-0 text-xs text-muted">
               {i.cadence_days ? `every ${i.cadence_days} days` : "any time"}
               {i.last_completed && ` · last ${formatDay(i.last_completed)}`}
             </span>
-            <Link to={`/questionnaires/${i.code}?take=1`} className={`${linkClass} -my-2 shrink-0 px-1 text-xs`}>
+            <Link to={`/questionnaires/${i.code}?take=1`} className={`${linkClass} inline-flex min-h-10 shrink-0 items-center px-1 text-xs sm:-my-2 sm:min-h-0`}>
               Take ›
             </Link>
+              </div>
+            </div>
           </li>
         ))}
       </ul>

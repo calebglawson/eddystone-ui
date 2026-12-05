@@ -81,12 +81,12 @@ export default function LibraryPage() {
         onChange={(e) => setQuery(e.target.value)}
       />
       <Status loading={lib.isLoading} error={lib.error} />
-      <div className="-mx-(--gutter) flex gap-1.5 overflow-x-auto px-(--gutter) pb-1 sm:mx-0 sm:px-0">
+      <div className="-mx-(--gutter) flex gap-1.5 overflow-x-auto px-(--gutter) pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
         {tried.size > 0 && chip(`Tried (${tried.size})`, list === "tried", toggle("tried"))}
         {used.size > 0 && chip(`Most used (${used.size})`, list === "used", toggle("used"))}
         {frameworks.map((f) => chip(f, framework === f, () => setFramework(framework === f ? null : f)))}
       </div>
-      <div className="-mx-(--gutter) flex items-center gap-1.5 overflow-x-auto px-(--gutter) pb-1 sm:mx-0 sm:px-0">
+      <div className="-mx-(--gutter) flex items-center gap-1.5 overflow-x-auto px-(--gutter) pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
         {(allTags ? tags : tags.slice(0, TOP_TAGS)).map((t) => chip(t, tag === t, () => setTag(tag === t ? null : t)))}
         {tags.length > TOP_TAGS && (
           <button className="min-h-8 shrink-0 whitespace-nowrap px-2 text-xs text-muted underline" onClick={() => setAllTags(!allTags)}>

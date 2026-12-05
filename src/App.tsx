@@ -213,7 +213,8 @@ function BackToTop() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  if (!shown) return null;
+  // Not in a live session (it sets data-immersive): there it would cover cards above the composer.
+  if (!shown || "immersive" in document.documentElement.dataset) return null;
   return (
     <button
       type="button"

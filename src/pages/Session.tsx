@@ -25,7 +25,7 @@ import { GoalCard } from "../components/GoalCard";
 import { OfferCard } from "../components/OfferCard";
 import { SuggestionCard } from "../components/SuggestionCard";
 import { Button, Card, Markdown, Status } from "../components/ui";
-import { firstSentence, formatDate, formatDateTime, formatDayTime, localToday } from "../format";
+import { firstSentence, formatDate, formatDayTime, localToday } from "../format";
 
 type Pending = { user: string; reply: string; commitments: Commitment[]; goals: Goal[]; suggestions: ProfileSuggestion[]; offers: Offer[]; tools: string[]; error?: string };
 
@@ -215,7 +215,13 @@ export default function SessionPage() {
     if (ended && !justEnded) return void window.scrollTo({ top: 0 });
     following.current = true;
     bottom.current?.scrollIntoView();
-  }, [ended, loaded, pending?.user, justEnded && noteText]);
+  }, [ended, loaded, justEnded && noteText]);
+  // Only on sending: when the reply is stored, pending clears and must not scroll.
+  useEffect(() => {
+    if (!pending?.user) return;
+    following.current = true;
+    bottom.current?.scrollIntoView();
+  }, [pending?.user]);
   useEffect(() => {
     const el = column.current;
     if (!el || (ended && !justEnded)) return;
@@ -233,7 +239,8 @@ export default function SessionPage() {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ended, justEnded, head]);
+    // isLoading: the column only mounts once the session has loaded.
+  }, [ended, justEnded, head, detail.isLoading]);
 
   // The note goes in above whatever the rail was scrolled to; start it at its first line.
   useEffect(() => {
@@ -517,7 +524,7 @@ export default function SessionPage() {
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-semibold">{session.title || "Session"}</h1>
           <p className="text-xs text-muted">
-            {formatDateTime(session.started_at)}
+            {headerWhen(session.started_at)}
             {detail.data!.debrief && (
               <>
                 {" · "}
@@ -539,9 +546,18 @@ export default function SessionPage() {
             {closing ? "Writing note…" : "End session"}
           </Button>
         ) : null}
-        <Button variant="ghost" className="min-h-10 shrink-0 text-muted" disabled={closing} aria-expanded={confirmDelete} onClick={() => setConfirmDelete(!confirmDelete)}>
-          Delete
-        </Button>
+        {/* An icon, so End session reads as the main action; it still asks before deleting. */}
+        <button
+          type="button"
+          aria-label="Delete session"
+          title="Delete session"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-water-soft hover:text-ink disabled:opacity-50"
+          disabled={closing}
+          aria-expanded={confirmDelete}
+          onClick={() => setConfirmDelete(!confirmDelete)}
+        >
+          <Icon name="trash" />
+        </button>
       {confirmEnd && !closing && !ended && (
         <Card className="basis-full space-y-2">
           <p className="text-sm">End this session? Eddy will write the session note, and you can't add to it afterwards.</p>
@@ -804,6 +820,13 @@ function barState(d: DictationState, p: PlayerState, pending: Pending | null): B
   if (composerMic && d.phase === "starting") return { label: "Starting mic…", tone: "busy" };
   if (composerMic && d.phase === "listening") return { label: "Listening", tone: "idle" };
   return null;
+}
+
+/** "Dec 4 · 6:52 PM", with the year only when it isn't this year, so it fits a phone's header on one line. */
+function headerWhen(iso: string) {
+  const t = new Date(iso);
+  const day = t.toLocaleDateString(undefined, { month: "short", day: "numeric", year: t.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+  return `${day} · ${t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 }
 
 const isNarrow = () => window.matchMedia("(max-width: 639px)").matches;
