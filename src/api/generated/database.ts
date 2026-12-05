@@ -194,6 +194,10 @@ export interface Goal {
   status: GoalStatus;
   target_on: Day | null;
   target_time: Clock | null; // refines TargetOn
+  /**
+   * LinkCommitmentIDs are open commitments a suggested goal offers to link; accepting the goal links them.
+   */
+  link_commitment_ids: number[];
   created_at: string /* RFC 3339 */;
   updated_at: string /* RFC 3339 */;
 }
@@ -675,6 +679,7 @@ export interface CommitmentChange {
   description: string | null;
   due_on: Day | null;
   due_time: Clock | null; // with DueOn: the new time, or none when nil
+  goal_id: number /* int64 */ | null; // link it to this active goal
 }
 
 //////////

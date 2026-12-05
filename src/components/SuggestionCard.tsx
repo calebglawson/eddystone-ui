@@ -1,5 +1,5 @@
 import { Fragment, useState } from "react";
-import { useCommitments, usePeople, useResolveSuggestion } from "../api/queries";
+import { useCommitments, useGoals, usePeople, useResolveSuggestion } from "../api/queries";
 import type { CommitmentChange, ProfileSuggestion } from "../api/types";
 import { RatingPicker } from "./CommitmentCard";
 import { DictatedTextarea } from "./Dictation";
@@ -180,6 +180,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
 function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
   const resolve = useResolveSuggestion();
   const commitments = useCommitments();
+  const goals = useGoals();
   const hidden = useHidden();
   const ch = s.fields as unknown as CommitmentChange;
   const [editing, setEditing] = useState(false);
@@ -191,10 +192,13 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
   if (hidden.has(`suggestion:${s.id}`)) return null;
 
   const current = commitments.data?.find((c) => c.id === s.commitment_id)?.description ?? "a commitment";
-  const verb = ch.status === "done" ? "Mark done" : ch.status === "dropped" ? "Drop" : "Update";
-  const heading = ch.status === "done" ? "Mark this commitment done?" : ch.status === "dropped" ? "Drop this commitment?" : "Update this commitment?";
+  const goal = ch.goal_id ? goals.data?.find((g) => g.id === ch.goal_id) : undefined;
+  const onlyLink = ch.goal_id !== null && ch.status === null && !ch.description && !ch.due_on;
+  const verb = ch.status === "done" ? "Mark done" : ch.status === "dropped" ? "Drop" : onlyLink ? "Link" : "Update";
+  const heading =
+    ch.status === "done" ? "Mark this commitment done?" : ch.status === "dropped" ? "Drop this commitment?" : onlyLink ? "Link this commitment to a goal?" : "Update this commitment?";
   if (s.status !== "proposed") {
-    const done = ch.status === "done" ? "Marked done" : ch.status === "dropped" ? "Dropped" : "Updated";
+    const done = ch.status === "done" ? "Marked done" : ch.status === "dropped" ? "Dropped" : onlyLink ? "Linked" : "Updated";
     return <p className="text-xs text-muted">✓ {s.status === "accepted" ? `${done}: ${current}` : "Dismissed suggestion"}</p>;
   }
   const accept = () => {
@@ -205,6 +209,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
       description: description.trim() || null,
       due_on: due || null,
       due_time: (due && dueTime) || null,
+      goal_id: ch.goal_id,
     };
     resolve.mutate({ id: s.id, status: "accepted", fields: fields as unknown as Record<string, unknown> });
   };
@@ -222,6 +227,12 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
         </div>
       ) : (
         <dl className="mt-1 text-sm">
+          {ch.goal_id && (
+            <>
+              <dt className="mt-2 text-xs text-muted">Goal it serves</dt>
+              <dd>{goal?.title ?? "A goal"}</dd>
+            </>
+          )}
           {description && (
             <>
               <dt className="mt-2 text-xs text-muted">New wording</dt>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSaveGoal } from "../api/queries";
+import { useCommitments, useSaveGoal } from "../api/queries";
 import type { Goal, GoalPatch } from "../api/types";
 import { formatDayTime, inputClass } from "../format";
 import { DateTimeInput } from "./DateTimeInput";
@@ -21,6 +21,10 @@ export function GoalCard({ goal: g, children }: { goal: Goal; children?: React.R
   const [why, setWhy] = useState(g.why_md);
   const [target, setTarget] = useState(g.target_on ?? "");
   const [targetTime, setTargetTime] = useState(g.target_time ?? "");
+  // A suggested goal can offer open commitments to link; all start ticked.
+  const [kept, setKept] = useState<number[]>(g.link_commitment_ids ?? []);
+  const offered = useCommitments().data?.filter((c) => g.status === "proposed" && g.link_commitment_ids?.includes(c.id) && c.status === "active" && !c.goal_id) ?? [];
+  const links = offered.length > 0 ? { link_commitment_ids: kept } : {};
   const patch = (p: GoalPatch) => save.mutate({ id: g.id, ...p }, { onSuccess: () => setEditing(false) });
   const hidden = useHidden();
   if (hidden.has(`goal:${g.id}`)) return null;
@@ -46,6 +50,7 @@ export function GoalCard({ goal: g, children }: { goal: Goal; children?: React.R
                   target_on: target || null,
                   target_time: (target && targetTime) || null,
                   status: g.status === "proposed" ? "active" : g.status,
+                  ...links,
                 })
               }
             >
@@ -66,9 +71,25 @@ export function GoalCard({ goal: g, children }: { goal: Goal; children?: React.R
           )}
         </>
       )}
+      {offered.length > 0 && (
+        <fieldset className="mt-3">
+          <legend className="text-xs text-muted">Also link these commitments to it</legend>
+          {offered.map((c) => (
+            <label key={c.id} className="flex min-h-10 items-start gap-2 py-1 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-water)]"
+                checked={kept.includes(c.id)}
+                onChange={(e) => setKept(e.target.checked ? [...kept, c.id] : kept.filter((id) => id !== c.id))}
+              />
+              <span>{c.description}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
       {!editing && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {g.status === "proposed" && <Button onClick={() => patch({ status: "active" })}>Accept</Button>}
+          {g.status === "proposed" && <Button onClick={() => patch({ status: "active", ...links })}>Accept</Button>}
           {g.status === "active" && <Button onClick={() => patch({ status: "achieved" })}>Mark achieved</Button>}
           {(g.status === "achieved" || g.status === "dropped") && (
             <Button variant="ghost" onClick={() => patch({ status: "active" })}>

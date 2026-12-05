@@ -85,7 +85,7 @@ export type CommitmentPatch = Partial<Pick<Commitment, "description" | "due_on" 
 
 export type GoalStatus = database.GoalStatus;
 export type Goal = database.Goal;
-export type GoalPatch = Partial<Pick<Goal, "title" | "why_md" | "target_on" | "target_time" | "status">>;
+export type GoalPatch = Partial<Pick<Goal, "title" | "why_md" | "target_on" | "target_time" | "status" | "link_commitment_ids">>;
 
 /** fields: Partial<Identity> for an identity suggestion, PersonFields for a person. */
 export type ProfileSuggestion = Omit<database.ProfileSuggestion, "fields"> & { fields: Record<string, unknown> };

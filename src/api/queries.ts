@@ -269,6 +269,8 @@ export function useSaveGoal() {
     mutationFn: ({ id, ...patch }: GoalPatch & { id?: number }) => (id ? api.patch<Goal>(`/goals/${id}`, patch) : api.post<Goal>("/goals", patch)),
     onSuccess: (g) => {
       qc.invalidateQueries({ queryKey: keys.goals });
+      // Accepting a suggested goal can link commitments to it.
+      qc.invalidateQueries({ queryKey: keys.commitments });
       if (g.session_id) qc.invalidateQueries({ queryKey: keys.session(g.session_id) });
     },
   });
