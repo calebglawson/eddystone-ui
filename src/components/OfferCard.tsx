@@ -6,6 +6,7 @@ import { usePlayer, useVoices, useVoiceStatus } from "../voice/hooks";
 import { play, stopSpeaking } from "../voice/player";
 import { readAloudVoice } from "../voice/prefs";
 import { useUpdateSettings } from "../lib/settings";
+import { useTell } from "../lib/cardActions";
 import { inputClass } from "../format";
 import { Button, Card, Status } from "./ui";
 
@@ -15,7 +16,7 @@ const SAMPLE = "Hi, this is how I'd sound reading replies to you.";
 export function OfferCard({ offer, sessionId }: { offer: Offer; sessionId: number }) {
   if (offer.kind === "voice") return <VoiceOffer id={offer.id} />;
   if (offer.kind === "rating") return <RatingOffer offer={offer} sessionId={sessionId} />;
-  return <QuestionnaireOffer code={offer.code} />;
+  return <QuestionnaireOffer code={offer.code} sessionId={sessionId} />;
 }
 
 // Kokoro voice ids look like "af_heart": a = American, b = British; f/m = female/male voice.
@@ -31,6 +32,7 @@ function VoiceOffer({ id }: { id: number }) {
   const voices = useVoices(Boolean(status.data?.speech));
   const p = usePlayer();
   const update = useUpdateSettings();
+  const tell = useTell();
   const [chosen, setChosen] = useState(() => (status.data ? readAloudVoice(status.data.default_voice) : ""));
   if (!status.data?.speech) return <p className="text-xs text-muted">Reading replies aloud isn't set up here.</p>;
   const current = chosen || readAloudVoice(status.data.default_voice);
@@ -55,7 +57,7 @@ function VoiceOffer({ id }: { id: number }) {
                   variant="ghost"
                   disabled={v === current}
                   onClick={() => {
-                    update.mutate({ voice: v });
+                    tell(update.mutateAsync({ voice: v }), { kind: "voice" });
                     setChosen(v);
                   }}
                 >
@@ -71,13 +73,13 @@ function VoiceOffer({ id }: { id: number }) {
   );
 }
 
-function QuestionnaireOffer({ code }: { code: string }) {
+function QuestionnaireOffer({ code, sessionId }: { code: string; sessionId: number }) {
   const def = useQuestionnaire(code);
   return (
     <Card className="border-water bg-water-soft/40">
       <div className="mb-1 text-xs uppercase tracking-wide text-muted">Questionnaire</div>
       <p className="text-sm font-medium">{def.data?.name ?? code}</p>
-      <Link to={`/questionnaires/${code}?take=1`} className="mt-2 inline-flex min-h-10 items-center text-sm text-water underline">
+      <Link to={`/questionnaires/${code}?take=1&session=${sessionId}`} className="mt-2 inline-flex min-h-10 items-center text-sm text-water underline">
         Take it now ›
       </Link>
     </Card>
@@ -86,6 +88,7 @@ function QuestionnaireOffer({ code }: { code: string }) {
 
 /** Eddy asked how strong a feeling is: a 0-10 slider with the feeling filled in. Eddy sees the number, and the session note keeps it as the user's own. */
 function RatingOffer({ offer, sessionId }: { offer: Offer; sessionId: number }) {
+  const tell = useTell();
   const ratings = useFeelingRatings(sessionId);
   const add = useAddFeelingRating(sessionId);
   const del = useDeleteFeelingRating(sessionId);
@@ -135,7 +138,15 @@ function RatingOffer({ offer, sessionId }: { offer: Offer; sessionId: number }) 
         <span className="text-center">5 hard to set aside</span>
         <span className="text-right">10 as strong as it gets</span>
       </p>
-      <Button className="min-h-10" disabled={!name.trim() || add.isPending} onClick={() => add.mutate({ name, about, intensity: value }, { onSuccess: (r) => setSavedId(r.id) })}>
+      <Button className="min-h-10" disabled={!name.trim() || add.isPending} onClick={() =>
+          tell(
+            add.mutateAsync({ name, about, intensity: value }).then((r) => {
+              setSavedId(r.id);
+              return r;
+            }),
+            (r) => ({ kind: "rating", id: r.id }),
+          )
+        }>
         Save
       </Button>
       <Status error={add.error ?? del.error} />

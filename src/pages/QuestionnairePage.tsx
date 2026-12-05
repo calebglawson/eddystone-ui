@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useExplain, useQuestionnaire, useQuestionnaireResponses, useSubmitResponse } from "../api/queries";
 import type { QuestionnaireDefinition, QuestionnaireResponse, ScoreMeta, Scored } from "../api/types";
 import { LineChart } from "../components/LineChart";
@@ -13,6 +13,9 @@ const storageKey = (code: string) => `eddystone.measure.${code}.answers`;
 export default function QuestionnairePage() {
   const code = useParams().code!;
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  // Taken from an offer in a session: finishing goes back there, and Eddy replies to it.
+  const session = Number(params.get("session")) || null;
   const def = useQuestionnaire(code);
   const responses = useQuestionnaireResponses(code);
   if (!def.data || !responses.data) return <Status loading={def.isLoading || responses.isLoading} error={def.error ?? responses.error} />;
@@ -22,11 +25,20 @@ export default function QuestionnairePage() {
   return (
     <div className="space-y-4">
       <div>
-        {background ? <BackLink to="/you/profile">Profile</BackLink> : <BackLink to="/insights">Check-ins</BackLink>}
+        {session ? (
+          <BackLink to={`/sessions/${session}`}>Session</BackLink>
+        ) : background ? (
+          <BackLink to="/you/profile">Profile</BackLink>
+        ) : (
+          <BackLink to="/insights">Check-ins</BackLink>
+        )}
         <PageTitle>{def.data.name}</PageTitle>
       </div>
       {taking ? (
-        <Questionnaire def={def.data} onDone={() => setParams({})} />
+        <Questionnaire
+          def={def.data}
+          onDone={() => (session ? navigate(`/sessions/${session}`, { state: { cardAction: { kind: "questionnaire", code } } }) : setParams({}))}
+        />
       ) : (
         <Results def={def.data} responses={responses.data} onRetake={() => setParams({ take: "1" })} />
       )}

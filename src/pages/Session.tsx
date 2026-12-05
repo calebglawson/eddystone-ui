@@ -13,10 +13,11 @@ import { useWakeLock } from "../voice/wakeLock";
 import { useDictation, usePlayer, useVoiceStatus } from "../voice/hooks";
 import { begin, end as endSpeech, playedMs, playerState, push, stopSpeaking, stopSpeakingReply, type PlayerState } from "../voice/player";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../components/icons";
 import { useNarrow, useWide } from "../lib/useMedia";
-import { Disconnected, discardReply, resumeStream, stopReply, streamGreeting, streamMessage } from "../api/client";
+import { Disconnected, discardReply, resumeStream, stopReply, streamGreeting, streamMessage, streamReaction } from "../api/client";
+import { CardActionsProvider, type CardEvent } from "../lib/cardActions";
 import { keys, useDeleteSession, useEndSession, usePeople, useProfile, useSession, useSkillTitle, useUploadDocuments } from "../api/queries";
 import { deferDelete } from "../lib/undo";
 import type { Attachment, Commitment, ContextUse, Goal, Message, Offer, ProfileSuggestion, Note, SessionDetail, StreamEvent } from "../api/types";
@@ -129,6 +130,9 @@ export default function SessionPage() {
   // Interrupting a reply aborts it and asks the server to forget it; the next send waits for that.
   const abortRef = useRef<{ ctrl: AbortController; text: string } | null>(null);
   const discardingRef = useRef<Promise<unknown> | null>(null);
+  // Card actions wait a moment, so several taps get one reply, and for any reply in progress.
+  const cardQueue = useRef<CardEvent[]>([]);
+  const cardTimer = useRef<number | undefined>(undefined);
   const lastUserTextRef = useRef("");
   const greetedRef = useRef(false);
   // Ended while on the page: the note goes after the conversation, where the user is looking.
@@ -194,6 +198,16 @@ export default function SessionPage() {
     void reattachOrGreet(detail.data);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail.data, ended]);
+
+  // Back from a questionnaire Eddy offered: reply to it once, then forget it so a reload doesn't repeat it.
+  const location = useLocation();
+  useEffect(() => {
+    const action = (location.state as { cardAction?: CardEvent } | null)?.cardAction;
+    if (!action) return;
+    tellCard(action);
+    navigate(location.pathname, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
 
   const noteText = detail.data?.note?.summary_md;
   // Live sessions follow the newest message while you're at the bottom; scrolling up to reread
@@ -296,6 +310,9 @@ export default function SessionPage() {
     const files = attached;
     if ((!text && files.length === 0) || pendingRef.current) return;
     pendingRef.current = true;
+    // A message carries the card changes with it: Eddy sees them in context.
+    cardQueue.current = [];
+    clearTimeout(cardTimer.current);
     // Attachments are saved as notes first, then sent with the message by id.
     let documentIds: number[] = [];
     if (files.length > 0) {
@@ -421,6 +438,26 @@ export default function SessionPage() {
     await run(() => streamGreeting(id, spoken(), c.signal), c);
   }
 
+  /** Queues a card action for Eddy to reply to (see CardActionsProvider). */
+  function tellCard(e: CardEvent) {
+    if (ended) return;
+    cardQueue.current.push(e);
+    clearTimeout(cardTimer.current);
+    cardTimer.current = window.setTimeout(replyToCards, 1500);
+  }
+
+  async function replyToCards() {
+    if (cardQueue.current.length === 0) return;
+    if (pendingRef.current) {
+      cardTimer.current = window.setTimeout(replyToCards, 500); // after the reply in progress
+      return;
+    }
+    const events = cardQueue.current;
+    cardQueue.current = [];
+    const c = new AbortController();
+    await run(() => streamReaction(id, events, spoken(), c.signal), c);
+  }
+
   /** Picks up a reply the server is still writing; greets a session that has nothing yet. */
   async function reattachOrGreet(d: SessionDetail) {
     const c = new AbortController();
@@ -510,6 +547,7 @@ export default function SessionPage() {
   );
 
   return (
+    <CardActionsProvider value={tellCard}>
     <div ref={column} className="flex flex-col gap-4">
       <header ref={head} className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-(--gutter) py-2">
         <button
@@ -767,6 +805,7 @@ export default function SessionPage() {
       )}
       </div>
     </div>
+    </CardActionsProvider>
   );
 }
 

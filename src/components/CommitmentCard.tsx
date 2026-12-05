@@ -8,6 +8,7 @@ import { formatDay, formatDayTime, inputClass, isOverdue } from "../format";
 import { DateTimeInput } from "./DateTimeInput";
 
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
+import { useTell } from "../lib/cardActions";
 
 export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const patch = usePatchCommitment();
@@ -24,15 +25,20 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const [rating, setRating] = useState<number | null>(c.helpfulness);
 
   const save = (extra: Parameters<typeof patch.mutate>[0]) => patch.mutate(extra, { onSuccess: () => setEditing(false) });
+  const tell = useTell();
+  // Deciding actions (not edits or undo) tell an open session, so Eddy replies to them.
+  const decide = (extra: Parameters<typeof patch.mutate>[0]) => tell(patch.mutateAsync(extra).then(() => setEditing(false)), { kind: "commitment", id: c.id });
   const hidden = useHidden();
   // Dropping applies at once and Undo reactivates; a dismissed suggestion is hidden until the Undo window closes.
   const drop = (label: string, outcome_md?: string | null) =>
     c.status === "proposed"
-      ? deferDelete(label, [`commitment:${c.id}`], () => patch.mutate({ id: c.id, status: "dropped" }))
-      : patch.mutate(
-      { id: c.id, status: "dropped", ...(outcome_md !== undefined && { outcome_md }) },
-      { onSuccess: () => offerUndo(label, () => patch.mutate({ id: c.id, status: c.status })) },
-    );
+      ? deferDelete(label, [`commitment:${c.id}`], () => decide({ id: c.id, status: "dropped" }))
+      : tell(
+          patch
+            .mutateAsync({ id: c.id, status: "dropped", ...(outcome_md !== undefined && { outcome_md }) })
+            .then(() => offerUndo(label, () => patch.mutate({ id: c.id, status: c.status }))),
+          { kind: "commitment", id: c.id },
+        );
 
   if (hidden.has(`commitment:${c.id}`)) return null;
   return (
@@ -85,7 +91,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
 
       {c.status === "proposed" && !editing && (
         <div className="mt-3 flex gap-2">
-          <Button onClick={() => save({ id: c.id, status: "active" })}>Accept</Button>
+          <Button onClick={() => decide({ id: c.id, status: "active" })}>Accept</Button>
           <Button variant="ghost" onClick={() => setEditing(true)}>
             Edit
           </Button>
@@ -114,7 +120,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
           <DictatedTextarea owner={`outcome-${c.id}`} rows={3} placeholder="What happened when you tried it?" value={outcome} onValue={setOutcome} />
           <RatingPicker value={rating} onChange={setRating} />
           <div className="flex gap-2">
-            <Button disabled={!outcome.trim()} onClick={() => save({ id: c.id, status: "done", outcome_md: outcome, helpfulness: rating })}>
+            <Button disabled={!outcome.trim()} onClick={() => decide({ id: c.id, status: "done", outcome_md: outcome, helpfulness: rating })}>
               Mark done
             </Button>
             <Button variant="ghost" onClick={() => drop("Dropped", outcome || null)}>

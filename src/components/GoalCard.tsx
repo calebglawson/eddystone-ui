@@ -4,6 +4,7 @@ import type { Goal, GoalPatch } from "../api/types";
 import { formatDayTime, inputClass } from "../format";
 import { DateTimeInput } from "./DateTimeInput";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
+import { useTell } from "../lib/cardActions";
 import { Button, Card, Markdown } from "./ui";
 
 const statusLabel: Record<Goal["status"], string> = {
@@ -26,6 +27,9 @@ export function GoalCard({ goal: g, children }: { goal: Goal; children?: React.R
   const offered = useCommitments().data?.filter((c) => g.status === "proposed" && g.link_commitment_ids?.includes(c.id) && c.status === "active" && !c.goal_id) ?? [];
   const links = offered.length > 0 ? { link_commitment_ids: kept } : {};
   const patch = (p: GoalPatch) => save.mutate({ id: g.id, ...p }, { onSuccess: () => setEditing(false) });
+  const tell = useTell();
+  // Deciding actions (not edits or undo) tell an open session, so Eddy replies to them.
+  const decide = (p: GoalPatch) => tell(save.mutateAsync({ id: g.id, ...p }), { kind: "goal", id: g.id });
   const hidden = useHidden();
   if (hidden.has(`goal:${g.id}`)) return null;
 
@@ -89,8 +93,8 @@ export function GoalCard({ goal: g, children }: { goal: Goal; children?: React.R
       )}
       {!editing && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {g.status === "proposed" && <Button onClick={() => patch({ status: "active", ...links })}>Accept</Button>}
-          {g.status === "active" && <Button onClick={() => patch({ status: "achieved" })}>Mark achieved</Button>}
+          {g.status === "proposed" && <Button onClick={() => decide({ status: "active", ...links })}>Accept</Button>}
+          {g.status === "active" && <Button onClick={() => decide({ status: "achieved" })}>Mark achieved</Button>}
           {(g.status === "achieved" || g.status === "dropped") && (
             <Button variant="ghost" onClick={() => patch({ status: "active" })}>
               Make active again
@@ -105,8 +109,11 @@ export function GoalCard({ goal: g, children }: { goal: Goal; children?: React.R
                 variant="ghost"
                 onClick={() =>
                   g.status === "proposed"
-                    ? deferDelete("Dismissed goal", [`goal:${g.id}`], () => save.mutate({ id: g.id, status: "dropped" }))
-                    : save.mutate({ id: g.id, status: "dropped" }, { onSuccess: () => offerUndo("Dropped goal", () => save.mutate({ id: g.id, status: "active" })) })
+                    ? deferDelete("Dismissed goal", [`goal:${g.id}`], () => decide({ status: "dropped" }))
+                    : tell(
+                        save.mutateAsync({ id: g.id, status: "dropped" }).then(() => offerUndo("Dropped goal", () => save.mutate({ id: g.id, status: "active" }))),
+                        { kind: "goal", id: g.id },
+                      )
                 }
               >
                 {g.status === "proposed" ? "Dismiss" : "Drop"}

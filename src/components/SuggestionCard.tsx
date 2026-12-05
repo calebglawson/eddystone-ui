@@ -7,6 +7,7 @@ import { formatDayTime, inputClass } from "../format";
 import { DateTimeInput } from "./DateTimeInput";
 import { Button, Card } from "./ui";
 import { deferDelete, useHidden } from "../lib/undo";
+import { useTell } from "../lib/cardActions";
 
 /** A proposed addition to About me, the timeline, your identity or people, or a change to a commitment: accept, edit and accept, or dismiss. */
 export function SuggestionCard({ suggestion }: { suggestion: ProfileSuggestion }) {
@@ -36,6 +37,7 @@ const asText = (v: unknown) => (Array.isArray(v) ? v.join(", ") : typeof v === "
 
 function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
   const resolve = useResolveSuggestion();
+  const resolveAndTell = useResolveAndTell(resolve);
   const people = usePeople();
   const hidden = useHidden();
   const kind = s.kind as "identity" | "person";
@@ -51,7 +53,7 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
   const shown = FIELDS[kind].filter(([k]) => values[k]);
   const accept = () => {
     const fields = Object.fromEntries(FIELDS[kind].map(([k, , list]) => [k, list ? values[k].split(",").map((v) => v.trim()).filter(Boolean) : values[k].trim()]));
-    resolve.mutate({ id: s.id, status: "accepted", fields });
+    resolveAndTell({ id: s.id, status: "accepted", fields });
   };
   return (
     <Card className="border-water bg-water-soft/40">
@@ -89,7 +91,7 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
             Edit
           </Button>
         )}
-        <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolve.mutate({ id: s.id, status: "dismissed" }))}>
+        <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}>
           Dismiss
         </Button>
       </div>
@@ -100,6 +102,7 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
 
 function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
   const resolve = useResolveSuggestion();
+  const resolveAndTell = useResolveAndTell(resolve);
   const [editing, setEditing] = useState(false);
   const [about, setAbout] = useState(s.about_text);
   const [title, setTitle] = useState(s.title);
@@ -120,7 +123,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
   }
 
   const accept = () =>
-    resolve.mutate(
+    resolveAndTell(
       s.kind === "about"
         ? { id: s.id, status: "accepted", about_text: about }
         : {
@@ -167,7 +170,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
             Edit
           </Button>
         )}
-        <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolve.mutate({ id: s.id, status: "dismissed" }))}>
+        <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}>
           Dismiss
         </Button>
       </div>
@@ -179,6 +182,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
 /** Eddy's suggested close-out or edit of an open commitment. Nothing changes until it's accepted. */
 function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
   const resolve = useResolveSuggestion();
+  const resolveAndTell = useResolveAndTell(resolve);
   const commitments = useCommitments();
   const goals = useGoals();
   const hidden = useHidden();
@@ -211,7 +215,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
       due_time: (due && dueTime) || null,
       goal_id: ch.goal_id,
     };
-    resolve.mutate({ id: s.id, status: "accepted", fields: fields as unknown as Record<string, unknown> });
+    resolveAndTell({ id: s.id, status: "accepted", fields: fields as unknown as Record<string, unknown> });
   };
   const closing = ch.status !== null;
   return (
@@ -269,11 +273,17 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
             Edit
           </Button>
         )}
-        <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolve.mutate({ id: s.id, status: "dismissed" }))}>
+        <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}>
           Dismiss
         </Button>
       </div>
       {resolve.error && <p className="mt-2 text-sm text-danger">{resolve.error.message}</p>}
     </Card>
   );
+}
+
+/** Accepting or dismissing a suggestion tells an open session, so Eddy replies to it. */
+function useResolveAndTell(resolve: ReturnType<typeof useResolveSuggestion>) {
+  const tell = useTell();
+  return (p: Parameters<typeof resolve.mutate>[0]) => tell(resolve.mutateAsync(p), { kind: "suggestion", id: p.id });
 }

@@ -1,3 +1,4 @@
+import type { CardEvent } from "../lib/cardActions";
 import type { DiscardResult, Doc, StreamEvent, Transcription } from "./types";
 
 export class ApiError extends Error {
@@ -67,6 +68,10 @@ export const finishRecording = (docId: number) => api.post<Doc>(`/recordings/${d
 /** POSTs a message and yields the server-sent events of the reply. voice: the reply will be read aloud. documentIds: notes attached to it. */
 export const streamMessage = (sessionId: number, text: string, voice: boolean, signal?: AbortSignal, documentIds: number[] = []) =>
   streamPost(`/api/sessions/${sessionId}/messages`, { text, voice, document_ids: documentIds }, signal);
+
+/** Asks Eddy to reply to what the user just did on cards, with no message from them. */
+export const streamReaction = (sessionId: number, events: CardEvent[], voice: boolean, signal?: AbortSignal) =>
+  streamPost(`/api/sessions/${sessionId}/react`, { events, voice }, signal);
 
 /** Asks for the opening message of a session with no messages yet. */
 export const streamGreeting = (sessionId: number, voice: boolean, signal?: AbortSignal) =>
