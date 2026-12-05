@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, finishRecording } from "./client";
 import type {
   AppInfo,
+  GlossaryTerm,
+  TermFields,
   Book,
   DraftJob,
   SessionMatch,
@@ -54,6 +56,7 @@ export const keys = {
   settings: ["settings"],
   profile: ["profile"],
   people: ["people"],
+  glossary: ["glossary"],
   memory: ["memory"],
   timeline: ["timeline"],
   questionnaires: ["questionnaires"],
@@ -281,7 +284,7 @@ export function useResolveSuggestion() {
     mutationFn: ({ id, ...patch }: SuggestionPatch & { id: number }) => api.patch<ProfileSuggestion>(`/profile/suggestions/${id}`, patch),
     onSuccess: (s) => {
       qc.invalidateQueries({ queryKey: keys.suggestions });
-      qc.invalidateQueries({ queryKey: { about: keys.profile, identity: keys.profile, timeline: keys.timeline, person: keys.people, commitment: keys.commitments }[s.kind] });
+      qc.invalidateQueries({ queryKey: { about: keys.profile, identity: keys.profile, timeline: keys.timeline, person: keys.people, commitment: keys.commitments, term: keys.glossary }[s.kind] });
       if (s.session_id) qc.invalidateQueries({ queryKey: keys.session(s.session_id) });
     },
   });
@@ -322,6 +325,21 @@ export function useSavePerson() {
 export function useDeletePerson() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (id: number) => api.del(`/people/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: keys.people }) });
+}
+
+export const useGlossary = () => useQuery({ queryKey: keys.glossary, queryFn: () => api.get<GlossaryTerm[]>("/glossary") });
+
+export function useSaveTerm() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...t }: TermFields & { id?: number }) => (id ? api.put<GlossaryTerm>(`/glossary/${id}`, t) : api.post<GlossaryTerm>("/glossary", t)),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.glossary }),
+  });
+}
+
+export function useDeleteTerm() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: number) => api.del(`/glossary/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: keys.glossary }) });
 }
 
 /** Asks Eddy to find people in past sessions; they arrive as suggestions. */

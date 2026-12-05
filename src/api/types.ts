@@ -23,6 +23,8 @@ export type SettingsUpdate = Partial<database.SettingsUpdate>;
 /** Someone the user talks about. heard_as: how dictation mishears the name, fixed automatically. */
 export type Person = database.Person;
 export type PersonInput = Omit<Person, "id" | "updated_at">;
+export type GlossaryTerm = database.GlossaryTerm;
+export type TermFields = database.TermFields;
 /** A person suggestion's proposed changes: for an existing person, lists add and notes append. */
 export type PersonFields = database.PersonFields;
 export type Reshaped = assistant.Reshaped;

@@ -120,7 +120,8 @@ export const SuggestionKindTimeline = "timeline";
 export const SuggestionKindIdentity = "identity";
 export const SuggestionKindPerson = "person";
 export const SuggestionKindCommitment = "commitment";
-export type SuggestionKind = typeof SuggestionKindAbout | typeof SuggestionKindTimeline | typeof SuggestionKindIdentity | typeof SuggestionKindPerson | typeof SuggestionKindCommitment;
+export const SuggestionKindTerm = "term";
+export type SuggestionKind = typeof SuggestionKindAbout | typeof SuggestionKindTimeline | typeof SuggestionKindIdentity | typeof SuggestionKindPerson | typeof SuggestionKindCommitment | typeof SuggestionKindTerm;
 export const SuggestionStatusProposed = "proposed";
 export const SuggestionStatusAccepted = "accepted";
 export const SuggestionStatusDismissed = "dismissed";
@@ -156,6 +157,26 @@ export type TherapyItemStatus = typeof TherapyItemStatusOpen | typeof TherapyIte
 export interface FamilyCount {
   family: string;
   count: number /* int */;
+}
+
+//////////
+// source: glossary.go
+
+/**
+ * GlossaryTerm is how the voice should say a term ("QA" said as "Q A"). Matching is
+ * case-sensitive, so an acronym doesn't rewrite a word spelled the same in lowercase.
+ */
+export interface GlossaryTerm {
+  id: number /* int64 */;
+  term: string;
+  say_as: string;
+}
+/**
+ * TermFields are a term suggestion's proposed values.
+ */
+export interface TermFields {
+  term: string;
+  say_as: string;
 }
 
 //////////

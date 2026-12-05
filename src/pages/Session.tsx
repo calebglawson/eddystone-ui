@@ -1036,6 +1036,7 @@ const suggestionLabel = (sg: ProfileSuggestion, personName: (id: number) => stri
     case "about": return "Suggested for About me";
     case "timeline": return `Suggested for your timeline: ${sg.title}`;
     case "identity": return "Suggested for your profile";
+    case "term": return `Suggested for the glossary: ${typeof sg.fields?.term === "string" ? sg.fields.term : "a term"}`;
     case "commitment": return sg.fields?.status ? "Suggested: close out a commitment" : "Suggested: update a commitment";
     default: return sg.person_id ? `Suggested update to ${personName(sg.person_id) ?? "someone in people"}` : `Suggested: add ${name || "someone"} to people`;
   }

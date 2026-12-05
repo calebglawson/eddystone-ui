@@ -9,14 +9,15 @@ import { Button, Card } from "./ui";
 import { deferDelete, useHidden } from "../lib/undo";
 import { useTell } from "../lib/cardActions";
 
-/** A proposed addition to About me, the timeline, your identity or people, or a change to a commitment: accept, edit and accept, or dismiss. */
+/** A proposed addition to About me, the timeline, your identity, people or the glossary, or a change to a commitment: accept, edit and accept, or dismiss. */
 export function SuggestionCard({ suggestion }: { suggestion: ProfileSuggestion }) {
   if (suggestion.kind === "commitment") return <CommitmentChangeSuggestion suggestion={suggestion} />;
-  return suggestion.kind === "identity" || suggestion.kind === "person" ? <FieldsSuggestion suggestion={suggestion} /> : <TextSuggestion suggestion={suggestion} />;
+  return suggestion.kind === "identity" || suggestion.kind === "person" || suggestion.kind === "term" ? <FieldsSuggestion suggestion={suggestion} /> : <TextSuggestion suggestion={suggestion} />;
 }
 
-// The editable fields of identity and person suggestions, in display order. Lists are edited as comma-separated text.
-const FIELDS: Record<"identity" | "person", [key: string, label: string, list?: boolean][]> = {
+// The editable fields of identity, person and glossary suggestions, in display order. Lists are edited as comma-separated text.
+const FIELDS: Record<"identity" | "person" | "term", [key: string, label: string, list?: boolean][]> = {
+  term: [["term", "Term"], ["say_as", "Said like"]],
   identity: [["name", "Name"], ["say_as", "Said like"], ["pronouns", "Pronouns"], ["gender_identity", "Gender identity"], ["assistant_name", "Call Eddy"]],
   person: [
     ["name", "Name"],
@@ -40,15 +41,15 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
   const resolveAndTell = useResolveAndTell(resolve);
   const people = usePeople();
   const hidden = useHidden();
-  const kind = s.kind as "identity" | "person";
+  const kind = s.kind as "identity" | "person" | "term";
   const [editing, setEditing] = useState(false);
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(FIELDS[kind].map(([k]) => [k, asText(s.fields[k])])));
   if (hidden.has(`suggestion:${s.id}`)) return null;
 
   const current = s.person_id ? people.data?.find((p) => p.id === s.person_id)?.name : undefined;
-  const heading = kind === "identity" ? "Save to your profile?" : s.person_id ? `Update ${current ?? "this person"}?` : `Add ${values.name || "someone"} to people?`;
+  const heading = kind === "term" ? "Add to the glossary?" : kind === "identity" ? "Save to your profile?" : s.person_id ? `Update ${current ?? "this person"}?` : `Add ${values.name || "someone"} to people?`;
   if (s.status !== "proposed") {
-    return <p className="text-xs text-muted">✓ {s.status === "accepted" ? (kind === "identity" ? "Saved to your profile" : s.person_id ? `Updated ${current ?? "person"}` : `Added ${asText(s.fields.name)} to people`) : "Dismissed suggestion"}</p>;
+    return <p className="text-xs text-muted">✓ {s.status === "accepted" ? (kind === "term" ? `Added ${asText(s.fields.term)} to the glossary` : kind === "identity" ? "Saved to your profile" : s.person_id ? `Updated ${current ?? "person"}` : `Added ${asText(s.fields.name)} to people`) : "Dismissed suggestion"}</p>;
   }
   const shown = FIELDS[kind].filter(([k]) => values[k]);
   const accept = () => {

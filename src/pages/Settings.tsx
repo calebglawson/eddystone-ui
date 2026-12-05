@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useCreateSession, useSessions } from "../api/queries";
 import { VoiceControls } from "../components/VoiceControls";
+import { Glossary } from "../components/Glossary";
 import { Button, Card, Segmented, Status, SwitchRow } from "../components/ui";
 import { deviceTimeZone, usePrefs, useSettings, useUpdateSettings } from "../lib/settings";
 import { inputClass } from "../format";
@@ -94,6 +95,7 @@ function Voice() {
           <>
             <VoiceControls status={s} />
             <p className="text-xs text-muted">You can also change these during a session, under More (⋯) in the session bar.</p>
+            {s.speech && <Glossary />}
           </>
         ) : (
           s && <p className="text-sm text-muted">Talking and reading aloud aren't set up on this server. The README's Voice section explains how.</p>
