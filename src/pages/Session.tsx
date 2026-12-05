@@ -99,6 +99,8 @@ export default function SessionPage() {
   const [pending, setPending] = useState<Pending | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
+  // Marks the top of the reply being streamed, so a long reply can't scroll its own start away.
+  const replyTop = useRef<HTMLDivElement>(null);
   // Desktop's side rail, kept fitted below the session header.
   const { rail, head } = useFitRail(wide && Boolean(detail.data));
   const draftRef = useRef(draft);
@@ -206,21 +208,32 @@ export default function SessionPage() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+  // Jump to the bottom on opening a session, on sending and when the note arrives; not when a reply
+  // lands, since it is already on screen where it streamed.
+  const loaded = messages.length > 0;
   useEffect(() => {
     if (ended && !justEnded) return void window.scrollTo({ top: 0 });
     following.current = true;
     bottom.current?.scrollIntoView();
-  }, [ended, messages.length, pending?.user, justEnded && noteText]);
+  }, [ended, loaded, pending?.user, justEnded && noteText]);
   useEffect(() => {
     const el = column.current;
     if (!el || (ended && !justEnded)) return;
-    // Any growth (streamed text, a card, a picture loading) keeps the bottom in view.
+    // Any growth (streamed text, a card, a picture loading) keeps the bottom in view, until a long
+    // reply would push its first line under the header: then it stays put there for reading.
     const ro = new ResizeObserver(() => {
-      if (following.current) bottom.current?.scrollIntoView();
+      if (!following.current) return;
+      bottom.current?.scrollIntoView();
+      const top = replyTop.current?.getBoundingClientRect().top;
+      const headBottom = head.current?.getBoundingClientRect().bottom ?? 0;
+      if (top !== undefined && top < headBottom + 8) {
+        window.scrollBy(0, top - headBottom - 8);
+        following.current = false;
+      }
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ended, justEnded]);
+  }, [ended, justEnded, head]);
 
   // The note goes in above whatever the rail was scrolled to; start it at its first line.
   useEffect(() => {
@@ -617,7 +630,12 @@ export default function SessionPage() {
           {t}
         </p>
       ))}
-      {pending && pending.reply && <Bubble role="assistant" text={pending.reply} label={assistantName} streaming />}
+      {pending && pending.reply && (
+        <>
+          <div ref={replyTop} />
+          <Bubble role="assistant" text={pending.reply} label={assistantName} streaming />
+        </>
+      )}
       {wide && pending && (
         <div className="flex flex-col gap-1 empty:hidden">
           {pending.commitments.map((c) => <CardMarker key={`pc${c.id}`} target={`card-c${c.id}`} label={commitmentLabel(c)} />)}
@@ -644,7 +662,8 @@ export default function SessionPage() {
           state={barState(dictation, player, pending)}
           speaking={speaking}
           onStopSpeaking={stopSpeaking}
-          mic={voice.data?.dictation ? (micOn ? "on" : "paused") : null}
+          // Only Talk keeps the mic open; in Type, Dictate is the one mic button.
+          mic={voice.data?.dictation && mode === "talk" ? (micOn ? "on" : "paused") : null}
           onToggleMic={() => setHandsFreeOn(!handsFree)}
           undo={undo !== null}
           onUndo={undoSend}

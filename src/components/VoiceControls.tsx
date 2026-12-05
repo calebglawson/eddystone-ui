@@ -26,7 +26,7 @@ export function VoiceControls({ status, onModeChange }: { status: VoiceStatus; o
               onModeChange?.(m);
             }}
           />
-          <span className="text-xs text-muted">{mode === "talk" ? "The mic opens with each session; what you say sends when you stop." : "The mic stays off until you turn it on."}</span>
+          <span className="text-xs text-muted">{mode === "talk" ? "The mic opens with each session; what you say sends when you stop." : "Tap Dictate to speak a message; the mic is off otherwise."}</span>
         </div>
       )}
       {status.speech && <SwitchRow label="Read replies aloud" checked={prefs.readAloud} onChange={(v) => update.mutate({ read_aloud: v })} />}

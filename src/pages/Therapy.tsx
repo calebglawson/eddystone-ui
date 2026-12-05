@@ -3,7 +3,8 @@ import { api } from "../api/client";
 import { Link } from "react-router-dom";
 import { useAddTherapyItem, useDeleteTherapyItem, useTherapyItems, useUpdateTherapyItem } from "../api/queries";
 import type { TherapyItem } from "../api/types";
-import { DictatedTextarea } from "../components/Dictation";
+import { DictatedTextarea, DictationButton } from "../components/Dictation";
+import { insertAt } from "../lib/text";
 import { Button, Markdown, Status } from "../components/ui";
 import { formatDay, inputClass, localToday } from "../format";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
@@ -54,10 +55,15 @@ function AddItem() {
   const submit = () => add.mutate(text.trim(), { onSuccess: () => setText("") });
   return (
     <div className="space-y-2">
-      <DictatedTextarea owner="therapy-add" rows={1} autoGrow className="resize-none" placeholder="Something to bring up" value={text} onValue={setText} />
-      <Button className="min-h-10" disabled={!text.trim() || add.isPending} onClick={submit}>
-        Add
-      </Button>
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <DictatedTextarea owner="therapy-add" noDictation rows={1} autoGrow className="resize-none" placeholder="Something to bring up" value={text} onValue={setText} />
+        </div>
+        <DictationButton compact owner="therapy-add" onText={(t) => setText((v) => insertAt(v, t, null))} />
+        <Button className="min-h-10 shrink-0" disabled={!text.trim() || add.isPending} onClick={submit}>
+          Add
+        </Button>
+      </div>
       <Status error={add.error} />
     </div>
   );
