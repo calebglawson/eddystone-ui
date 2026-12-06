@@ -508,6 +508,14 @@ export function useUploadBook() {
   });
 }
 
+export function useDeleteBook() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.del(`/books/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.books }),
+  });
+}
+
 export const useEstimate = () =>
   useMutation({ mutationFn: ({ bookId, range }: { bookId: number; range: PageRange }) => api.post<Estimate>(`/books/${bookId}/estimate`, range) });
 

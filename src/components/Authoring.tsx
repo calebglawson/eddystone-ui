@@ -3,6 +3,7 @@ import {
   useApproveDraft,
   useBooks,
   useCreateDraftJob,
+  useDeleteBook,
   useDeleteDraft,
   useDrafts,
   useEstimate,
@@ -15,19 +16,21 @@ import {
 import type { Book, DraftJob, PageRange, SkillDraft } from "../api/types";
 import { inputClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
-import { Button, Card, Checkbox, FileButton, Markdown, SectionHead, Status, SubHead } from "./ui";
+import { Button, Card, Checkbox, FileButton, IconAction, Markdown, SectionHead, Status, SubHead } from "./ui";
 import { parseDraft } from "../lib/drafts";
 
 /** Books to draft from: one row each with its drafting status, and a page-range form opened from the row. */
 export function Books() {
   const books = useBooks();
+  const remove = useDeleteBook();
+  const hidden = useHidden();
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
   if (!books.data) return <Status loading={books.isLoading} error={books.error} />;
   const { enabled, hint, books: list, jobs, batch_pages } = books.data;
   // The worker drafts one run at a time, oldest first.
   const running = Math.min(...jobs.filter((j) => j.status === "pending").map((j) => j.id));
-  const rows = list.map((book) => ({ book, progress: bookProgress(book, jobs) }));
+  const rows = list.filter((b) => !hidden.has(`book:${b.id}`)).map((book) => ({ book, progress: bookProgress(book, jobs) }));
   const working = rows.filter((r) => !r.progress.done);
   const finished = rows.filter((r) => r.progress.done);
   const row = ({ book, progress }: (typeof rows)[number]) => (
@@ -39,6 +42,7 @@ export function Books() {
       batchPages={batch_pages}
       open={openId === book.id}
       onToggle={() => setOpenId(openId === book.id ? null : book.id)}
+      onRemove={() => deferDelete(`Removed "${book.title}"`, [`book:${book.id}`], () => remove.mutate(book.id))}
     />
   );
 
@@ -57,6 +61,7 @@ export function Books() {
       ) : (
         <>
           {adding && <UploadBook onDone={() => setAdding(false)} />}
+          <Status error={remove.error} />
           {list.length === 0 && !adding && <p className="text-sm text-muted">Add a PDF of a book you own to draft skills from it.</p>}
           {working.length > 0 && <div className="divide-y divide-line rounded-xl border border-line bg-card">{working.map(row)}</div>}
           {finished.length > 0 && (
@@ -90,7 +95,23 @@ function bookProgress(book: Book, jobs: DraftJob[]): Progress {
   return { covered: covered.size, firstUndrafted, pending, failed, done: !pending && !failed && covered.size >= book.page_count };
 }
 
-function BookRow({ book, progress: p, running, batchPages, open, onToggle }: { book: Book; progress: Progress; running: number; batchPages: number; open: boolean; onToggle: () => void }) {
+function BookRow({
+  book,
+  progress: p,
+  running,
+  batchPages,
+  open,
+  onToggle,
+  onRemove,
+}: {
+  book: Book;
+  progress: Progress;
+  running: number;
+  batchPages: number;
+  open: boolean;
+  onToggle: () => void;
+  onRemove: () => void;
+}) {
   const retry = useRetryDraftJob();
   const job = p.pending ?? p.failed;
   const range = job && `pages ${job.first_page}–${job.last_page}`;
@@ -125,9 +146,13 @@ function BookRow({ book, progress: p, running, batchPages, open, onToggle }: { b
           </p>
           <Status error={retry.error} />
         </div>
-        <Button variant="ghost" aria-expanded={open} onClick={onToggle}>
-          {open ? "Close" : "Draft pages…"}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" aria-expanded={open} onClick={onToggle}>
+            {open ? "Close" : "Draft pages…"}
+          </Button>
+          {/* The worker may be reading the PDF while a run waits or drafts. */}
+          <IconAction icon="trash" boxed label={`Remove ${book.title}`} disabled={!!p.pending} onClick={onRemove} />
+        </div>
       </div>
       {open && <RangeForm book={book} start={p.done ? 1 : p.firstUndrafted} batchPages={batchPages} onDone={onToggle} />}
     </div>
