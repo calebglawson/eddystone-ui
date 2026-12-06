@@ -195,7 +195,7 @@ export function Segmented<T extends string>({
 }: {
   label: string;
   value: T;
-  options: [T, string][];
+  options: [T, ReactNode][];
   onChange: (v: T) => void;
 }) {
   return (

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ContextUse } from "../api/types";
 import { contextNotice } from "../format";
 import { Icon, type IconName } from "./icons";
+import { Segmented } from "./ui";
+import type { VoiceMode } from "../voice/prefs";
 
 export type BarTone = "live" | "busy" | "speak" | "idle" | "error";
 export type BarState = { label: string; tone: BarTone };
@@ -17,28 +19,15 @@ const dot: Record<BarTone, string> = {
 const barButton = "min-h-10 rounded-lg border border-line px-3 text-sm hover:bg-water-soft";
 
 /** A square icon button; the label is its accessible name and tooltip. */
-function IconButton({
-  icon,
-  label,
-  onClick,
-  pressed,
-  expanded,
-}: {
-  icon: IconName;
-  label: string;
-  onClick: () => void;
-  pressed?: boolean;
-  expanded?: boolean;
-}) {
+function IconButton({ icon, label, onClick, expanded }: { icon: IconName; label: string; onClick: () => void; expanded?: boolean }) {
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
-      aria-pressed={pressed}
       aria-expanded={expanded}
       onClick={onClick}
-      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border hover:bg-water-soft ${pressed || expanded ? "border-water text-water" : "border-line"}`}
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border hover:bg-water-soft ${expanded ? "border-water text-water" : "border-line"}`}
     >
       <Icon name={icon} />
     </button>
@@ -55,12 +44,12 @@ export function SessionBar(props: {
   state: BarState | null;
   speaking: boolean;
   onStopSpeaking: () => void;
-  mic: "on" | "paused" | null;
-  onToggleMic: () => void;
+  /** Talk (the mic listens, what you say sends) or Type; null without dictation. */
+  mode: VoiceMode | null;
+  onMode: (m: VoiceMode) => void;
   undo: boolean;
   onUndo: () => void;
   composerOpen: boolean;
-  onToggleComposer: (() => void) | null;
   /** The attach button, in the More panel. */
   attach: ReactNode;
   /** Voice settings, in the More panel. */
@@ -72,7 +61,7 @@ export function SessionBar(props: {
 }) {
   const contextNote = contextNotice(props.context);
   // With nothing to say and no voice controls, the row would only push the composer up. The status stays mounted for aria-live.
-  const rowEmpty = !props.state && !contextNote && !props.undo && !props.speaking && !props.mic && !props.onToggleComposer && !props.settings && !props.waiting;
+  const rowEmpty = !props.state && !contextNote && !props.undo && !props.speaking && !props.mode && !props.settings && !props.waiting;
   const ref = useRef<HTMLDivElement>(null);
   // Attach and voice settings sit behind one More button, so the row fits a phone.
   const [moreOpen, setMoreOpen] = useState(false);
@@ -141,26 +130,25 @@ export function SessionBar(props: {
           </button>
         )}
         {props.speaking && <IconButton icon="stop" label="Stop speaking" onClick={props.onStopSpeaking} />}
-        {props.mic && (
-          <IconButton
-            icon={props.mic === "on" ? "mic" : "micOff"}
-            label={props.mic === "on" ? "Pause mic" : "Resume mic"}
-            pressed={props.mic === "on"}
-            onClick={props.onToggleMic}
+        {/* The one way to switch between talking and typing. Always worded, so its mic isn't mistaken for Dictate; a narrow phone drops the icons. */}
+        {props.mode && (
+          <Segmented
+            label="Talk or type"
+            value={props.mode}
+            onChange={props.onMode}
+            options={(
+              [
+                ["talk", "mic", "Talk"],
+                ["type", "keyboard", "Type"],
+              ] as const
+            ).map(([m, icon, word]) => [
+              m,
+              <span key={m} className="inline-flex items-center gap-1.5">
+                <Icon name={icon} className="h-5 w-5 max-[400px]:hidden" />
+                {word}
+              </span>,
+            ])}
           />
-        )}
-        {/* With the mic on you can still type: a labelled button, so it's easy to find. */}
-        {props.onToggleComposer && (
-          <button
-            type="button"
-            aria-expanded={props.composerOpen}
-            onClick={props.onToggleComposer}
-            className={`${barButton} inline-flex shrink-0 items-center gap-1.5 ${props.composerOpen ? "border-water text-water" : ""}`}
-          >
-            <Icon name="keyboard" className="h-5 w-5" />
-            {/* On a narrow phone the keyboard icon alone, so the status keeps its room; screen readers still hear the word. */}
-            <span className="max-[400px]:sr-only">{props.composerOpen ? "Hide" : "Type"}</span>
-          </button>
         )}
         {more && <IconButton icon="more" label="More" expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)} />}
       </div>

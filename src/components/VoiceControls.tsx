@@ -2,36 +2,33 @@ import type { VoiceStatus } from "../api/types";
 import { usePlayer, useVoices } from "../voice/hooks";
 import { play, stopSpeaking } from "../voice/player";
 import { VOICE_SAMPLE, voiceLabel } from "../voice/labels";
-import { defaultVoiceMode, type VoiceMode } from "../voice/prefs";
+import { defaultVoiceMode } from "../voice/prefs";
 import { usePrefs, useUpdateSettings } from "../lib/settings";
 import { Button, Segmented, SwitchRow } from "./ui";
 
-/** Voice settings, under More in the session bar and on the Settings page. You can always type, in either mode. */
-export function VoiceControls({ status, onModeChange }: { status: VoiceStatus; onModeChange?: (m: VoiceMode) => void }) {
+/** Voice settings, under More in the session bar and on the Settings page. The session bar has its own Talk | Type switch, so it hides the mode. */
+export function VoiceControls({ status, showMode = true }: { status: VoiceStatus; showMode?: boolean }) {
   const prefs = usePrefs();
   const update = useUpdateSettings();
   const voices = useVoices(status.speech && prefs.readAloud);
   const mode = prefs.voiceMode ?? defaultVoiceMode(status);
   return (
     <div className="flex flex-col gap-2">
-      {status.dictation && (
+      {status.dictation && showMode && (
         <div className="flex flex-wrap items-center gap-3">
           <Segmented
-            label="How you talk with Eddy"
+            label="Start sessions in"
             value={mode}
             options={[
               ["type", "Type"],
               ["talk", "Talk"],
             ]}
-            onChange={(m) => {
-              update.mutate({ voice_mode: m });
-              onModeChange?.(m);
-            }}
+            onChange={(m) => update.mutate({ voice_mode: m })}
           />
           <span className="text-xs text-muted">
             {mode === "talk"
-              ? "The mic opens with each session; what you say sends when you stop."
-              : "Tap Dictate to speak a message; the mic is off otherwise."}
+              ? "The mic listens and what you say sends when you stop. Switch any time from the session bar; the next session starts the way you left the last one."
+              : "Type, or tap Dictate to speak a message. Switch any time from the session bar; the next session starts the way you left the last one."}
           </span>
         </div>
       )}

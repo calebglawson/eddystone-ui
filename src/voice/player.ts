@@ -70,15 +70,21 @@ export function push(key: string, text: string) {
   pump(run);
 }
 
+/** Speaks reply key's unfinished sentence now (the text paused, e.g. for a tool); more may follow. */
+export function flush(key: string) {
+  if (run?.key !== key) return;
+  const { chunks } = splitSentences(run.buf + "\n", 1);
+  run.buf = "";
+  run.clips.push(...chunks.map((t) => ({ text: t })));
+  pump(run);
+}
+
 /** Marks reply key complete, speaking any unfinished sentence. */
 export function end(key: string) {
   if (run?.key !== key) return;
-  const r = run;
-  const { chunks } = splitSentences(r.buf + "\n", 1);
-  r.buf = "";
-  r.clips.push(...chunks.map((t) => ({ text: t })));
-  r.ended = true;
-  pump(r);
+  flush(key);
+  run.ended = true;
+  pump(run);
 }
 
 /** Speaks a whole text; key identifies the message so its button can show state. */

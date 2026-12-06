@@ -26,7 +26,7 @@ export type DictationState = {
 export const dictationState = store<DictationState>({ phase: "off", mode: "once", owner: null, startedAt: null, error: null, notice: null });
 
 // How long a pause ends an utterance. Shorter answers sooner; too short cuts people off mid-thought.
-const SILENCE_MS = 1200;
+const SILENCE_MS = 1400;
 const MAX_MS = 10 * 60 * 1000;
 const NO_SPEECH_MS = 10000;
 // Shorter sounds are dropped as noise; a quick "no" or "yes" is about 250-400 ms. Speech this long also interrupts Eddy.

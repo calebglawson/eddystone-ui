@@ -5,13 +5,13 @@ import { useSmoothText } from "../lib/useSmoothText";
 import { SpeakButton } from "../components/SpeakButton";
 import { SessionBar, type BarState } from "../components/SessionBar";
 import { VoiceControls } from "../components/VoiceControls";
-import { defaultVoiceMode, readAloudVoice } from "../voice/prefs";
-import { usePrefs } from "../lib/settings";
+import { defaultVoiceMode, readAloudVoice, type VoiceMode } from "../voice/prefs";
+import { usePrefs, useUpdateSettings } from "../lib/settings";
 import { warm } from "../voice/api";
 import { bargeIns, cancel, dictationState, interruptions, setHandsFree, startOnce, type DictationState } from "../voice/dictation";
 import { useWakeLock } from "../voice/wakeLock";
 import { useDictation, usePlayer, useVoiceStatus } from "../voice/hooks";
-import { begin, end as endSpeech, playedMs, playerState, push, stopSpeaking, stopSpeakingReply, type PlayerState } from "../voice/player";
+import { begin, end as endSpeech, flush as flushSpeech, playedMs, playerState, push, stopSpeaking, stopSpeakingReply, type PlayerState } from "../voice/player";
 import { markFirstText } from "../voice/timing";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -148,19 +148,26 @@ export default function SessionPage() {
   const prefs = usePrefs();
   const chosenMode = prefs.voiceMode;
   const mode = chosenMode ?? defaultVoiceMode(voice.data);
-  // Pause/Resume changes only this visit; the mode in settings sets how a session starts.
-  const [pausedOrResumed, setHandsFreeOn] = useState<boolean | null>(null);
-  const handsFree = pausedOrResumed ?? mode === "talk";
-  // Talk sends what you say when you stop; in Type, a mic you turn on fills the draft instead.
+  const updateSettings = useUpdateSettings();
+  // The bar's Talk | Type switch saves the mode, so the next session starts the way this one was left.
+  // Typing after switching focuses the box; a session that opens in Type doesn't pop up a phone keyboard.
+  const [focusBox, setFocusBox] = useState(false);
+  const setMode = (m: VoiceMode) => {
+    updateSettings.mutate({ voice_mode: m });
+    setFocusBox(m === "type");
+  };
+  // Talk: the mic listens and what you say sends when you stop. Type: Dictate fills the draft instead.
+  const handsFree = mode === "talk";
   const autoSend = mode === "talk";
   const readAloud = prefs.readAloud;
-  const [typing, setTyping] = useState(false);
   // The text of the last auto-sent message while it can still be undone.
   const [undo, setUndo] = useState<string | null>(null);
   // Hands-free calls send() from a long-lived callback; refs keep it reading current values.
   const readAloudRef = useRef(readAloud);
   readAloudRef.current = readAloud;
   const pendingRef = useRef(false);
+  // What was said over a reply in flight, sent when that send finishes.
+  const queuedRef = useRef("");
   // Interrupting a reply aborts it and asks the server to forget it; the next send waits for that.
   const abortRef = useRef<{ ctrl: AbortController; text: string } | null>(null);
   const discardingRef = useRef<Promise<unknown> | null>(null);
@@ -313,9 +320,11 @@ export default function SessionPage() {
   // Hands-free: the mic stays open; each utterance goes into the draft, or is sent.
   // An effect event, so a spoken message uses the latest send() and the files attached since the mic turned on.
   const onHeard = useEffectEvent((t: string) => {
-    // While a reply is still coming, keep what was said in the draft instead of dropping it.
-    if (autoSend && !pendingRef.current) void send(insertAt(draftRef.current, t, null), true);
-    else appendToDraft(t);
+    if (!autoSend) appendToDraft(t);
+    // Speech long enough to transcribe has already interrupted the reply in flight; send it once
+    // that reply is cleared away (see send), rather than parking it in the draft.
+    else if (pendingRef.current) queuedRef.current = queuedRef.current ? `${queuedRef.current} ${t}` : t;
+    else void send(insertAt(draftRef.current, t, null), true);
   });
   useEffect(() => {
     if (!micOn) return;
@@ -381,6 +390,7 @@ export default function SessionPage() {
       await qc.invalidateQueries({ queryKey: keys.session(id) });
       setPending(null);
       pendingRef.current = false;
+      sendQueued();
       return;
     }
     if (p.error) speech.cancel();
@@ -392,6 +402,13 @@ export default function SessionPage() {
     if (p.error && !stored) setDraft((d) => insertAt(d, text, null));
     setPending(p.error ? { ...p, user: "", reply: "", error: stored ? p.error : `${p.error} Your message is back in the box.` } : null);
     pendingRef.current = false;
+    sendQueued();
+  }
+
+  function sendQueued() {
+    const q = queuedRef.current;
+    queuedRef.current = "";
+    if (q) void send(insertAt(draftRef.current, q, null), true);
   }
 
   /**
@@ -415,8 +432,8 @@ export default function SessionPage() {
             speech.text(q.reply.slice(heard));
             heard = q.reply.length;
           }
-          // The text is complete: speak its last words now rather than after the reply is stored.
-          if (ev.type === "text_end") speech.finish();
+          // The text so far is complete (a tool may run next): speak its last sentence now.
+          if (ev.type === "text_end") speech.flush();
           p = q;
           setPending(p);
           if (ctrl.signal.aborted) return p;
@@ -458,6 +475,9 @@ export default function SessionPage() {
       text(t: string) {
         start();
         if (started) push(key, t);
+      },
+      flush() {
+        if (started) flushSpeech(key);
       },
       finish() {
         if (started) endSpeech(key);
@@ -535,7 +555,7 @@ export default function SessionPage() {
     abortRef.current = null;
     discardingRef.current = postDiscard(id, text, true).then(() => qc.invalidateQueries({ queryKey: keys.session(id) }));
     appendToDraft(text);
-    setTyping(true);
+    setFocusBox(true);
   }
 
   if (detail.isLoading || detail.error) return <Status loading={detail.isLoading} error={detail.error} />;
@@ -607,8 +627,8 @@ export default function SessionPage() {
     ...(pending?.offers.filter((o) => !offers.some((x) => x.id === o.id)).map((o) => <OfferCard key={`po${o.id}`} offer={o} sessionId={id} />) ?? []),
   ];
   const waiting = <>{railWaiting}</>;
-  // With the mic on, typing is tucked away; it opens on demand, or when there's text or a file waiting to send.
-  const composerOpen = typing || !micOn || draft !== "" || attached.length > 0;
+  // In Talk the box is tucked away, unless there's text or a file waiting to send.
+  const composerOpen = !micOn || draft !== "" || attached.length > 0;
   // In the composer, and in the bar while it's tucked away, so a picture can go with a spoken message.
   const attachButton = (
     <label
@@ -834,18 +854,17 @@ export default function SessionPage() {
                 state={barState(dictation, player, pending)}
                 speaking={speaking}
                 onStopSpeaking={stopSpeaking}
-                // Only Talk keeps the mic open; in Type, Dictate is the one mic button.
-                mic={voice.data?.dictation && mode === "talk" ? (micOn ? "on" : "paused") : null}
-                onToggleMic={() => setHandsFreeOn(!handsFree)}
+                // In Talk the mic listens; in Type, Dictate in the box is the one mic button.
+                mode={voice.data?.dictation ? mode : null}
+                onMode={setMode}
                 undo={undo !== null}
                 onUndo={undoSend}
                 composerOpen={composerOpen}
-                onToggleComposer={micOn ? () => setTyping(!typing) : null}
                 attach={attachButton}
                 // Dictate sits in the bar's row rather than under the text box, so typing on a phone takes two rows, not three.
                 context={ended ? null : (liveContext ?? detail.data?.context ?? null)}
                 waiting={!wide && waitingCount > 0 ? { count: waitingCount, onReview: reviewNext } : null}
-                settings={hasVoice && voice.data ? <VoiceControls status={voice.data} onModeChange={() => setHandsFreeOn(null)} /> : null}
+                settings={hasVoice && voice.data ? <VoiceControls status={voice.data} showMode={false} /> : null}
               >
                 {attached.length > 0 && (
                   <ul className="mb-2 flex flex-wrap gap-2" aria-label="Attached">
@@ -876,7 +895,7 @@ export default function SessionPage() {
                       noDictation
                       rows={narrow ? 2 : 1}
                       autoGrow
-                      autoFocus={typing}
+                      autoFocus={focusBox}
                       className="resize-none"
                       placeholder={
                         (voice.data?.dictation && !micOn && !narrow ? "Write or dictate (Space when not typing)" : "Write here") +
