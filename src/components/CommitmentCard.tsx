@@ -89,10 +89,8 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
       {c.status === "proposed" && !editing && (
         <div className="mt-3 flex gap-2">
           <Button onClick={() => decide({ id: c.id, status: "active" })}>Accept</Button>
-          <IconAction icon="pencil" label="Edit" onClick={() => setEditing(true)} />
-          <Button variant="ghost" onClick={() => drop("Dismissed suggestion")}>
-            Dismiss
-          </Button>
+          <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
+          <IconAction icon="close" boxed label="Dismiss suggestion" onClick={() => drop("Dismissed suggestion")} />
         </div>
       )}
 
@@ -101,7 +99,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
       {c.status === "active" && !editing && !followUp && (
         <div className="mt-3 flex gap-2">
           <Button onClick={() => setFollowUp(true)}>Record how it went</Button>
-          <IconAction icon="pencil" label="Edit" onClick={() => setEditing(true)} />
+          <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
           <Button variant="ghost" onClick={() => drop("Dropped")}>
             Drop
           </Button>

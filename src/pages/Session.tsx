@@ -27,7 +27,7 @@ import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
 import { OfferCard } from "../components/OfferCard";
 import { SuggestionCard } from "../components/SuggestionCard";
-import { Button, Card, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
+import { Button, Card, IconAction, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
 import { firstSentence, formatDate, formatDayTime, localToday } from "../format";
 
 type Pending = { user: string; reply: string; commitments: Commitment[]; goals: Goal[]; suggestions: ProfileSuggestion[]; offers: Offer[]; tools: string[]; error?: string };
@@ -603,17 +603,7 @@ export default function SessionPage() {
           </Button>
         ) : null}
         {/* An icon, so End session reads as the main action; it still asks before deleting. */}
-        <button
-          type="button"
-          aria-label="Delete session"
-          title="Delete session"
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-water-soft hover:text-ink disabled:opacity-50"
-          disabled={closing}
-          aria-expanded={confirmDelete}
-          onClick={() => setConfirmDelete(!confirmDelete)}
-        >
-          <Icon name="trash" />
-        </button>
+        <IconAction icon="trash" boxed label="Delete session" disabled={closing} aria-expanded={confirmDelete} onClick={() => setConfirmDelete(!confirmDelete)} />
       {confirmEnd && !closing && !ended && (
         <Card className="basis-full space-y-2">
           <p className="text-sm">End this session? Eddy will write the session note, and you can't add to it afterwards.</p>

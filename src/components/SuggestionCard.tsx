@@ -88,11 +88,9 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
           {editing ? "Save" : kind === "person" && !s.person_id ? "Add" : "Save"}
         </Button>
         {!editing && (
-          <IconAction icon="pencil" label="Edit" onClick={() => setEditing(true)} />
+          <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
         )}
-        <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}>
-          Dismiss
-        </Button>
+        <IconAction icon="close" boxed label="Dismiss suggestion" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))} />
       </div>
       {resolve.error && <p className="mt-2 text-sm text-danger">{resolve.error.message}</p>}
     </Card>
@@ -165,11 +163,9 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
           {editing ? "Save and add" : "Add"}
         </Button>
         {!editing && (
-          <IconAction icon="pencil" label="Edit" onClick={() => setEditing(true)} />
+          <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
         )}
-        <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}>
-          Dismiss
-        </Button>
+        <IconAction icon="close" boxed label="Dismiss suggestion" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))} />
       </div>
       {resolve.error && <p className="mt-2 text-sm text-danger">{resolve.error.message}</p>}
     </Card>
@@ -266,11 +262,9 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
           {editing ? "Save" : verb}
         </Button>
         {!editing && (
-          <IconAction icon="pencil" label="Edit" onClick={() => setEditing(true)} />
+          <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
         )}
-        <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}>
-          Dismiss
-        </Button>
+        <IconAction icon="close" boxed label="Dismiss suggestion" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))} />
       </div>
       {resolve.error && <p className="mt-2 text-sm text-danger">{resolve.error.message}</p>}
     </Card>

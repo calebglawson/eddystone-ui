@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Icon } from "./icons";
+import { Icon, type IconName } from "./icons";
 import { buttonClass, linkClass, type Variant } from "../format";
 
 // react-markdown is a large share of the bundle, so it loads on first use; until then the raw text shows.
@@ -71,8 +71,20 @@ export function CardTitle({ children, className = "" }: { children: ReactNode; c
   return <div className={`mb-1 text-sm font-medium text-ink ${className}`}>{children}</div>;
 }
 
-/** Edit or Delete on a row or card, as a pencil or trash icon; label names what it acts on ("Edit Sam"). */
-export function IconAction({ icon, label, onClick, disabled }: { icon: "pencil" | "trash"; label: string; onClick: () => void; disabled?: boolean }) {
+/**
+ * A secondary action as an icon (edit, delete, dismiss, listen); label names what it acts on ("Edit Sam").
+ * boxed gives it a ghost button's outline, for rows that also hold text buttons; small is for message footers.
+ */
+export function IconAction({ icon, label, onClick, disabled, boxed, small, className = "", ...aria }: {
+  icon: Extract<IconName, "pencil" | "trash" | "close" | "speaker" | "stop">;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  boxed?: boolean;
+  small?: boolean;
+  className?: string;
+  "aria-expanded"?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -80,9 +92,10 @@ export function IconAction({ icon, label, onClick, disabled }: { icon: "pencil" 
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-water-soft hover:text-ink disabled:opacity-40"
+      {...aria}
+      className={`inline-flex shrink-0 items-center justify-center rounded-lg text-muted hover:bg-water-soft hover:text-ink disabled:opacity-40 ${small ? "h-8 w-8" : "h-10 w-10"} ${boxed ? "border border-line" : ""} ${className}`}
     >
-      <Icon name={icon} />
+      <Icon name={icon} className={small ? "h-4 w-4" : "h-5 w-5"} />
     </button>
   );
 }

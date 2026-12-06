@@ -15,7 +15,7 @@ import {
 import type { MergeSuggestion, TagChange } from "../api/types";
 import { parseDraft } from "../lib/drafts";
 import { deferDelete, useHidden } from "../lib/undo";
-import { Button, Card, Markdown, SectionHead, Status } from "./ui";
+import { Button, Card, IconAction, Markdown, SectionHead, Status } from "./ui";
 
 /** Groups of skills Claude found overlapping, each with Merge (writes a draft for review) and Dismiss. */
 export function Overlaps() {
@@ -66,9 +66,7 @@ function OverlapRow({ group: g }: { group: MergeSuggestion }) {
         <Button className="min-h-9 px-3 text-sm" disabled={merge.isPending} onClick={() => merge.mutate(g.slugs)}>
           {merge.isPending ? "Merging…" : "Merge"}
         </Button>
-        <Button variant="link" className="text-sm" disabled={merge.isPending} onClick={() => deferDelete("Dismissed overlap", [`overlap:${g.id}`], () => dismiss.mutate(g.id))}>
-          Dismiss
-        </Button>
+        <IconAction icon="close" boxed label="Dismiss overlap" disabled={merge.isPending} onClick={() => deferDelete("Dismissed overlap", [`overlap:${g.id}`], () => dismiss.mutate(g.id))} />
       </div>
       {merge.isPending && <p className="text-xs text-muted">Reading the pages each skill cites and writing one draft…</p>}
       {merge.isSuccess && <p className="text-xs text-muted">Draft written: review it under Drafts to review.</p>}

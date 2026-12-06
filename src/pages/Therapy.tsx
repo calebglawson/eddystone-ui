@@ -116,15 +116,16 @@ function Item({ item: t }: { item: TherapyItem }) {
               from a session
             </Link>
           )}
-          {editing === null && (
-            <IconAction icon="pencil" label="Edit" onClick={() => setEditing(t.body_md)} />
-          )}
           {isOpen && (
             <button type="button" className="min-h-8 underline" onClick={() => setStatus("dropped", "Dropped")}>
               Drop
             </button>
           )}
-          <IconAction icon="trash" label="Delete" onClick={() => deferDelete(`Deleted "${firstSentence(t.body_md)}"`, [`therapy:${t.id}`], () => del.mutate(t.id))} />
+          {/* Text and links first, the icons together at the end, so they don't alternate. */}
+          <span className="ml-auto flex gap-1">
+            {editing === null && <IconAction icon="pencil" label="Edit" onClick={() => setEditing(t.body_md)} />}
+            <IconAction icon="trash" label="Delete" onClick={() => deferDelete(`Deleted "${firstSentence(t.body_md)}"`, [`therapy:${t.id}`], () => del.mutate(t.id))} />
+          </span>
         </p>
         <Status error={update.error ?? del.error} />
       </div>

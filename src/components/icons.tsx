@@ -14,6 +14,7 @@ const paths = {
   plus: "M12 5v14M5 12h14",
   close: "M6 6l12 12M18 6 6 18",
   pencil: "M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4",
+  speaker: "M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6",
   back: "M15 5l-7 7 7 7",
 } as const;

@@ -118,7 +118,7 @@ export default function HistoryPage() {
                       {resummarize.isPending && resummarize.variables === d.id ? "Retrying…" : "Retry"}
                     </Button>
                   )}
-                  <IconAction icon="trash" label={`Delete “${d.title}”`} onClick={() => deferDelete(`Deleted "${d.title}"`, [`doc:${d.id}`], () => del.mutate(d.id))} />
+                  <IconAction icon="trash" boxed label={`Delete “${d.title}”`} onClick={() => deferDelete(`Deleted "${d.title}"`, [`doc:${d.id}`], () => del.mutate(d.id))} />
                 </div>
               </Card>
             </li>

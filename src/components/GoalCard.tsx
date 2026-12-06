@@ -105,20 +105,22 @@ export function GoalCard({ goal: g, active = [], children }: { goal: Goal; activ
           )}
           {(g.status === "proposed" || g.status === "active") && (
             <>
-              <IconAction icon="pencil" label="Edit" onClick={() => setEditing(true)} />
-              <Button
-                variant="ghost"
-                onClick={() =>
-                  g.status === "proposed"
-                    ? deferDelete("Dismissed goal", [`goal:${g.id}`], () => decide({ status: "dropped" }))
-                    : tell(
-                        save.mutateAsync({ id: g.id, status: "dropped" }).then(() => offerUndo("Dropped goal", () => save.mutate({ id: g.id, status: "active" }))),
-                        { kind: "goal", id: g.id },
-                      )
-                }
-              >
-                {g.status === "proposed" ? "Dismiss" : "Drop"}
-              </Button>
+              <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
+              {g.status === "proposed" ? (
+                <IconAction icon="close" boxed label="Dismiss goal" onClick={() => deferDelete("Dismissed goal", [`goal:${g.id}`], () => decide({ status: "dropped" }))} />
+              ) : (
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    tell(
+                      save.mutateAsync({ id: g.id, status: "dropped" }).then(() => offerUndo("Dropped goal", () => save.mutate({ id: g.id, status: "active" }))),
+                      { kind: "goal", id: g.id },
+                    )
+                  }
+                >
+                  Drop
+                </Button>
+              )}
             </>
           )}
         </div>
