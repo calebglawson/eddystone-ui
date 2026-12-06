@@ -12,6 +12,7 @@ import { bargeIns, cancel, dictationState, interruptions, setHandsFree, startOnc
 import { useWakeLock } from "../voice/wakeLock";
 import { useDictation, usePlayer, useVoiceStatus } from "../voice/hooks";
 import { begin, end as endSpeech, playedMs, playerState, push, stopSpeaking, stopSpeakingReply, type PlayerState } from "../voice/player";
+import { markFirstText } from "../voice/timing";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../components/icons";
@@ -268,14 +269,14 @@ export default function SessionPage() {
   }, [noteText, rail]);
 
   // Wake the on-demand speech services while the user reads or types, and keep them up while
-  // replies are read aloud: the containers stop after 10 idle minutes and take seconds to start.
+  // replies are read aloud or the mic is on: the containers stop after 30 idle minutes and take seconds to start.
   useEffect(() => {
     if (ended || (!voice.data?.dictation && !voice.data?.speech)) return;
     warm();
-    if (!readAloud || !voice.data.speech) return;
+    if (!(readAloud && voice.data.speech) && !micOn) return;
     const t = setInterval(warm, WARM_EVERY_MS);
     return () => clearInterval(t);
-  }, [voice.data, readAloud, ended]);
+  }, [voice.data, readAloud, micOn, ended]);
 
   const appendToDraft = (t: string) => setDraft((d) => insertAt(d, t, null));
 
@@ -383,9 +384,12 @@ export default function SessionPage() {
           q = apply(q, ev);
           if (ev.type === "usage") setLiveContext({ tokens: ev.context, window: ev.window });
           if (ev.type === "text" && q.reply.length > heard) {
+            if (heard === 0) markFirstText();
             speech.text(q.reply.slice(heard));
             heard = q.reply.length;
           }
+          // The text is complete: speak its last words now rather than after the reply is stored.
+          if (ev.type === "text_end") speech.finish();
           p = q;
           setPending(p);
           if (ctrl.signal.aborted) return p;

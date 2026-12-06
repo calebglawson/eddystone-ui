@@ -1,5 +1,6 @@
 import { speak } from "./api";
-import { splitSentences } from "./sentences";
+import { FIRST_MIN, splitSentences } from "./sentences";
+import { markFirstSound } from "./timing";
 import { store } from "./store";
 
 /** One spoken reply at a time: idle → loading → playing. */
@@ -63,7 +64,7 @@ export function begin(key: string, voice: string) {
 /** Adds streamed text to reply key, if it is still the one being spoken. */
 export function push(key: string, text: string) {
   if (run?.key !== key) return;
-  const { chunks, rest } = splitSentences(run.buf + text);
+  const { chunks, rest } = splitSentences(run.buf + text, run.clips.length ? undefined : FIRST_MIN);
   run.buf = rest;
   run.clips.push(...chunks.map((t) => ({ text: t })));
   pump(run);
@@ -112,6 +113,7 @@ async function playNext(r: Run) {
       pump(r);
     };
     await audio.play();
+    if (r.next === 0) markFirstSound();
     playingSince ??= Date.now();
     playerState.set({ phase: "playing", key: r.key });
   } catch (e) {

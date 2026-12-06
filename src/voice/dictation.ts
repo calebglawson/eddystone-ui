@@ -4,6 +4,7 @@ import { transcribe } from "./api";
 import { playerState, stopSpeaking } from "./player";
 import { onHeadphones } from "./prefs";
 import { store } from "./store";
+import { markHeard, markTranscribed } from "./timing";
 
 /**
  * One microphone for the whole app.
@@ -17,7 +18,8 @@ export type DictationState = { phase: DictationPhase; mode: "once" | "handsfree"
 
 export const dictationState = store<DictationState>({ phase: "off", mode: "once", owner: null, startedAt: null, error: null, notice: null });
 
-const SILENCE_MS = 2000;
+// How long a pause ends an utterance. Shorter answers sooner; too short cuts people off mid-thought.
+const SILENCE_MS = 1200;
 const MAX_MS = 10 * 60 * 1000;
 const NO_SPEECH_MS = 10000;
 // Shorter sounds are dropped as noise; a quick "no" or "yes" is about 250-400 ms. Speech this long also interrupts Eddy.
@@ -57,6 +59,7 @@ function fail(message: string) {
 
 async function handleSpeech(audio: Float32Array) {
   clearTimers();
+  markHeard(SILENCE_MS);
   // The mic may be paused or reopened while this transcribes; then its result and state are stale.
   const mine = generation;
   const { mode } = dictationState.get();
@@ -68,6 +71,7 @@ async function handleSpeech(audio: Float32Array) {
   try {
     const text = await transcribe(encodeWav(audio));
     if (mine !== generation) return;
+    markTranscribed();
     if (text) onText?.(text);
     if (mode === "once") {
       await shutdown();

@@ -98,6 +98,7 @@ export type SessionDetail = Omit<handlers.SessionDetail, "suggestions"> & { sugg
 /** One server-sent event of a reply (assistant.Event, split by type). */
 export type StreamEvent =
   | { type: "text"; text: string }
+  | { type: "text_end" }
   | { type: "commitment"; commitment: Commitment }
   | { type: "goal"; goal: Goal }
   | { type: "suggestion"; suggestion: ProfileSuggestion }
