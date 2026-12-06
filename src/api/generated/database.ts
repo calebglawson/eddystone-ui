@@ -443,6 +443,17 @@ export interface Person {
   updated_at: string /* RFC 3339 */;
 }
 /**
+ * Mentions is how often someone has come up in past sessions, so Eddy can tell
+ * a person it knows little about from one it has never discussed.
+ */
+export interface Mentions {
+  Sessions: number /* int */;
+  /**
+   * Latest is up to three of the most recent session days, newest first, as YYYY-MM-DD.
+   */
+  Latest: string[];
+}
+/**
  * PersonFields are a person suggestion's proposed changes. For a new person they are
  * the whole profile. For an existing one, non-empty strings replace, lists are added
  * to, and Notes is appended as a paragraph.
@@ -537,6 +548,11 @@ export interface Settings {
   headphones: boolean;
   debrief_offers: boolean;
   time_zone: string; // IANA name the user picked; empty until they do (the server's zone is used)
+  web_lookups: boolean;
+  /**
+   * SupportRegion is a city or region the user typed, sent only with find_support lookups.
+   */
+  support_region: string;
 }
 /**
  * SettingsUpdate changes the fields that are set. VoiceMode can't go back to unchosen.
@@ -549,6 +565,8 @@ export interface SettingsUpdate {
   headphones: boolean | null;
   debrief_offers: boolean | null;
   time_zone: string | null;
+  web_lookups: boolean | null;
+  support_region: string | null;
 }
 
 //////////

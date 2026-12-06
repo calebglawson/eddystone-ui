@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCreateSession, useSessions } from "../api/queries";
 import { VoiceControls } from "../components/VoiceControls";
@@ -17,6 +18,7 @@ export default function SettingsPage() {
       <TimeZone />
       <Voice />
       <DebriefOffers />
+      <WebLookups />
       <GuidedSetup />
       <About />
     </div>
@@ -120,6 +122,46 @@ function DebriefOffers() {
         />
       </Card>
     </section>
+  );
+}
+
+/** Web lookups send a short query, never the conversation, to Anthropic's search; the region is used only to find support groups. */
+function WebLookups() {
+  const s = useSettings().data;
+  const update = useUpdateSettings();
+  if (!s) return null;
+  return (
+    <section className="space-y-2">
+      <SectionHead title="Web lookups" />
+      <Card className="space-y-3">
+        <SwitchRow
+          label="Let Eddy look things up"
+          description="News, what research says about an idea, recognized approaches, books, support groups and official practical information. Each lookup sends only a short general query, never your conversation or anyone's name, to Anthropic and its search provider. Lookups stop for the rest of a session if a safety concern comes up."
+          checked={s.web_lookups}
+          onChange={(v) => update.mutate({ web_lookups: v })}
+        />
+        {s.web_lookups && <RegionField key={s.support_region} saved={s.support_region} />}
+      </Card>
+    </section>
+  );
+}
+
+/** Saved on blur; keyed by the saved value, so a change from elsewhere resets it. */
+function RegionField({ saved }: { saved: string }) {
+  const update = useUpdateSettings();
+  const [region, setRegion] = useState(saved);
+  return (
+    <label className="block space-y-1">
+      <span className="text-sm">Your city or region, for finding support groups (optional)</span>
+      <input
+        className={inputClass}
+        value={region}
+        maxLength={80}
+        placeholder="e.g. Leeds, or Ontario"
+        onChange={(e) => setRegion(e.target.value)}
+        onBlur={() => region.trim() !== saved && update.mutate({ support_region: region.trim() })}
+      />
+    </label>
   );
 }
 
