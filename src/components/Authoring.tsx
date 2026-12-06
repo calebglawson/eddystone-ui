@@ -181,6 +181,7 @@ function RangeForm({ book, start, batchPages, onDone }: { book: Book; start: num
   const pages = range.last_page - range.first_page + 1;
   const valid = range.first_page >= 1 && pages >= 1 && range.last_page <= book.page_count;
   const num = (v: string) => Math.max(0, Number(v) || 0);
+  const unreadable = !!estimate.data && !estimate.data.ocr && estimate.data.scanned_pages === estimate.data.pages;
 
   return (
     <div className="mt-3 space-y-2 rounded-lg bg-paper p-3">
@@ -202,16 +203,23 @@ function RangeForm({ book, start, batchPages, onDone }: { book: Book; start: num
             {estimate.data.pages} pages, about {estimate.data.estimated_tokens.toLocaleString()} tokens to read
             {estimate.data.batches > 1 && `, in ${estimate.data.batches} batches`}.
           </p>
-          <p className="mt-1 whitespace-pre-wrap rounded bg-card p-2 text-xs text-muted">
-            {estimate.data.first_page_preview
-              ? `Page ${estimate.data.preview_page} starts: ${estimate.data.first_page_preview}`
-              : "No text found in these pages; the PDF may be scanned images."}
-          </p>
+          {estimate.data.scanned_pages > 0 && (
+            <p className="mt-1 text-xs text-muted">
+              {estimate.data.ocr
+                ? `${estimate.data.scanned_pages} pages are scanned; they'll be read with OCR while drafting, which takes longer.`
+                : `${estimate.data.scanned_pages} pages are scanned images. Install tesseract on the server to read them.`}
+            </p>
+          )}
+          {estimate.data.first_page_preview && (
+            <p className="mt-1 whitespace-pre-wrap rounded bg-card p-2 text-xs text-muted">
+              Page {estimate.data.preview_page} starts: {estimate.data.first_page_preview}
+            </p>
+          )}
         </div>
       )}
       <div className="flex flex-wrap gap-2">
         {estimate.data ? (
-          <Button disabled={create.isPending} onClick={() => create.mutate({ bookId: book.id, range }, { onSuccess: onDone })}>
+          <Button disabled={create.isPending || unreadable} onClick={() => create.mutate({ bookId: book.id, range }, { onSuccess: onDone })}>
             {create.isPending ? "Starting…" : `Draft ${pages} pages`}
           </Button>
         ) : (

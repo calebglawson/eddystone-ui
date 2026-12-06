@@ -109,6 +109,11 @@ export interface Estimate {
   batch_pages: number /* int */;
   first_page_preview: string;
   preview_page: number /* int */;
+  /**
+   * ScannedPages have no text layer; OCR says whether the server can read them.
+   */
+  scanned_pages: number /* int */;
+  ocr: boolean;
 }
 export interface TidyTagsPreview {
   map: authoring.TagMap;
