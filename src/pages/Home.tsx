@@ -3,7 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { streamGreeting } from "../api/client";
 import { useSettings } from "../lib/settings";
-import { keys, useCommitments, useCreateSession, useOpeningSession, useQuestionnaires, useSession, useSessions, useTherapyItems } from "../api/queries";
+import { keys, useCommitments, useCreateSession, useGoals, useOpeningSession, useQuestionnaires, useSession, useSessions, useSuggestions, useTherapyItems } from "../api/queries";
+import { CommitmentCard } from "../components/CommitmentCard";
+import { GoalCard } from "../components/GoalCard";
+import { SuggestionCard } from "../components/SuggestionCard";
 import { SessionRow } from "../components/SessionRow";
 import { Button, Card, SectionHead, Status } from "../components/ui";
 import { byDue, formatDateTime, formatDayTime, isOverdue } from "../format";
@@ -39,6 +42,11 @@ export default function Home() {
     if (opening) navigate(`/sessions/${opening.id}`);
     else start();
   };
+  // Cards Eddy suggested that wait for a decision, from any session: Home is where they're all decided.
+  const waitingGoals = (useGoals().data ?? []).filter((g) => g.status === "proposed" && !hidden.has(`goal:${g.id}`));
+  const waitingCommitments = (useCommitments("proposed").data ?? []).filter((c) => !hidden.has(`commitment:${c.id}`));
+  const waitingSuggestions = (useSuggestions({ status: "proposed" }).data ?? []).filter((s) => !hidden.has(`suggestion:${s.id}`));
+  const waitingCount = waitingGoals.length + waitingCommitments.length + waitingSuggestions.length;
   const allSessions = (sessions.data ?? []).filter((s) => !hidden.has(`session:${s.id}`));
   const recent = allSessions.filter((s) => s !== inProgress).slice(0, HOME_ROWS);
   const trying = (active.data ?? []).filter((c) => !hidden.has(`commitment:${c.id}`)).sort(byDue);
@@ -100,6 +108,18 @@ export default function Home() {
           </div>
         )}
       </section>
+
+      {waitingCount > 0 && (
+        <section>
+          <SectionHead className="mb-2" title={`Waiting for you (${waitingCount})`} />
+          <p className="mb-3 text-sm text-muted">Eddy suggested these in sessions. Accept, edit or dismiss each here, or tell Eddy in a session.</p>
+          <div className="space-y-3">
+            {waitingGoals.map((g) => <GoalCard key={`g${g.id}`} goal={g} />)}
+            {waitingCommitments.map((c) => <CommitmentCard key={`c${c.id}`} commitment={c} />)}
+            {waitingSuggestions.map((s) => <SuggestionCard key={`s${s.id}`} suggestion={s} />)}
+          </div>
+        </section>
+      )}
 
       {trying.length > 0 && (
         <section>

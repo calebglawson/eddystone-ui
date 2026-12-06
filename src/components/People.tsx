@@ -129,7 +129,8 @@ export function PeopleSection() {
   const people = usePeople();
   const del = useDeletePerson();
   const find = useFindPeople();
-  const pending = (useSuggestions({ status: "proposed" }).data ?? []).filter((s) => s.kind === "person");
+  // Only what "Find people in my sessions" just turned up shows here; every waiting card is on Home.
+  const pending = (useSuggestions({ status: "proposed" }).data ?? []).filter((s) => s.kind === "person" && find.data?.some((f) => f.id === s.id));
   const hidden = useHidden();
   const [editing, setEditing] = useState<(PersonInput & { id?: number }) | null>(null);
   const [query, setQuery] = useState("");

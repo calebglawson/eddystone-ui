@@ -21,8 +21,6 @@ export default function TryingPage() {
   const gs = goals.data ?? [];
   const cs = commitments.data ?? [];
 
-  const proposedGoals = gs.filter((g) => g.status === "proposed");
-  const proposedCommitments = cs.filter((c) => c.status === "proposed");
   const activeGoals = gs.filter((g) => g.status === "active");
   const active = cs.filter((c) => c.status === "active").sort(byDue);
   const activeGoalIds = new Set(activeGoals.map((g) => g.id));
@@ -30,7 +28,8 @@ export default function TryingPage() {
   const closedGoals = gs.filter((g) => g.status === "achieved" || g.status === "dropped");
   const closedCommitments = cs.filter((c) => c.status === "done" || c.status === "dropped");
   const closedCount = closedGoals.length + closedCommitments.length;
-  const nothing = gs.length === 0 && cs.length === 0;
+  // Suggested ones wait on Home until accepted, so they don't count here.
+  const nothing = !gs.some((g) => g.status !== "proposed") && !cs.some((c) => c.status !== "proposed");
 
   // A link to one commitment (#c-12, from Home) opens its goal, scrolls to it and highlights it briefly.
   const focused = useHashTarget("c", Boolean(goals.data && commitments.data));
@@ -38,19 +37,7 @@ export default function TryingPage() {
   return (
     <div className="space-y-8">
       <Status loading={goals.isLoading || commitments.isLoading} error={goals.error ?? commitments.error} />
-      {nothing && goals.data && <p className="text-muted">Goals and commitments suggested in sessions show up here.</p>}
-
-      {(proposedGoals.length > 0 || proposedCommitments.length > 0) && (
-        <section className="space-y-3">
-          <SectionHead title="Waiting for you" />
-          {proposedGoals.map((g) => (
-            <GoalCard key={g.id} goal={g} />
-          ))}
-          {proposedCommitments.map((c) => (
-            <CommitmentCard key={c.id} commitment={c} />
-          ))}
-        </section>
-      )}
+      {nothing && goals.data && <p className="text-muted">Goals and commitments you accept show up here. Ones Eddy suggests wait on Home until you decide.</p>}
 
       <AddBar />
 

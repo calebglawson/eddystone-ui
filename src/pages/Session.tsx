@@ -87,6 +87,11 @@ const enterSends = () => window.matchMedia("(pointer: fine)").matches;
 export default function SessionPage() {
   const id = Number(useParams().id);
   const qc = useQueryClient();
+  // Eddy can decide cards and change settings when asked, so after a reply the lists those live in may have changed.
+  const refreshCards = () => {
+    for (const key of [keys.goals, keys.commitments, keys.suggestions, keys.reps, keys.ratings(id), keys.settings, keys.people, keys.glossary, keys.profile, keys.timeline])
+      void qc.invalidateQueries({ queryKey: key });
+  };
   const detail = useSession(id);
   const end = useEndSession(id);
   const navigate = useNavigate();
@@ -353,6 +358,7 @@ export default function SessionPage() {
     if (p.error) speech.cancel();
     else speech.finish();
     await qc.invalidateQueries({ queryKey: keys.session(id) });
+    refreshCards();
     // A message that never reached the server goes back in the draft instead of vanishing.
     const stored = qc.getQueryData<SessionDetail>(keys.session(id))?.messages.some((m) => m.role === "user" && m.text === text);
     if (p.error && !stored) setDraft((d) => insertAt(d, text, null));
@@ -482,6 +488,7 @@ export default function SessionPage() {
     else speech.finish();
     await discardingRef.current;
     await qc.invalidateQueries({ queryKey: keys.session(id) });
+    refreshCards();
     setPending(p.error && !c.signal.aborted ? { ...p, reply: "" } : null);
     pendingRef.current = false;
   }
@@ -508,6 +515,12 @@ export default function SessionPage() {
   const lastReplyId = messages.filter((m) => m.role === "assistant").at(-1)?.id;
   const speaking = (player.phase === "loading" || player.phase === "playing") && player.key.startsWith("reply-");
   const hasVoice = Boolean(voice.data && (voice.data.dictation || voice.data.speech));
+  // Cards still waiting for a decision, for the bar's "N waiting" on a phone or tablet. Offers (voice,
+  // rating, questionnaire) have no decided state, so they'd never leave the count; they're left out.
+  const waitingCount =
+    [...commitments, ...(pending?.commitments.filter((c) => !commitments.some((x) => x.id === c.id)) ?? [])].filter((c) => c.status === "proposed").length +
+    [...goals, ...(pending?.goals.filter((g) => !goals.some((x) => x.id === g.id)) ?? [])].filter((g) => g.status === "proposed").length +
+    [...suggestions, ...(pending?.suggestions.filter((sg) => !suggestions.some((x) => x.id === sg.id)) ?? [])].filter((sg) => sg.status === "proposed").length;
   // Cards waiting for a decision: inline under the conversation on a phone, in the rail on a desktop.
   // On a desktop the ones already stored in the session move here from their exchange too.
   const railWaiting = [
@@ -659,21 +672,23 @@ export default function SessionPage() {
           {/* Cards Eddy proposed line up under Eddy's replies, part of the same turn. */}
           <div className="flex max-w-full flex-col gap-4 empty:hidden sm:mr-[15%]">
             {ex.commitments.map((c) =>
-              c.status === "proposed" ? (wide ? <CardMarker key={c.id} target={`card-c${c.id}`} label={commitmentLabel(c)} /> : <CommitmentCard key={c.id} commitment={c} />) : (
+              c.status === "proposed" ? (wide ? <CardMarker key={c.id} target={`card-c${c.id}`} label={commitmentLabel(c)} /> : <RailCard key={c.id} id={`card-c${c.id}`}><CommitmentCard commitment={c} /></RailCard>) : (
                 <Folded key={c.id} label={commitmentLabel(c)}>
                   <CommitmentCard commitment={c} />
                 </Folded>
               ),
             )}
             {ex.goals.map((g) =>
-              g.status === "proposed" ? (wide ? <CardMarker key={g.id} target={`card-g${g.id}`} label={goalLabel(g)} /> : <GoalCard key={g.id} goal={g} />) : (
+              g.status === "proposed" ? (wide ? <CardMarker key={g.id} target={`card-g${g.id}`} label={goalLabel(g)} /> : <RailCard key={g.id} id={`card-g${g.id}`}><GoalCard goal={g} /></RailCard>) : (
                 <Folded key={g.id} label={goalLabel(g)}>
                   <GoalCard goal={g} />
                 </Folded>
               ),
             )}
             {ex.suggestions.map((sg) =>
-              wide && sg.status === "proposed" ? <CardMarker key={sg.id} target={`card-s${sg.id}`} label={suggestionLabel(sg, personName)} /> : <SuggestionCard key={sg.id} suggestion={sg} />,
+              sg.status !== "proposed" ? <SuggestionCard key={sg.id} suggestion={sg} />
+              : wide ? <CardMarker key={sg.id} target={`card-s${sg.id}`} label={suggestionLabel(sg, personName)} />
+              : <RailCard key={sg.id} id={`card-s${sg.id}`}><SuggestionCard suggestion={sg} /></RailCard>,
             )}
             {!ended && !wide && ex.offers.map((o) => <OfferCard key={o.id} offer={o} sessionId={id} />)}
           </div>
@@ -728,6 +743,7 @@ export default function SessionPage() {
           // Dictate sits in the bar's row rather than under the text box, so typing on a phone takes two rows, not three.
           lead={composerOpen && !micOn && voice.data?.dictation ? <DictationButton compact owner="composer" onText={appendToDraft} /> : null}
           context={ended ? null : (liveContext ?? detail.data?.context ?? null)}
+          waiting={!wide && waitingCount > 0 ? { count: waitingCount, onReview: reviewNext } : null}
           settings={
             hasVoice && voice.data ? (
               <VoiceControls status={voice.data} onModeChange={() => setHandsFreeOn(null)} />
@@ -1043,6 +1059,13 @@ const suggestionLabel = (sg: ProfileSuggestion, personName: (id: number) => stri
   }
 };
 
+/** Scrolls to the next waiting card below the middle of the screen, or back to the first. */
+function reviewNext() {
+  const all = [...document.querySelectorAll<HTMLElement>("[data-waiting]")];
+  const next = all.find((el) => el.getBoundingClientRect().top > window.innerHeight / 2) ?? all[0];
+  if (next) flash(next);
+}
+
 /** On a desktop a waiting card sits in the rail; this line marks where Eddy suggested it and takes you to it. */
 function CardMarker({ target, label }: { target: string; label: string }) {
   function show() {
@@ -1058,7 +1081,7 @@ function CardMarker({ target, label }: { target: string; label: string }) {
 
 function RailCard({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <div id={id} className="rounded-xl transition-shadow">
+    <div id={id} data-waiting className="scroll-mt-24 rounded-xl transition-shadow">
       {children}
     </div>
   );

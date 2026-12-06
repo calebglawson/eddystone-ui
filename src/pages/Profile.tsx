@@ -1,9 +1,8 @@
 import { DictatedTextarea } from "../components/Dictation";
 import { useState } from "react";
-import { useDeleteTimelineEvent, useMemory, useProfile, useReshapeAbout, useSaveIdentity, useSaveMemory, useSaveProfile, useSaveTimelineEvent, useSuggestions, useTimeline } from "../api/queries";
+import { useDeleteTimelineEvent, useMemory, useProfile, useReshapeAbout, useSaveIdentity, useSaveMemory, useSaveProfile, useSaveTimelineEvent, useTimeline } from "../api/queries";
 import { IdentityFields, IdentityLine, PeopleSection } from "../components/People";
 import { PersonalitySection } from "../components/PersonalitySection";
-import { SuggestionCard } from "../components/SuggestionCard";
 import type { Identity, TimelineEvent, TimelineInput } from "../api/types";
 import { Button, Card, Clamped, Markdown, SectionHead, Status } from "../components/ui";
 import { formatDateTime, formatDayTime, inputClass } from "../format";
@@ -14,7 +13,6 @@ export default function ProfilePage() {
   return (
     <div className="space-y-8">
       <p className="text-sm text-muted">Eddy reads everything here before each reply, so it knows your context.</p>
-      <PendingSuggestions />
       <AboutYou />
       <PeopleSection />
       <Timeline />
@@ -25,25 +23,6 @@ export default function ProfilePage() {
   );
 }
 
-
-function PendingSuggestions() {
-  // Person suggestions sit with People instead.
-  const pending = useSuggestions({ status: "proposed" });
-  const list = (pending.data ?? []).filter((s) => s.kind !== "person");
-  if (!list.length) return null;
-  return (
-    <section className="space-y-2">
-      <SectionHead title="Suggested additions" />
-      <ol className="space-y-2">
-        {list.map((s) => (
-          <li key={s.id}>
-            <SuggestionCard suggestion={s} />
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
 
 function MemorySection() {
   const memory = useMemory();

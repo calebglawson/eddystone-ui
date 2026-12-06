@@ -56,11 +56,13 @@ export function SessionBar(props: {
   /** Voice settings, in the More panel. */
   settings: ReactNode | null;
   context: ContextUse | null;
+  /** Cards waiting for a decision (phone and tablet, where they sit in the transcript); onReview scrolls to the next. */
+  waiting?: { count: number; onReview: () => void } | null;
   children: ReactNode;
 }) {
   const contextNote = contextNotice(props.context);
   // With nothing to say and no voice controls, the row would only push the composer up. The status stays mounted for aria-live.
-  const rowEmpty = !props.lead && !props.state && !contextNote && !props.undo && !props.speaking && !props.mic && !props.onToggleComposer && !props.settings;
+  const rowEmpty = !props.lead && !props.state && !contextNote && !props.undo && !props.speaking && !props.mic && !props.onToggleComposer && !props.settings && !props.waiting;
   const ref = useRef<HTMLDivElement>(null);
   // Attach and voice settings sit behind one More button, so the row fits a phone.
   const [moreOpen, setMoreOpen] = useState(false);
@@ -110,6 +112,11 @@ export function SessionBar(props: {
         {props.undo && (
           <button type="button" className={`${barButton} shrink-0 border-water font-medium text-water`} onClick={props.onUndo}>
             Sent · Undo
+          </button>
+        )}
+        {props.waiting && (
+          <button type="button" className={`${barButton} shrink-0 border-water text-water`} aria-label={`${props.waiting.count} ${props.waiting.count === 1 ? "card" : "cards"} waiting. Show the next one`} onClick={props.waiting.onReview}>
+            {props.waiting.count} waiting
           </button>
         )}
         {props.speaking && <IconButton icon="stop" label="Stop speaking" onClick={props.onStopSpeaking} />}
