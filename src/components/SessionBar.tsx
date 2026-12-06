@@ -17,7 +17,19 @@ const dot: Record<BarTone, string> = {
 const barButton = "min-h-10 rounded-lg border border-line px-3 text-sm hover:bg-water-soft";
 
 /** A square icon button; the label is its accessible name and tooltip. */
-function IconButton({ icon, label, onClick, pressed, expanded }: { icon: IconName; label: string; onClick: () => void; pressed?: boolean; expanded?: boolean }) {
+function IconButton({
+  icon,
+  label,
+  onClick,
+  pressed,
+  expanded,
+}: {
+  icon: IconName;
+  label: string;
+  onClick: () => void;
+  pressed?: boolean;
+  expanded?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -88,7 +100,14 @@ export function SessionBar(props: {
     <div ref={ref} className="sticky bottom-[var(--tabbar-h,0px)] z-10 -mx-(--gutter) -mb-6 space-y-2 border-t border-line bg-paper px-(--gutter) pb-3 pt-2">
       {moreOpen && more && (
         <div className="space-y-3 rounded-lg border border-line bg-card p-3 text-sm">
-          {!props.composerOpen && <div className="flex items-center gap-2">{props.attach}<span aria-hidden className="text-muted">Attach a note or picture</span></div>}
+          {!props.composerOpen && (
+            <div className="flex items-center gap-2">
+              {props.attach}
+              <span aria-hidden className="text-muted">
+                Attach a note or picture
+              </span>
+            </div>
+          )}
           {props.settings}
         </div>
       )}
@@ -112,12 +131,24 @@ export function SessionBar(props: {
           </button>
         )}
         {props.waiting && (
-          <button type="button" className={`${barButton} shrink-0 border-water text-water`} aria-label={`${props.waiting.count} ${props.waiting.count === 1 ? "card" : "cards"} waiting. Show the next one`} onClick={props.waiting.onReview}>
+          <button
+            type="button"
+            className={`${barButton} shrink-0 border-water text-water`}
+            aria-label={`${props.waiting.count} ${props.waiting.count === 1 ? "card" : "cards"} waiting. Show the next one`}
+            onClick={props.waiting.onReview}
+          >
             {props.waiting.count} waiting
           </button>
         )}
         {props.speaking && <IconButton icon="stop" label="Stop speaking" onClick={props.onStopSpeaking} />}
-        {props.mic && <IconButton icon={props.mic === "on" ? "mic" : "micOff"} label={props.mic === "on" ? "Pause mic" : "Resume mic"} pressed={props.mic === "on"} onClick={props.onToggleMic} />}
+        {props.mic && (
+          <IconButton
+            icon={props.mic === "on" ? "mic" : "micOff"}
+            label={props.mic === "on" ? "Pause mic" : "Resume mic"}
+            pressed={props.mic === "on"}
+            onClick={props.onToggleMic}
+          />
+        )}
         {/* With the mic on you can still type: a labelled button, so it's easy to find. */}
         {props.onToggleComposer && (
           <button

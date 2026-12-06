@@ -120,6 +120,10 @@ async function playNext(r: Run) {
     if (r.ctrl.signal.aborted || run !== r) return;
     release();
     const blocked = e instanceof DOMException && e.name === "NotAllowedError";
-    playerState.set({ phase: "error", key: r.key, message: blocked ? "Your browser blocked autoplay; use Listen." : e instanceof Error ? e.message : "Couldn't play" });
+    playerState.set({
+      phase: "error",
+      key: r.key,
+      message: blocked ? "Your browser blocked autoplay; use Listen." : e instanceof Error ? e.message : "Couldn't play",
+    });
   }
 }

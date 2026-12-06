@@ -31,10 +31,24 @@ export function Sparkline({ points, min, max, bands = [], label }: { points: Poi
         return <rect key={b.label} x={0} width={W} y={y(top)} height={y(b.min) - y(top)} fill={i % 2 ? "var(--color-band-a)" : "var(--color-band-b)"} />;
       })}
       {points.length > 1 && (
-        <polyline fill="none" stroke="var(--color-data)" strokeWidth={2} strokeLinejoin="round" points={points.map((p) => `${x(p.date)},${y(p.value)}`).join(" ")} />
+        <polyline
+          fill="none"
+          stroke="var(--color-data)"
+          strokeWidth={2}
+          strokeLinejoin="round"
+          points={points.map((p) => `${x(p.date)},${y(p.value)}`).join(" ")}
+        />
       )}
       {points.map((p) => (
-        <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={p === last ? 3.5 : 6} fill={p === last ? "var(--color-data)" : "transparent"} stroke={p === last ? "var(--color-card)" : "none"} strokeWidth={1.5}>
+        <circle
+          key={p.date}
+          cx={x(p.date)}
+          cy={y(p.value)}
+          r={p === last ? 3.5 : 6}
+          fill={p === last ? "var(--color-data)" : "transparent"}
+          stroke={p === last ? "var(--color-card)" : "none"}
+          strokeWidth={1.5}
+        >
           <title>{`${formatDay(p.date)}: ${p.value}`}</title>
         </circle>
       ))}
@@ -143,7 +157,15 @@ export function MultiLineChart({ series, max, unit = "" }: { series: Series[]; m
             {series.map((s, i) => (
               <g key={s.name}>
                 {s.points.length > 1 && s.points.some((p) => p.estimate) && (
-                  <polyline fill="none" stroke={SERIES[i]} strokeOpacity={0.45} strokeWidth={1.5} strokeDasharray="4 4" strokeLinejoin="round" points={line(s.points)} />
+                  <polyline
+                    fill="none"
+                    stroke={SERIES[i]}
+                    strokeOpacity={0.45}
+                    strokeWidth={1.5}
+                    strokeDasharray="4 4"
+                    strokeLinejoin="round"
+                    points={line(s.points)}
+                  />
                 )}
                 {s.points.filter((p) => !p.estimate).length > 1 && (
                   <polyline fill="none" stroke={SERIES[i]} strokeWidth={2} strokeLinejoin="round" points={line(s.points.filter((p) => !p.estimate))} />

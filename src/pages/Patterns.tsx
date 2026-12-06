@@ -24,7 +24,8 @@ export default function PatternsPage() {
       <section>
         <SectionHead title="Feelings over time" className="mb-1" />
         <p className="mb-2 text-xs text-muted">
-          The {TOP_FEELINGS} feelings named most often, 0-10, highest per day. Filled dots and solid lines are ratings you gave; hollow dots (~) are estimated from what you said.
+          The {TOP_FEELINGS} feelings named most often, 0-10, highest per day. Filled dots and solid lines are ratings you gave; hollow dots (~) are estimated
+          from what you said.
         </p>
         {patterns.data?.feelings.length === 0 ? <p className="text-sm text-muted">Feelings appear after sessions end.</p> : <Feelings points={feelings} />}
         {patterns.data && patterns.data.families.some((f) => f.count > 0) && <Families families={patterns.data.families} days={patterns.data.family_days} />}
@@ -107,7 +108,15 @@ function subjects(points: FeelingPoint[], people: Person[]): Subject[] {
   return [...bySubject]
     .map(([name, { person, byFeeling }]) => {
       const feelings = [...byFeeling.values()].sort((a, b) => b.intensity - a.intensity);
-      return { name, person, feelings, latest: feelings.map((f) => f.date).sort().at(-1)! };
+      return {
+        name,
+        person,
+        feelings,
+        latest: feelings
+          .map((f) => f.date)
+          .sort()
+          .at(-1)!,
+      };
     })
     .sort((a, b) => b.latest.localeCompare(a.latest) || b.feelings[0].intensity - a.feelings[0].intensity);
 }
@@ -170,7 +179,11 @@ function Feelings({ points }: { points: FeelingPoint[] }) {
   const { series, once } = feelingSeries(points);
   return (
     <div className="space-y-4">
-      {series.length > 0 ? <MultiLineChart series={series} max={10} unit="/10" /> : <p className="text-sm text-muted">Lines appear once a feeling comes up on two different days.</p>}
+      {series.length > 0 ? (
+        <MultiLineChart series={series} max={10} unit="/10" />
+      ) : (
+        <p className="text-sm text-muted">Lines appear once a feeling comes up on two different days.</p>
+      )}
       {once.length > 0 && <p className="text-xs text-muted">Also named once: {once.join(", ")}</p>}
     </div>
   );

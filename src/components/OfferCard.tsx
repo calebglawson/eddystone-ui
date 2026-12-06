@@ -91,7 +91,9 @@ function RatingOffer({ offer, sessionId }: { offer: Offer; sessionId: number }) 
   // After a reload, a rating of this feeling made since the card appeared counts as this card's answer.
   const saved =
     ratings.data?.find((r) => r.id === savedId) ??
-    (savedId === null ? ratings.data?.find((r) => r.name.toLowerCase() === offer.code && r.about === offer.about && Date.parse(r.created_at) >= Date.parse(offer.created_at)) : undefined);
+    (savedId === null
+      ? ratings.data?.find((r) => r.name.toLowerCase() === offer.code && r.about === offer.about && Date.parse(r.created_at) >= Date.parse(offer.created_at))
+      : undefined);
   if (saved)
     return (
       <p className="flex min-h-10 items-center gap-2 text-sm text-muted">
@@ -109,7 +111,13 @@ function RatingOffer({ offer, sessionId }: { offer: Offer; sessionId: number }) 
       {editing ? (
         <div className="flex flex-wrap gap-2">
           <input aria-label="Feeling" className={`${inputClass} min-w-0 flex-1`} placeholder="Feeling" value={name} onChange={(e) => setName(e.target.value)} />
-          <input aria-label="About (optional)" className={`${inputClass} min-w-0 flex-1`} placeholder="About (optional)" value={about} onChange={(e) => setAbout(e.target.value)} />
+          <input
+            aria-label="About (optional)"
+            className={`${inputClass} min-w-0 flex-1`}
+            placeholder="About (optional)"
+            value={about}
+            onChange={(e) => setAbout(e.target.value)}
+          />
         </div>
       ) : (
         <p className="font-medium">
@@ -122,14 +130,26 @@ function RatingOffer({ offer, sessionId }: { offer: Offer; sessionId: number }) 
       )}
       <label className="flex items-center gap-3">
         <span className="w-6 text-right text-lg font-semibold tabular-nums">{value}</span>
-        <input type="range" min={0} max={10} step={1} className="min-w-0 flex-1 accent-[var(--color-water)]" aria-label="Intensity, 0 to 10" value={value} onChange={(e) => setValue(Number(e.target.value))} />
+        <input
+          type="range"
+          min={0}
+          max={10}
+          step={1}
+          className="min-w-0 flex-1 accent-[var(--color-water)]"
+          aria-label="Intensity, 0 to 10"
+          value={value}
+          onChange={(e) => setValue(Number(e.target.value))}
+        />
       </label>
       <p className="flex justify-between gap-2 text-xs text-muted">
         <span>0 not at all</span>
         <span className="text-center">5 hard to set aside</span>
         <span className="text-right">10 as strong as it gets</span>
       </p>
-      <Button className="min-h-10" disabled={!name.trim() || add.isPending} onClick={() =>
+      <Button
+        className="min-h-10"
+        disabled={!name.trim() || add.isPending}
+        onClick={() =>
           tell(
             add.mutateAsync({ name, about, intensity: value }).then((r) => {
               setSavedId(r.id);
@@ -137,7 +157,8 @@ function RatingOffer({ offer, sessionId }: { offer: Offer; sessionId: number }) 
             }),
             (r) => ({ kind: "rating", id: r.id }),
           )
-        }>
+        }
+      >
         Save
       </Button>
       <Status error={add.error ?? del.error} />

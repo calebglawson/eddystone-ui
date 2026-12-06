@@ -99,27 +99,30 @@ export default function LibraryPage() {
         <div className="space-y-2">
           {list === "used" && (
             <p className="text-xs text-muted">
-              Sessions where Eddy read the skill before replying, out of {patterns?.skill_use.sessions ?? 0}. How often it shaped a conversation, not whether it helped.
+              Sessions where Eddy read the skill before replying, out of {patterns?.skill_use.sessions ?? 0}. How often it shaped a conversation, not whether it
+              helped.
             </p>
           )}
           {[...shown].sort(list === "tried" ? byHelp : byUse).map((s) => (
             <SkillRow key={s.slug} skill={s} tried={tried.get(s.slug)} used={used.get(s.slug)} />
           ))}
         </div>
-      ) : groups.map(([f, group]) => (
-        // Closed until filtering, so the page opens as a short list of frameworks.
-        <details key={`${f}-${!q && !tag && !framework}`} open={Boolean(q || tag || framework)} className="group">
-          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-semibold">
-            <span className="text-muted transition group-open:rotate-90">›</span>
-            {f} <span className="text-sm font-normal text-muted">({group.length})</span>
-          </summary>
-          <div className="mt-2 space-y-2">
-            {group.map((s) => (
-              <SkillRow key={s.slug} skill={s} tried={tried.get(s.slug)} used={used.get(s.slug)} />
-            ))}
-          </div>
-        </details>
-      ))}
+      ) : (
+        groups.map(([f, group]) => (
+          // Closed until filtering, so the page opens as a short list of frameworks.
+          <details key={`${f}-${!q && !tag && !framework}`} open={Boolean(q || tag || framework)} className="group">
+            <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-semibold">
+              <span className="text-muted transition group-open:rotate-90">›</span>
+              {f} <span className="text-sm font-normal text-muted">({group.length})</span>
+            </summary>
+            <div className="mt-2 space-y-2">
+              {group.map((s) => (
+                <SkillRow key={s.slug} skill={s} tried={tried.get(s.slug)} used={used.get(s.slug)} />
+              ))}
+            </div>
+          </details>
+        ))
+      )}
     </div>
   );
 }
@@ -165,7 +168,9 @@ export function SkillPage() {
   const skill = lib.data?.find((s) => s.slug === slug);
   if (!skill) return <MissingSkill slug={slug!} loading={lib.isLoading} error={lib.error} />;
   if (editing) return <SkillEditor skill={skill} onDone={() => setEditing(false)} />;
-  const tried = (commitments.data ?? []).filter((c) => c.skill_slug === skill.slug && c.status !== "proposed").sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const tried = (commitments.data ?? [])
+    .filter((c) => c.skill_slug === skill.slug && c.status !== "proposed")
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const ratings = tried.flatMap((c) => (c.helpfulness ? [c.helpfulness] : []));
   const used = patterns.data?.skill_use.skills.find((u) => u.slug === skill.slug);
   return (
@@ -217,7 +222,8 @@ export function SkillPage() {
             When you tried it
             {ratings.length > 0 && (
               <span className="ml-2 font-normal text-muted">
-                average helpfulness {(ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1)}/5 from {ratings.length} rating{ratings.length === 1 ? "" : "s"}
+                average helpfulness {(ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1)}/5 from {ratings.length} rating
+                {ratings.length === 1 ? "" : "s"}
               </span>
             )}
           </SubHead>
@@ -298,7 +304,11 @@ function SkillEditor({ skill, onDone }: { skill: Skill; onDone: () => void }) {
         </div>
       </div>
       <div className="flex gap-2">
-        <Button className="min-h-10" disabled={text === null || save.isPending} onClick={() => save.mutate({ slug: skill.slug, markdown: value }, { onSuccess: onDone })}>
+        <Button
+          className="min-h-10"
+          disabled={text === null || save.isPending}
+          onClick={() => save.mutate({ slug: skill.slug, markdown: value }, { onSuccess: onDone })}
+        >
           Save
         </Button>
         <Button variant="ghost" className="min-h-10" onClick={onDone}>

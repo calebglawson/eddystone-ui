@@ -1,6 +1,16 @@
 import { DictatedTextarea } from "../components/Dictation";
 import { useState } from "react";
-import { useDeleteTimelineEvent, useMemory, useProfile, useReshapeAbout, useSaveIdentity, useSaveMemory, useSaveProfile, useSaveTimelineEvent, useTimeline } from "../api/queries";
+import {
+  useDeleteTimelineEvent,
+  useMemory,
+  useProfile,
+  useReshapeAbout,
+  useSaveIdentity,
+  useSaveMemory,
+  useSaveProfile,
+  useSaveTimelineEvent,
+  useTimeline,
+} from "../api/queries";
 import { IdentityFields, IdentityLine, PeopleSection } from "../components/People";
 import { PersonalitySection } from "../components/PersonalitySection";
 import type { Identity, TimelineEvent, TimelineInput } from "../api/types";
@@ -23,7 +33,6 @@ export default function ProfilePage() {
   );
 }
 
-
 function MemorySection() {
   const memory = useMemory();
   const save = useSaveMemory();
@@ -34,13 +43,10 @@ function MemorySection() {
     <section>
       <div className="mb-2 flex items-center justify-between">
         <SectionHead title="Eddy's notes" />
-        {draft === null && (
-          <IconAction icon="pencil" label="Edit Eddy's notes" onClick={() => setDraft(m.body_md)} />
-        )}
+        {draft === null && <IconAction icon="pencil" label="Edit Eddy's notes" onClick={() => setDraft(m.body_md)} />}
       </div>
       <p className="mb-2 text-sm text-muted">
-        Rewritten after each session: patterns, what's live, what has shifted, open threads. Facts about your life belong in
-        About me and the timeline instead.
+        Rewritten after each session: patterns, what's live, what has shifted, open threads. Facts about your life belong in About me and the timeline instead.
         {m.body_md && ` Updated ${formatDateTime(m.updated_at)}.`}
       </p>
       {draft === null ? (
@@ -49,7 +55,9 @@ function MemorySection() {
             <Clamped>
               <Markdown>{m.body_md}</Markdown>
             </Clamped>
-          ) : <p className="text-sm text-muted">No notes yet. They fill in when you end a session.</p>}
+          ) : (
+            <p className="text-sm text-muted">No notes yet. They fill in when you end a session.</p>
+          )}
         </Card>
       ) : (
         <div className="space-y-2">
@@ -78,7 +86,10 @@ function AboutYou() {
   if (!profile.data) return <Status loading={profile.isLoading} error={profile.error} />;
   const p = profile.data;
   const edit = () =>
-    setDraft({ identity: { name: p.name, say_as: p.say_as, pronouns: p.pronouns, gender_identity: p.gender_identity, assistant_name: p.assistant_name }, about: p.about_md });
+    setDraft({
+      identity: { name: p.name, say_as: p.say_as, pronouns: p.pronouns, gender_identity: p.gender_identity, assistant_name: p.assistant_name },
+      about: p.about_md,
+    });
   const saving = saveIdentity.isPending || saveAbout.isPending;
   const save = async () => {
     if (!draft) return;
@@ -90,9 +101,7 @@ function AboutYou() {
     <section>
       <div className="mb-2 flex items-center justify-between">
         <SectionHead title="About you" />
-        {draft === null && (
-          <IconAction icon="pencil" label="Edit about you" onClick={edit} />
-        )}
+        {draft === null && <IconAction icon="pencil" label="Edit about you" onClick={edit} />}
       </div>
       {draft === null ? (
         <Card className="space-y-2">
@@ -103,8 +112,8 @@ function AboutYou() {
             </Clamped>
           ) : (
             <p className="text-sm text-muted">
-              Your name and pronouns, who you are, what you're working on, important relationships, what you want from these
-              sessions, patterns you already know about. All optional.
+              Your name and pronouns, who you are, what you're working on, important relationships, what you want from these sessions, patterns you already know
+              about. All optional.
             </p>
           )}
         </Card>
@@ -158,29 +167,45 @@ function Timeline() {
   // The most recent few by default; earlier ones open on request.
   const events = all ? allEvents : allEvents.slice(-RECENT_EVENTS);
   const form = (editing: TimelineInput & { id?: number }) => (
-        <Card className="mb-3 space-y-2">
-          <input className={inputClass} placeholder="Title" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
-          <DateTimeInput
-            day={editing.occurred_on ?? ""}
-            time={editing.occurred_time ?? ""}
-            onDay={(v) => setEditing((cur) => cur && { ...cur, occurred_on: v || null, occurred_time: v ? cur.occurred_time : null })}
-            onTime={(v) => setEditing((cur) => cur && { ...cur, occurred_time: v || null })}
-          />
-          <div className="flex gap-2">
-            <input className={inputClass} placeholder="Period (e.g. childhood, 2015-2018)" value={editing.period_label} onChange={(e) => setEditing({ ...editing, period_label: e.target.value })} />
-            <input className={inputClass} placeholder="Category (family, work...)" value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} />
-          </div>
-          <DictatedTextarea owner="timeline" rows={4} placeholder="What happened and what it meant to you" value={editing.body_md} onValue={(v) => setEditing({ ...editing, body_md: v })} />
-          <div className="flex gap-2">
-            <Button disabled={!editing.title.trim() || save.isPending} onClick={() => save.mutate(editing, { onSuccess: () => setEditing(null) })}>
-              Save
-            </Button>
-            <Button variant="ghost" onClick={() => setEditing(null)}>
-              Cancel
-            </Button>
-          </div>
-          <Status error={save.error} />
-        </Card>
+    <Card className="mb-3 space-y-2">
+      <input className={inputClass} placeholder="Title" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
+      <DateTimeInput
+        day={editing.occurred_on ?? ""}
+        time={editing.occurred_time ?? ""}
+        onDay={(v) => setEditing((cur) => cur && { ...cur, occurred_on: v || null, occurred_time: v ? cur.occurred_time : null })}
+        onTime={(v) => setEditing((cur) => cur && { ...cur, occurred_time: v || null })}
+      />
+      <div className="flex gap-2">
+        <input
+          className={inputClass}
+          placeholder="Period (e.g. childhood, 2015-2018)"
+          value={editing.period_label}
+          onChange={(e) => setEditing({ ...editing, period_label: e.target.value })}
+        />
+        <input
+          className={inputClass}
+          placeholder="Category (family, work...)"
+          value={editing.category}
+          onChange={(e) => setEditing({ ...editing, category: e.target.value })}
+        />
+      </div>
+      <DictatedTextarea
+        owner="timeline"
+        rows={4}
+        placeholder="What happened and what it meant to you"
+        value={editing.body_md}
+        onValue={(v) => setEditing({ ...editing, body_md: v })}
+      />
+      <div className="flex gap-2">
+        <Button disabled={!editing.title.trim() || save.isPending} onClick={() => save.mutate(editing, { onSuccess: () => setEditing(null) })}>
+          Save
+        </Button>
+        <Button variant="ghost" onClick={() => setEditing(null)}>
+          Cancel
+        </Button>
+      </div>
+      <Status error={save.error} />
+    </Card>
   );
 
   return (
@@ -207,19 +232,23 @@ function Timeline() {
             {editing?.id === e.id ? (
               form(editing)
             ) : (
-            <Card>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-medium">{e.title}</span>
-                <span className="shrink-0 text-xs text-muted">
-                  {[e.occurred_on && formatDayTime(e.occurred_on, e.occurred_time), e.period_label, e.category].filter(Boolean).join(" · ")}
-                </span>
-              </div>
-              {e.body_md && <Markdown>{e.body_md}</Markdown>}
-              <div className="mt-1 flex gap-2">
-                <IconAction icon="pencil" label={`Edit “${e.title}”`} onClick={() => setEditing(e)} />
-                <IconAction icon="trash" label={`Delete “${e.title}”`} onClick={() => deferDelete(`Deleted "${e.title}"`, [`timeline:${e.id}`], () => del.mutate(e.id))} />
-              </div>
-            </Card>
+              <Card>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-medium">{e.title}</span>
+                  <span className="shrink-0 text-xs text-muted">
+                    {[e.occurred_on && formatDayTime(e.occurred_on, e.occurred_time), e.period_label, e.category].filter(Boolean).join(" · ")}
+                  </span>
+                </div>
+                {e.body_md && <Markdown>{e.body_md}</Markdown>}
+                <div className="mt-1 flex gap-2">
+                  <IconAction icon="pencil" label={`Edit “${e.title}”`} onClick={() => setEditing(e)} />
+                  <IconAction
+                    icon="trash"
+                    label={`Delete “${e.title}”`}
+                    onClick={() => deferDelete(`Deleted "${e.title}"`, [`timeline:${e.id}`], () => del.mutate(e.id))}
+                  />
+                </div>
+              </Card>
             )}
           </li>
         ))}
@@ -257,7 +286,13 @@ function Reshape({ text, onUse }: { text: string; onUse: (t: string) => void }) 
         ))}
       </div>
       <div className="flex gap-2">
-        <input className={inputClass} placeholder="Or say it your way" value={own} onChange={(e) => setOwn(e.target.value)} onKeyDown={(e) => e.key === "Enter" && own.trim() && run(own)} />
+        <input
+          className={inputClass}
+          placeholder="Or say it your way"
+          value={own}
+          onChange={(e) => setOwn(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && own.trim() && run(own)}
+        />
         <Button disabled={!own.trim() || reshape.isPending} onClick={() => run(own)}>
           Go
         </Button>

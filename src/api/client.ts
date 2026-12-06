@@ -59,8 +59,7 @@ export const api = {
 /** Stops the reply being written; what was said so far is kept. */
 export const stopReply = (sessionId: number) => api.post<void>(`/sessions/${sessionId}/stop`);
 /** Removes a reply (and with undo, the message that asked for it) as if it was never said. */
-export const discardReply = (sessionId: number, text: string, undo: boolean) =>
-  api.post<DiscardResult>(`/sessions/${sessionId}/discard-reply`, { text, undo });
+export const discardReply = (sessionId: number, text: string, undo: boolean) => api.post<DiscardResult>(`/sessions/${sessionId}/discard-reply`, { text, undo });
 export const createRecording = (body: { title: string; other_label: string; occurred_on: string | null; consent: true }) => api.post<Doc>("/recordings", body);
 export const addRecordingSegment = (docId: number, form: FormData) => api.upload<Transcription>(`/recordings/${docId}/segments`, form);
 export const finishRecording = (docId: number) => api.post<Doc>(`/recordings/${docId}/finish`);
@@ -74,8 +73,7 @@ export const streamReaction = (sessionId: number, events: CardEvent[], voice: bo
   streamPost(`/api/sessions/${sessionId}/react`, { events, voice }, signal);
 
 /** Asks for the opening message of a session with no messages yet. */
-export const streamGreeting = (sessionId: number, voice: boolean, signal?: AbortSignal) =>
-  streamPost(`/api/sessions/${sessionId}/greet`, { voice }, signal);
+export const streamGreeting = (sessionId: number, voice: boolean, signal?: AbortSignal) => streamPost(`/api/sessions/${sessionId}/greet`, { voice }, signal);
 
 /** The connection closed before the reply's done event: the reply goes on server-side and can be resumed. */
 export class Disconnected extends Error {}

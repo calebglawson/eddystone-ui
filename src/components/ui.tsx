@@ -75,7 +75,16 @@ export function CardTitle({ children, className = "" }: { children: ReactNode; c
  * A secondary action as an icon (edit, delete, dismiss, listen); label names what it acts on ("Edit Sam").
  * boxed gives it a ghost button's outline, for rows that also hold text buttons; small is for message footers.
  */
-export function IconAction({ icon, label, onClick, disabled, boxed, small, className = "", ...aria }: {
+export function IconAction({
+  icon,
+  label,
+  onClick,
+  disabled,
+  boxed,
+  small,
+  className = "",
+  ...aria
+}: {
   icon: Extract<IconName, "pencil" | "trash" | "close" | "speaker" | "stop">;
   label: string;
   onClick: () => void;
@@ -101,7 +110,19 @@ export function IconAction({ icon, label, onClick, disabled, boxed, small, class
 }
 
 /** A file picker that looks like a button, with the chosen file names beside it. */
-export function FileButton({ label, files, onFiles, multiple, accept }: { label: string; files: File[]; onFiles: (list: FileList | null) => void; multiple?: boolean; accept?: string }) {
+export function FileButton({
+  label,
+  files,
+  onFiles,
+  multiple,
+  accept,
+}: {
+  label: string;
+  files: File[];
+  onFiles: (list: FileList | null) => void;
+  multiple?: boolean;
+  accept?: string;
+}) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <label className="inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-water px-3 py-1.5 text-sm font-medium text-water hover:bg-water-soft focus-within:ring-2 focus-within:ring-water">
@@ -166,7 +187,17 @@ export function Chip({ active, onClick, children }: { active: boolean; onClick: 
 }
 
 /** Pick one of a few options, shown side by side (a radio group). */
-export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+export function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: [T, string][];
+  onChange: (v: T) => void;
+}) {
   return (
     <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-line bg-card p-0.5">
       {options.map(([v, text]) => (
@@ -186,7 +217,17 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
 }
 
 /** A Switch with its label and an optional description; clicking the text flips it too. For confirming something you did, use Checkbox. */
-export function SwitchRow({ checked, onChange, label, description }: { checked: boolean; onChange: (on: boolean) => void; label: string; description?: ReactNode }) {
+export function SwitchRow({
+  checked,
+  onChange,
+  label,
+  description,
+}: {
+  checked: boolean;
+  onChange: (on: boolean) => void;
+  label: string;
+  description?: ReactNode;
+}) {
   return (
     <div className="flex min-h-11 items-start gap-3 text-sm">
       <Switch checked={checked} onChange={onChange} label={label} />
@@ -198,8 +239,29 @@ export function SwitchRow({ checked, onChange, label, description }: { checked: 
   );
 }
 
-export function Checkbox({ checked, onChange, children, className = "", ...rest }: { checked: boolean; onChange: (on: boolean) => void; children?: ReactNode; className?: string; "aria-label"?: string; disabled?: boolean }) {
-  const box = <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-water)]" checked={checked} onChange={(e) => onChange(e.target.checked)} {...rest} />;
+export function Checkbox({
+  checked,
+  onChange,
+  children,
+  className = "",
+  ...rest
+}: {
+  checked: boolean;
+  onChange: (on: boolean) => void;
+  children?: ReactNode;
+  className?: string;
+  "aria-label"?: string;
+  disabled?: boolean;
+}) {
+  const box = (
+    <input
+      type="checkbox"
+      className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-water)]"
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+      {...rest}
+    />
+  );
   if (!children) return box;
   return (
     <label className={`flex items-start gap-3 text-sm ${className}`}>

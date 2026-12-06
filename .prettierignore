@@ -1,0 +1,7 @@
+dist
+node_modules
+package-lock.json
+# tygo output; make types-check compares it byte for byte
+src/api/generated
+# prose: padded tables churn on every edit
+*.md

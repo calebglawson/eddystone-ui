@@ -26,7 +26,8 @@ export function GoalCard({ goal: g, active = [], children }: { goal: Goal; activ
   const [targetTime, setTargetTime] = useState(g.target_time ?? "");
   // A suggested goal can offer open commitments to link; all start ticked.
   const [kept, setKept] = useState<number[]>(g.link_commitment_ids ?? []);
-  const offered = useCommitments().data?.filter((c) => g.status === "proposed" && g.link_commitment_ids?.includes(c.id) && c.status === "active" && !c.goal_id) ?? [];
+  const offered =
+    useCommitments().data?.filter((c) => g.status === "proposed" && g.link_commitment_ids?.includes(c.id) && c.status === "active" && !c.goal_id) ?? [];
   const links = offered.length > 0 ? { link_commitment_ids: kept } : {};
   const patch = (p: GoalPatch) => save.mutate({ id: g.id, ...p }, { onSuccess: () => setEditing(false) });
   const tell = useTell();
@@ -107,13 +108,20 @@ export function GoalCard({ goal: g, active = [], children }: { goal: Goal; activ
             <>
               <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
               {g.status === "proposed" ? (
-                <IconAction icon="close" boxed label="Dismiss goal" onClick={() => deferDelete("Dismissed goal", [`goal:${g.id}`], () => decide({ status: "dropped" }))} />
+                <IconAction
+                  icon="close"
+                  boxed
+                  label="Dismiss goal"
+                  onClick={() => deferDelete("Dismissed goal", [`goal:${g.id}`], () => decide({ status: "dropped" }))}
+                />
               ) : (
                 <Button
                   variant="ghost"
                   onClick={() =>
                     tell(
-                      save.mutateAsync({ id: g.id, status: "dropped" }).then(() => offerUndo("Dropped goal", () => save.mutate({ id: g.id, status: "active" }))),
+                      save
+                        .mutateAsync({ id: g.id, status: "dropped" })
+                        .then(() => offerUndo("Dropped goal", () => save.mutate({ id: g.id, status: "active" }))),
                       { kind: "goal", id: g.id },
                     )
                   }

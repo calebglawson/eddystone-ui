@@ -28,7 +28,11 @@ export function VoiceControls({ status, onModeChange }: { status: VoiceStatus; o
               onModeChange?.(m);
             }}
           />
-          <span className="text-xs text-muted">{mode === "talk" ? "The mic opens with each session; what you say sends when you stop." : "Tap Dictate to speak a message; the mic is off otherwise."}</span>
+          <span className="text-xs text-muted">
+            {mode === "talk"
+              ? "The mic opens with each session; what you say sends when you stop."
+              : "Tap Dictate to speak a message; the mic is off otherwise."}
+          </span>
         </div>
       )}
       {status.speech && <SwitchRow label="Read replies aloud" checked={prefs.readAloud} onChange={(v) => update.mutate({ read_aloud: v })} />}
@@ -72,7 +76,11 @@ function VoicePicker({ voices, value, onChange }: { voices: string[]; value: str
           ))}
         </select>
       </label>
-      <Button variant="ghost" aria-label={playing ? "Stop" : `Hear ${voiceLabel(value)}`} onClick={() => (playing ? stopSpeaking() : play(key, VOICE_SAMPLE, value))}>
+      <Button
+        variant="ghost"
+        aria-label={playing ? "Stop" : `Hear ${voiceLabel(value)}`}
+        onClick={() => (playing ? stopSpeaking() : play(key, VOICE_SAMPLE, value))}
+      >
         {playing ? "Stop" : "▶ Hear it"}
       </Button>
     </div>

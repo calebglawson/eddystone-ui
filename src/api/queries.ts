@@ -172,7 +172,8 @@ export const useRetiredSkill = (slug: string, enabled: boolean) =>
         },
       ),
   });
-export const useEditSkill = () => useLibraryMutation(({ slug, markdown }: { slug: string; markdown: string }) => api.put<Skill>(`/library/${slug}`, { markdown }));
+export const useEditSkill = () =>
+  useLibraryMutation(({ slug, markdown }: { slug: string; markdown: string }) => api.put<Skill>(`/library/${slug}`, { markdown }));
 export const useRetireSkill = () => useLibraryMutation((slug: string) => api.del(`/library/${slug}`));
 export const useRestoreSkill = () => useLibraryMutation((slug: string) => api.post(`/library/${slug}/restore`));
 export const useOverlaps = () => useQuery({ queryKey: keys.overlaps, queryFn: () => api.get<MergeSuggestion[]>("/library/overlaps") });
@@ -284,7 +285,16 @@ export function useResolveSuggestion() {
     mutationFn: ({ id, ...patch }: SuggestionPatch & { id: number }) => api.patch<ProfileSuggestion>(`/profile/suggestions/${id}`, patch),
     onSuccess: (s) => {
       qc.invalidateQueries({ queryKey: keys.suggestions });
-      qc.invalidateQueries({ queryKey: { about: keys.profile, identity: keys.profile, timeline: keys.timeline, person: keys.people, commitment: keys.commitments, term: keys.glossary }[s.kind] });
+      qc.invalidateQueries({
+        queryKey: {
+          about: keys.profile,
+          identity: keys.profile,
+          timeline: keys.timeline,
+          person: keys.people,
+          commitment: keys.commitments,
+          term: keys.glossary,
+        }[s.kind],
+      });
       if (s.session_id) qc.invalidateQueries({ queryKey: keys.session(s.session_id) });
     },
   });
@@ -345,7 +355,10 @@ export function useDeleteTerm() {
 /** Asks Eddy to find people in past sessions; they arrive as suggestions. */
 export function useFindPeople() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: () => api.post<ProfileSuggestion[]>("/people/find"), onSuccess: () => qc.invalidateQueries({ queryKey: keys.suggestions }) });
+  return useMutation({
+    mutationFn: () => api.post<ProfileSuggestion[]>("/people/find"),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.suggestions }),
+  });
 }
 
 export function useSaveProfile() {
@@ -571,21 +584,28 @@ export function useDeleteRep() {
 export function useSetTargetReps() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ commitmentId, target_reps }: { commitmentId: number; target_reps: number | null }) => api.put<Commitment>(`/commitments/${commitmentId}/target-reps`, { target_reps }),
+    mutationFn: ({ commitmentId, target_reps }: { commitmentId: number; target_reps: number | null }) =>
+      api.put<Commitment>(`/commitments/${commitmentId}/target-reps`, { target_reps }),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.commitments }),
   });
 }
 
 /** The open bring-to-therapy items; with all, the brought and dropped ones too. */
 export const useTherapyItems = (all = false) =>
-  useQuery({ queryKey: [...keys.therapyItems, all], queryFn: () => api.get<TherapyItem[]>(`/therapy-items${all ? "?all=1" : ""}`), refetchOnWindowFocus: true });
+  useQuery({
+    queryKey: [...keys.therapyItems, all],
+    queryFn: () => api.get<TherapyItem[]>(`/therapy-items${all ? "?all=1" : ""}`),
+    refetchOnWindowFocus: true,
+  });
 function useTherapyMutation<V>(fn: (v: V) => Promise<unknown>) {
   const qc = useQueryClient();
   return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: keys.therapyItems }) });
 }
 export const useAddTherapyItem = () => useTherapyMutation((body_md: string) => api.post<TherapyItem>("/therapy-items", { body_md }));
 export const useUpdateTherapyItem = () =>
-  useTherapyMutation(({ id, body_md, status }: { id: number; body_md: string; status: TherapyItemStatus }) => api.put<TherapyItem>(`/therapy-items/${id}`, { body_md, status }));
+  useTherapyMutation(({ id, body_md, status }: { id: number; body_md: string; status: TherapyItemStatus }) =>
+    api.put<TherapyItem>(`/therapy-items/${id}`, { body_md, status }),
+  );
 export const useDeleteTherapyItem = () => useTherapyMutation((id: number) => api.del(`/therapy-items/${id}`));
 
 // --- feeling ratings

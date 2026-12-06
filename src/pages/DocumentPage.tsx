@@ -19,14 +19,14 @@ export default function DocumentPage() {
         <PageTitle
           subtitle={
             <>
-          {d.filename === "recording.json"
-            ? `Recording (you and ${d.other_label ?? "your therapist"})`
-            : d.kind === "transcript"
-              ? `Transcript${d.self_label ? ` (you are ${d.self_label})` : ""} · ${d.filename}`
-              : d.kind === "conversation"
-                ? `Conversation${d.self_label ? ` (you are ${d.self_label})` : ""}`
-                : `Personal note · ${d.filename}`}
-          {d.occurred_on && ` · ${formatDayTime(d.occurred_on, d.occurred_time)}`}
+              {d.filename === "recording.json"
+                ? `Recording (you and ${d.other_label ?? "your therapist"})`
+                : d.kind === "transcript"
+                  ? `Transcript${d.self_label ? ` (you are ${d.self_label})` : ""} · ${d.filename}`
+                  : d.kind === "conversation"
+                    ? `Conversation${d.self_label ? ` (you are ${d.self_label})` : ""}`
+                    : `Personal note · ${d.filename}`}
+              {d.occurred_on && ` · ${formatDayTime(d.occurred_on, d.occurred_time)}`}
             </>
           }
         >
@@ -39,8 +39,8 @@ export default function DocumentPage() {
       {d.status === "failed" && <p className="text-sm text-danger">{d.error}</p>}
       {d.untranscribed_audio > 0 && (
         <p className="text-sm text-muted">
-          {d.untranscribed_audio === 1 ? "1 voice message wasn't" : `${d.untranscribed_audio} voice messages weren't`} transcribed: speech-to-text
-          isn't set up, or the audio was too long.
+          {d.untranscribed_audio === 1 ? "1 voice message wasn't" : `${d.untranscribed_audio} voice messages weren't`} transcribed: speech-to-text isn't set up,
+          or the audio was too long.
         </p>
       )}
       {g && (

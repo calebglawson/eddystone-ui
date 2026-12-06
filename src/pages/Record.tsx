@@ -62,7 +62,9 @@ export default function RecordPage() {
             <li>Click Start. Allow the microphone, then pick the call's tab and tick "Share tab audio".</li>
             <li>Keep this tab open during the call. Click Stop & save when you're done.</li>
           </ol>
-          <p className="text-xs text-muted">Your voice comes from the mic, theirs from the shared tab. Speech is transcribed as you go; audio is never stored.</p>
+          <p className="text-xs text-muted">
+            Your voice comes from the mic, theirs from the shared tab. Speech is transcribed as you go; audio is never stored.
+          </p>
           <label className="block text-xs text-muted">
             Title
             <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />

@@ -40,7 +40,13 @@ export default function SessionsPage() {
         <PageTitle>All sessions</PageTitle>
       </div>
       <div className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) space-y-2 border-b border-line bg-paper px-(--gutter) py-2">
-        <input type="search" className={inputClass} placeholder="Search titles, notes and everything said" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input
+          type="search"
+          className={inputClass}
+          placeholder="Search titles, notes and everything said"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
         <div className="flex flex-wrap gap-1.5">
           {filters.map(([f, label]) => (
             <Chip key={f} active={filter === f} onClick={() => setFilter(f)}>

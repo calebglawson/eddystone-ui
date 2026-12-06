@@ -85,9 +85,11 @@ type Progress = { covered: number; firstUndrafted: number; pending?: DraftJob; f
 function bookProgress(book: Book, jobs: DraftJob[]): Progress {
   const mine = jobs.filter((j) => j.book_id === book.id);
   const covered = new Set<number>();
-  mine.filter((j) => j.status === "done").forEach((j) => {
-    for (let p = j.first_page; p <= j.last_page; p++) covered.add(p);
-  });
+  mine
+    .filter((j) => j.status === "done")
+    .forEach((j) => {
+      for (let p = j.first_page; p <= j.last_page; p++) covered.add(p);
+    });
   let firstUndrafted = 1;
   while (covered.has(firstUndrafted) && firstUndrafted < book.page_count) firstUndrafted++;
   const pending = mine.find((j) => j.status === "pending");
@@ -181,8 +183,8 @@ function UploadBook({ onDone }: { onDone: () => void }) {
         <input className={inputClass} placeholder="Author" value={author} onChange={(e) => setAuthor(e.target.value)} />
       </div>
       <p className="text-xs text-muted">
-        The PDF stays on your server, and the pages you draft from are sent to Claude. Drafted skills summarize someone else's copyrighted work, so keep
-        them for your own use and don't publish or share them.
+        The PDF stays on your server, and the pages you draft from are sent to Claude. Drafted skills summarize someone else's copyrighted work, so keep them
+        for your own use and don't publish or share them.
       </p>
       <Checkbox checked={owned} onChange={setOwned}>
         I own this book, and I'll keep skills drafted from it for my personal use.
@@ -301,7 +303,11 @@ export function Drafts() {
     const slugs = chosen;
     setSelected(new Set());
     if (action === "approve") return void each("approve", slugs);
-    deferDelete(`Discarded ${slugs.length} draft${slugs.length === 1 ? "" : "s"}`, slugs.map((s) => `draft:${s}`), () => void each("discard", slugs));
+    deferDelete(
+      `Discarded ${slugs.length} draft${slugs.length === 1 ? "" : "s"}`,
+      slugs.map((s) => `draft:${s}`),
+      () => void each("discard", slugs),
+    );
   }
 
   return (
@@ -379,10 +385,19 @@ function DraftEditor({ draft, selected, onToggle }: { draft: SkillDraft; selecte
         </div>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button className="min-h-10" disabled={dirty || approve.isPending} title={dirty ? "Save your edits first" : ""} onClick={() => approve.mutate(draft.slug)}>
+        <Button
+          className="min-h-10"
+          disabled={dirty || approve.isPending}
+          title={dirty ? "Save your edits first" : ""}
+          onClick={() => approve.mutate(draft.slug)}
+        >
           Approve
         </Button>
-        <Button variant="ghost" className="min-h-10" onClick={() => deferDelete(`Discarded "${parsed.title || draft.slug}"`, [`draft:${draft.slug}`], () => discard.mutate(draft.slug))}>
+        <Button
+          variant="ghost"
+          className="min-h-10"
+          onClick={() => deferDelete(`Discarded "${parsed.title || draft.slug}"`, [`draft:${draft.slug}`], () => discard.mutate(draft.slug))}
+        >
           Discard
         </Button>
       </div>

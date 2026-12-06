@@ -161,7 +161,10 @@ export async function startRecording(input: { title: string; otherLabel: string;
   } catch (e) {
     await shutdown();
     const denied = e instanceof DOMException && e.name === "NotAllowedError";
-    set({ phase: "error", error: denied ? "Microphone or tab sharing was blocked or cancelled." : e instanceof Error ? e.message : "Couldn't start recording" });
+    set({
+      phase: "error",
+      error: denied ? "Microphone or tab sharing was blocked or cancelled." : e instanceof Error ? e.message : "Couldn't start recording",
+    });
   }
 }
 

@@ -42,7 +42,14 @@ export function DictationButton({ owner, onText, compact = false }: { owner: str
   }
   const label = !mine
     ? "Dictate"
-    : { off: "Dictate", starting: "Starting mic…", listening: "Listening…", recording: `Recording ${elapsed(d.startedAt)}`, transcribing: "Transcribing…", error: "Dictate" }[d.phase];
+    : {
+        off: "Dictate",
+        starting: "Starting mic…",
+        listening: "Listening…",
+        recording: `Recording ${elapsed(d.startedAt)}`,
+        transcribing: "Transcribing…",
+        error: "Dictate",
+      }[d.phase];
   return (
     <span className="inline-flex items-center gap-2 text-xs">
       <button
@@ -80,7 +87,10 @@ export function DictatedTextarea({
   noDictation = false,
   autoGrow = false,
   ...props
-}: { owner: string; value: string; onValue: (v: string) => void; noDictation?: boolean; autoGrow?: boolean } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange">) {
+}: { owner: string; value: string; onValue: (v: string) => void; noDictation?: boolean; autoGrow?: boolean } & Omit<
+  TextareaHTMLAttributes<HTMLTextAreaElement>,
+  "value" | "onChange"
+>) {
   const ref = useRef<HTMLTextAreaElement>(null);
   // autoGrow: start at the rows given and grow with the text, up to a third of the screen.
   useEffect(() => {

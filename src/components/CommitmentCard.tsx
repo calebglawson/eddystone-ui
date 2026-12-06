@@ -28,7 +28,11 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const save = (extra: Parameters<typeof patch.mutate>[0]) => patch.mutate(extra, { onSuccess: () => setEditing(false) });
   const tell = useTell();
   // Deciding actions (not edits or undo) tell an open session, so Eddy replies to them.
-  const decide = (extra: Parameters<typeof patch.mutate>[0]) => tell(patch.mutateAsync(extra).then(() => setEditing(false)), { kind: "commitment", id: c.id });
+  const decide = (extra: Parameters<typeof patch.mutate>[0]) =>
+    tell(
+      patch.mutateAsync(extra).then(() => setEditing(false)),
+      { kind: "commitment", id: c.id },
+    );
   const hidden = useHidden();
   // Dropping applies at once and Undo reactivates; a dismissed suggestion is hidden until the Undo window closes.
   const drop = (label: string, outcome_md?: string | null) =>
@@ -74,7 +78,18 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
               ))}
           </select>
           <div className="flex gap-2">
-            <Button onClick={() => save({ id: c.id, description, due_on: due || null, due_time: (due && dueTime) || null, goal_id: goalId || null, status: c.status === "proposed" ? "active" : c.status })}>
+            <Button
+              onClick={() =>
+                save({
+                  id: c.id,
+                  description,
+                  due_on: due || null,
+                  due_time: (due && dueTime) || null,
+                  goal_id: goalId || null,
+                  status: c.status === "proposed" ? "active" : c.status,
+                })
+              }
+            >
               Save
             </Button>
             <Button variant="ghost" onClick={() => setEditing(false)}>
@@ -181,13 +196,24 @@ function Practice({ commitment: c }: { commitment: Commitment }) {
         <div className="flex items-center gap-2">
           <label className="flex items-center gap-2">
             Reps to aim for
-            <input type="number" min={1} max={100} inputMode="numeric" className={`${inputClass} w-20`} value={target} onChange={(e) => setTargetDraft(e.target.value)} />
+            <input
+              type="number"
+              min={1}
+              max={100}
+              inputMode="numeric"
+              className={`${inputClass} w-20`}
+              value={target}
+              onChange={(e) => setTargetDraft(e.target.value)}
+            />
           </label>
           <Button
             className="min-h-10"
             onClick={() => {
               const n = Number(target);
-              setTarget.mutate({ commitmentId: c.id, target_reps: target.trim() && n >= 1 ? Math.min(100, Math.round(n)) : null }, { onSuccess: () => setTargetDraft(null) });
+              setTarget.mutate(
+                { commitmentId: c.id, target_reps: target.trim() && n >= 1 ? Math.min(100, Math.round(n)) : null },
+                { onSuccess: () => setTargetDraft(null) },
+              );
             }}
           >
             Save
@@ -201,7 +227,11 @@ function Practice({ commitment: c }: { commitment: Commitment }) {
         <div className="space-y-2">
           <DictatedTextarea owner={`rep-${c.id}`} rows={2} placeholder="What happened? (optional)" value={note} onValue={setNote} />
           <div className="flex gap-2">
-            <Button className="min-h-10" disabled={add.isPending} onClick={() => add.mutate({ commitmentId: c.id, note_md: note }, { onSuccess: () => setNote(null) })}>
+            <Button
+              className="min-h-10"
+              disabled={add.isPending}
+              onClick={() => add.mutate({ commitmentId: c.id, note_md: note }, { onSuccess: () => setNote(null) })}
+            >
               Log it
             </Button>
             <Button variant="ghost" className="min-h-10" onClick={() => setNote(null)}>

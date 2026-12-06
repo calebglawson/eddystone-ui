@@ -81,8 +81,8 @@ function Questionnaire({ def, onDone }: { def: QuestionnaireDefinition; onDone: 
     return (
       <Card className="space-y-3">
         <p>
-          These questions ask about difficult experiences in childhood, including abuse and neglect. You can skip any question, stop at any time, and
-          nothing is shared. If it brings up a lot, it may help to go through it with your therapist.
+          These questions ask about difficult experiences in childhood, including abuse and neglect. You can skip any question, stop at any time, and nothing is
+          shared. If it brings up a lot, it may help to go through it with your therapist.
         </p>
         <Button onClick={() => setStarted(true)}>Continue</Button>
       </Card>
@@ -129,9 +129,7 @@ function Questionnaire({ def, onDone }: { def: QuestionnaireDefinition; onDone: 
         </Card>
       )}
       <p className="text-sm">{def.instructions}</p>
-      {def.optional_prompt && (
-        <SwitchRow checked={skipOptional} onChange={setSkipOptional} label={def.optional_prompt} />
-      )}
+      {def.optional_prompt && <SwitchRow checked={skipOptional} onChange={setSkipOptional} label={def.optional_prompt} />}
       <div className="h-2 rounded-full bg-line">
         <div className="h-2 rounded-full bg-water" style={{ width: `${(answered / items.length) * 100}%` }} />
       </div>
@@ -144,7 +142,9 @@ function Questionnaire({ def, onDone }: { def: QuestionnaireDefinition; onDone: 
         const sparse = scale.options.some((o) => !o.label);
         return (
           <Card key={it.id}>
-            <p id={`q-${it.id}`} className="mb-2 scroll-mt-24 whitespace-pre-line">{it.text}</p>
+            <p id={`q-${it.id}`} className="mb-2 scroll-mt-24 whitespace-pre-line">
+              {it.text}
+            </p>
             {/* Worded options stack as full-width rows on a phone; numbered ones stay in a row. */}
             <div
               role="group"
@@ -200,8 +200,8 @@ function Results({ def, responses, onRetake }: { def: QuestionnaireDefinition; r
       <p className="text-sm text-muted">
         Last taken {formatDateTime(latest.completed_at)}
         {responses.length > 1 && `, ${responses.length} times in all`}
-        {latest.scores.skipped ? ` · ${latest.scores.skipped} skipped` : ""}. Scores and bands come from published sources and are for
-        reflection, not a diagnosis.
+        {latest.scores.skipped ? ` · ${latest.scores.skipped} skipped` : ""}. Scores and bands come from published sources and are for reflection, not a
+        diagnosis.
       </p>
       {latest.scores.safety_concern && (
         <CrisisCard>
@@ -225,7 +225,10 @@ function Results({ def, responses, onRetake }: { def: QuestionnaireDefinition; r
             <div className="flex items-baseline justify-between gap-3">
               <SectionHead title={<>{s.name}</>} />
               <span className="text-sm">
-                <span className="text-lg font-semibold">{s.raw}</span> <span className="text-muted">({s.min}-{s.max})</span>
+                <span className="text-lg font-semibold">{s.raw}</span>{" "}
+                <span className="text-muted">
+                  ({s.min}-{s.max})
+                </span>
                 {s.band && <span className="ml-2 rounded-full bg-paper px-2 py-0.5 text-xs">{s.band}</span>}
               </span>
             </div>
@@ -252,13 +255,13 @@ function Results({ def, responses, onRetake }: { def: QuestionnaireDefinition; r
 
 // Approximate standard normal CDF (Abramowitz-Stegun 7.1.26), for a rough percentile against published norms.
 function normalCdf(z: number) {
-  const t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2);
+  const t = 1 / (1 + (0.3275911 * Math.abs(z)) / Math.SQRT2);
   const erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-(z * z) / 2);
   return z >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
 }
 
 function ordinal(n: number) {
-  const suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
+  const suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : (({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th");
   return `${n}${suffix}`;
 }
 
@@ -283,7 +286,9 @@ function Interpretation({ score: s, meta }: { score: Scored; meta: ScoreMeta }) 
       )}
       {ref?.cutoff !== undefined && (
         <p>
-          <span className="font-medium">{s.raw >= ref.cutoff ? `At or above the published cutoff of ${ref.cutoff}.` : `Below the published cutoff of ${ref.cutoff}.`}</span>{" "}
+          <span className="font-medium">
+            {s.raw >= ref.cutoff ? `At or above the published cutoff of ${ref.cutoff}.` : `Below the published cutoff of ${ref.cutoff}.`}
+          </span>{" "}
           {ref.cutoff_label}
         </p>
       )}

@@ -42,11 +42,15 @@ export default function HistoryPage() {
   const rec = useRecorder();
   return (
     <div className="space-y-8">
-      <p className="text-sm text-muted">Recordings, transcripts, conversations and notes are summarized once when you import them. Eddy looks up the details in a session when they're relevant.</p>
+      <p className="text-sm text-muted">
+        Recordings, transcripts, conversations and notes are summarized once when you import them. Eddy looks up the details in a session when they're relevant.
+      </p>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="space-y-3">
           <SectionHead title="Record a call" />
-          <p className="text-sm text-muted">Record both sides of a call in another Chrome or Edge tab. It's transcribed as you talk and summarized when you stop.</p>
+          <p className="text-sm text-muted">
+            Record both sides of a call in another Chrome or Edge tab. It's transcribed as you talk and summarized when you stop.
+          </p>
           {canRecord ? (
             <Link to="/record" className={buttonClass()}>
               {rec.phase === "recording" ? "Recording now: open" : "Record a call"}
@@ -62,7 +66,9 @@ export default function HistoryPage() {
         <ImportNotes />
         <Card className="space-y-3">
           <SectionHead title="Export your data" />
-          <p className="text-sm text-muted">A zip of everything Eddystone holds about you, as JSON for keeping and Markdown for reading. Book PDFs are listed by title only.</p>
+          <p className="text-sm text-muted">
+            A zip of everything Eddystone holds about you, as JSON for keeping and Markdown for reading. Book PDFs are listed by title only.
+          </p>
           <a href="/api/export" download className={buttonClass()}>
             Export all your data
           </a>
@@ -71,7 +77,9 @@ export default function HistoryPage() {
       <section>
         <SectionHead title="Imported" className="mb-2" />
         <Status loading={docs.isLoading} error={docs.error} />
-        {docs.data?.length === 0 && <p className="text-sm text-muted">No imports yet. Recordings, transcripts, conversations and notes you import show up here.</p>}
+        {docs.data?.length === 0 && (
+          <p className="text-sm text-muted">No imports yet. Recordings, transcripts, conversations and notes you import show up here.</p>
+        )}
         {docs.data && docs.data.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-1.5">
             {kinds.map(([k, label]) => (
@@ -84,46 +92,51 @@ export default function HistoryPage() {
         {byMonth((docs.data ?? []).filter((d) => !hidden.has(`doc:${d.id}`) && (kind === "all" || docKind(d) === kind))).map(([month, items]) => (
           <div key={month} className="mb-4">
             <h3 className="mb-2 text-sm font-semibold text-muted">{month}</h3>
-        <ol className="space-y-2">
-          {items.map((d) => (
-            <li key={d.id}>
-              {/* No wrapping: Delete stays on the right however long the themes run. */}
-              <Card className="flex items-center justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <Link to={`/history/${d.id}`} className="font-medium hover:underline">
-                    {d.title}
-                  </Link>
-                  <p className="text-xs text-muted">
-                    {kindLabel[docKind(d)]}
-                    {d.occurred_on && ` · ${formatDayTime(d.occurred_on, d.occurred_time)}`}
-                    {d.status === "digested" && d.digest && ` · ${d.digest.themes.join(", ")}`}
-                  </p>
-                  {d.status === "failed" && <p className="text-xs text-danger">{d.error}</p>}
-                </div>
-                <div className="flex shrink-0 items-center gap-2 text-sm">
-                  {d.status === "pending" && <span className="text-muted">Summarizing…</span>}
-                  {d.status === "recording" &&
-                    (rec.docId === d.id && (rec.phase === "recording" || rec.phase === "finishing") ? (
-                      <span className="text-muted">Recording…</span>
-                    ) : (
-                      <>
-                        <span className="text-muted">Recording interrupted</span>
-                        <Button variant="ghost" disabled={finish.isPending} onClick={() => finish.mutate(d.id)}>
-                          Finish
+            <ol className="space-y-2">
+              {items.map((d) => (
+                <li key={d.id}>
+                  {/* No wrapping: Delete stays on the right however long the themes run. */}
+                  <Card className="flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <Link to={`/history/${d.id}`} className="font-medium hover:underline">
+                        {d.title}
+                      </Link>
+                      <p className="text-xs text-muted">
+                        {kindLabel[docKind(d)]}
+                        {d.occurred_on && ` · ${formatDayTime(d.occurred_on, d.occurred_time)}`}
+                        {d.status === "digested" && d.digest && ` · ${d.digest.themes.join(", ")}`}
+                      </p>
+                      {d.status === "failed" && <p className="text-xs text-danger">{d.error}</p>}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2 text-sm">
+                      {d.status === "pending" && <span className="text-muted">Summarizing…</span>}
+                      {d.status === "recording" &&
+                        (rec.docId === d.id && (rec.phase === "recording" || rec.phase === "finishing") ? (
+                          <span className="text-muted">Recording…</span>
+                        ) : (
+                          <>
+                            <span className="text-muted">Recording interrupted</span>
+                            <Button variant="ghost" disabled={finish.isPending} onClick={() => finish.mutate(d.id)}>
+                              Finish
+                            </Button>
+                          </>
+                        ))}
+                      {d.status === "failed" && (
+                        <Button variant="ghost" disabled={resummarize.isPending} onClick={() => resummarize.mutate(d.id)}>
+                          {resummarize.isPending && resummarize.variables === d.id ? "Retrying…" : "Retry"}
                         </Button>
-                      </>
-                    ))}
-                  {d.status === "failed" && (
-                    <Button variant="ghost" disabled={resummarize.isPending} onClick={() => resummarize.mutate(d.id)}>
-                      {resummarize.isPending && resummarize.variables === d.id ? "Retrying…" : "Retry"}
-                    </Button>
-                  )}
-                  <IconAction icon="trash" boxed label={`Delete “${d.title}”`} onClick={() => deferDelete(`Deleted "${d.title}"`, [`doc:${d.id}`], () => del.mutate(d.id))} />
-                </div>
-              </Card>
-            </li>
-          ))}
-        </ol>
+                      )}
+                      <IconAction
+                        icon="trash"
+                        boxed
+                        label={`Delete “${d.title}”`}
+                        onClick={() => deferDelete(`Deleted "${d.title}"`, [`doc:${d.id}`], () => del.mutate(d.id))}
+                      />
+                    </div>
+                  </Card>
+                </li>
+              ))}
+            </ol>
           </div>
         ))}
         <Status error={finish.error ?? resummarize.error} />
@@ -161,7 +174,9 @@ function ImportNotes() {
   return (
     <Card className="space-y-3">
       <SectionHead title="Import notes" />
-      <p className="text-xs text-muted">Your own notes as Markdown or text files, or pictures such as a photo of a journal page. You can choose several at once.</p>
+      <p className="text-xs text-muted">
+        Your own notes as Markdown or text files, or pictures such as a photo of a journal page. You can choose several at once.
+      </p>
       <FileButton key={formKey} multiple accept=".md,.txt,image/*" label="Choose files…" files={files} onFiles={choose} />
       <div className="flex items-end gap-2">
         <label className="block min-w-0 flex-1 text-sm">
@@ -228,8 +243,8 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
         <>
           <SectionHead title="Import a conversation" />
           <p className="text-xs text-muted">
-            A conversation you had with someone, to talk through with Eddy: a chat export (.json, or the export folder zipped to include photos,
-            stickers and voice messages), or lines like "Name: what they said" (.txt, .md). Include just the stretch you want to talk about.
+            A conversation you had with someone, to talk through with Eddy: a chat export (.json, or the export folder zipped to include photos, stickers and
+            voice messages), or lines like "Name: what they said" (.txt, .md). Include just the stretch you want to talk about.
           </p>
         </>
       ) : (
@@ -275,9 +290,9 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
             I took part in this conversation, and I'm responsible for having the right to share it here.
           </Checkbox>
           <p className="pl-8 text-xs text-muted">
-            Claude summarizes it and describes its photos and stickers; your speech-to-text server transcribes its voice messages. Each happens once:
-            the descriptions and transcripts are kept, the files aren't. The other person's messages go to Claude too, so leave out anything they told
-            you in confidence.
+            Claude summarizes it and describes its photos and stickers; your speech-to-text server transcribes its voice messages. Each happens once: the
+            descriptions and transcripts are kept, the files aren't. The other person's messages go to Claude too, so leave out anything they told you in
+            confidence.
           </p>
         </div>
       ) : (

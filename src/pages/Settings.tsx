@@ -173,8 +173,20 @@ function Reminders() {
       <SectionHead title="Reminders" />
       <Card className="space-y-3">
         <p className="text-sm text-muted">Sends what's due (check-ins and commitments), only when something is.</p>
-        {row("Morning", s.morning_reminder, s.morning_reminder_at, (v) => update.mutate({ morning_reminder: v }), (v) => update.mutate({ morning_reminder_at: v }))}
-        {row("Night", s.night_reminder, s.night_reminder_at, (v) => update.mutate({ night_reminder: v }), (v) => update.mutate({ night_reminder_at: v }))}
+        {row(
+          "Morning",
+          s.morning_reminder,
+          s.morning_reminder_at,
+          (v) => update.mutate({ morning_reminder: v }),
+          (v) => update.mutate({ morning_reminder_at: v }),
+        )}
+        {row(
+          "Night",
+          s.night_reminder,
+          s.night_reminder_at,
+          (v) => update.mutate({ night_reminder: v }),
+          (v) => update.mutate({ night_reminder_at: v }),
+        )}
       </Card>
     </section>
   );
@@ -212,7 +224,11 @@ function GuidedSetup() {
         {inProgress ? (
           <p className="text-sm text-muted">End your session in progress first.</p>
         ) : (
-          <Button variant="ghost" disabled={create.isPending} onClick={() => create.mutate({ setup: true }, { onSuccess: (s) => navigate(`/sessions/${s.id}`) })}>
+          <Button
+            variant="ghost"
+            disabled={create.isPending}
+            onClick={() => create.mutate({ setup: true }, { onSuccess: (s) => navigate(`/sessions/${s.id}`) })}
+          >
             {create.isPending ? "Starting…" : "Walk me through setup again"}
           </Button>
         )}

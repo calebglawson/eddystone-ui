@@ -66,7 +66,13 @@ function OverlapRow({ group: g }: { group: MergeSuggestion }) {
         <Button className="min-h-9 px-3 text-sm" disabled={merge.isPending} onClick={() => merge.mutate(g.slugs)}>
           {merge.isPending ? "Merging…" : "Merge"}
         </Button>
-        <IconAction icon="close" boxed label="Dismiss overlap" disabled={merge.isPending} onClick={() => deferDelete("Dismissed overlap", [`overlap:${g.id}`], () => dismiss.mutate(g.id))} />
+        <IconAction
+          icon="close"
+          boxed
+          label="Dismiss overlap"
+          disabled={merge.isPending}
+          onClick={() => deferDelete("Dismissed overlap", [`overlap:${g.id}`], () => dismiss.mutate(g.id))}
+        />
       </div>
       {merge.isPending && <p className="text-xs text-muted">Reading the pages each skill cites and writing one draft…</p>}
       {merge.isSuccess && <p className="text-xs text-muted">Draft written: review it under Drafts to review.</p>}
@@ -141,13 +147,17 @@ export function TidyThemes() {
       )}
       {data && groups.size > 0 && (
         <Card className="space-y-3">
-          <p className="text-sm text-muted">Eddy grouped themes that say the same thing in different words. Your session notes stay as written; only the counts here combine.</p>
+          <p className="text-sm text-muted">
+            Eddy grouped themes that say the same thing in different words. Your session notes stay as written; only the counts here combine.
+          </p>
           <ul className="space-y-1 text-sm">
-            {[...groups].sort(([a], [b]) => a.localeCompare(b)).map(([to, froms]) => (
-              <li key={to}>
-                {froms.sort().map(counted).join(", ")} → <span className="font-medium">{counted(to)}</span>
-              </li>
-            ))}
+            {[...groups]
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([to, froms]) => (
+                <li key={to}>
+                  {froms.sort().map(counted).join(", ")} → <span className="font-medium">{counted(to)}</span>
+                </li>
+              ))}
           </ul>
           <div className="flex items-center gap-4">
             <Button className="min-h-10" disabled={apply.isPending} onClick={() => apply.mutate(data.aliases, { onSuccess: () => setShown(false) })}>
@@ -171,7 +181,9 @@ export function TidyTags() {
   return (
     <section className="space-y-2">
       <SectionHead title="Tidy tags & frameworks" />
-      <p className="text-sm text-muted">Book drafts add new tags over time. Eddy merges synonyms and spellings into one name each; you see every change first.</p>
+      <p className="text-sm text-muted">
+        Book drafts add new tags over time. Eddy merges synonyms and spellings into one name each; you see every change first.
+      </p>
       {!data && (
         <Button
           variant="ghost"
@@ -248,7 +260,12 @@ function ChangeLine({ change: c }: { change: TagChange }) {
       {c.draft && <span className="text-muted"> (draft)</span>}
       <span className="text-muted">
         {c.from.framework !== c.to.framework && ` · ${c.from.framework} → ${c.to.framework}`}
-        {removed.length > 0 && <> · <s>{removed.join(", ")}</s></>}
+        {removed.length > 0 && (
+          <>
+            {" "}
+            · <s>{removed.join(", ")}</s>
+          </>
+        )}
         {added.length > 0 && ` · ${added.join(", ")}`}
       </span>
     </li>

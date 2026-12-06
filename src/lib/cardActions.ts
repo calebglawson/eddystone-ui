@@ -2,8 +2,7 @@ import { createContext, useContext } from "react";
 
 /** Something the user just did on a card; the server reads what from the card's current state. */
 export type CardEvent = {
-  kind:
-    "rating" | "commitment" | "goal" | "suggestion" | "voice" | "questionnaire";
+  kind: "rating" | "commitment" | "goal" | "suggestion" | "voice" | "questionnaire";
   id?: number;
   code?: string;
 };

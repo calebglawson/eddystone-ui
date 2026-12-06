@@ -48,7 +48,12 @@ function useSection() {
 export default function App() {
   const section = useSection();
   const link = (n: (typeof nav)[number], className: string, icon = false) => (
-    <NavLink key={n.to} to={n.to} aria-current={section === n.to ? "page" : undefined} className={`${className} ${section === n.to ? "font-semibold text-water" : "text-muted"}`}>
+    <NavLink
+      key={n.to}
+      to={n.to}
+      aria-current={section === n.to ? "page" : undefined}
+      className={`${className} ${section === n.to ? "font-semibold text-water" : "text-muted"}`}
+    >
       {icon && <Icon name={n.icon} className="h-5 w-5" />}
       {n.label}
     </NavLink>
@@ -65,49 +70,49 @@ export default function App() {
       <main className="flex-1 pb-[calc(var(--tabbar-h)+1.5rem)] pt-6">
         <ContractBanner />
         <PageErrors resetKey={useLocation().pathname}>
-        <Suspense fallback={<Status loading />}>
-          <SettingsSync />
-          <NoticeGate>
-          <Routes>
-            <Route path="/safety" element={<SafetyPage />} />
-            <Route path="/" element={<Home />} />
-            <Route path="/sessions" element={<SessionsPage />} />
-            <Route path="/sessions/:id" element={<SessionPage />} />
-            <Route path="/trying" element={<TryingLayout />}>
-              <Route index element={<TryingPage />} />
-              <Route path="therapy" element={<TherapyPage />} />
-            </Route>
-            <Route path="/goals" element={<Navigate to="/trying" replace />} />
-            <Route path="/commitments" element={<Navigate to="/trying" replace />} />
-            <Route path="/library" element={<LibraryLayout />}>
-              <Route index element={<LibraryPage />} />
-              <Route path="drafts" element={<DraftsPage />} />
-            </Route>
-            <Route path="/library/:slug" element={<SkillPage />} />
-            <Route path="/insights" element={<InsightsLayout />}>
-              <Route index element={<PatternsPage />} />
-              <Route path="check-ins" element={<CheckInsPage />} />
-              <Route path="patterns" element={<Navigate to="/insights" replace />} />
-            </Route>
-            <Route path="/progress" element={<Navigate to="/insights" replace />} />
-            <Route path="/questionnaires/:code" element={<QuestionnairePage />} />
-            <Route path="/measures/:code" element={<RedirectMeasure />} />
-            <Route path="/you" element={<YouLayout />}>
-              <Route index element={<Navigate to="profile" replace />} />
-              <Route path="profile" element={<ProfilePage />} />
-              <Route path="background" element={<Navigate to="/you/profile" replace />} />
-              <Route path="history" element={<HistoryPage />} />
-              <Route path="settings" element={<SettingsPage />} />
-            </Route>
-            <Route path="/profile" element={<Navigate to="/you/profile" replace />} />
-            <Route path="/profile/big-five" element={<Navigate to="/questionnaires/ipip-neo-120" replace />} />
-            <Route path="/history" element={<Navigate to="/you/history" replace />} />
-            <Route path="/history/:id" element={<DocumentPage />} />
-            <Route path="/record" element={<RecordPage />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-          </NoticeGate>
-        </Suspense>
+          <Suspense fallback={<Status loading />}>
+            <SettingsSync />
+            <NoticeGate>
+              <Routes>
+                <Route path="/safety" element={<SafetyPage />} />
+                <Route path="/" element={<Home />} />
+                <Route path="/sessions" element={<SessionsPage />} />
+                <Route path="/sessions/:id" element={<SessionPage />} />
+                <Route path="/trying" element={<TryingLayout />}>
+                  <Route index element={<TryingPage />} />
+                  <Route path="therapy" element={<TherapyPage />} />
+                </Route>
+                <Route path="/goals" element={<Navigate to="/trying" replace />} />
+                <Route path="/commitments" element={<Navigate to="/trying" replace />} />
+                <Route path="/library" element={<LibraryLayout />}>
+                  <Route index element={<LibraryPage />} />
+                  <Route path="drafts" element={<DraftsPage />} />
+                </Route>
+                <Route path="/library/:slug" element={<SkillPage />} />
+                <Route path="/insights" element={<InsightsLayout />}>
+                  <Route index element={<PatternsPage />} />
+                  <Route path="check-ins" element={<CheckInsPage />} />
+                  <Route path="patterns" element={<Navigate to="/insights" replace />} />
+                </Route>
+                <Route path="/progress" element={<Navigate to="/insights" replace />} />
+                <Route path="/questionnaires/:code" element={<QuestionnairePage />} />
+                <Route path="/measures/:code" element={<RedirectMeasure />} />
+                <Route path="/you" element={<YouLayout />}>
+                  <Route index element={<Navigate to="profile" replace />} />
+                  <Route path="profile" element={<ProfilePage />} />
+                  <Route path="background" element={<Navigate to="/you/profile" replace />} />
+                  <Route path="history" element={<HistoryPage />} />
+                  <Route path="settings" element={<SettingsPage />} />
+                </Route>
+                <Route path="/profile" element={<Navigate to="/you/profile" replace />} />
+                <Route path="/profile/big-five" element={<Navigate to="/questionnaires/ipip-neo-120" replace />} />
+                <Route path="/history" element={<Navigate to="/you/history" replace />} />
+                <Route path="/history/:id" element={<DocumentPage />} />
+                <Route path="/record" element={<RecordPage />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </NoticeGate>
+          </Suspense>
         </PageErrors>
         <footer className="-mx-(--gutter) mt-10 border-t border-line px-(--gutter) pt-4 text-xs text-muted">
           <NavLink to="/safety" className="underline">
@@ -283,8 +288,8 @@ function ContractBanner() {
         <Button onClick={() => location.reload()}>Reload</Button>
       </div>
       <p className="text-muted">
-        Reload to get the current version. If this stays after a reload, the app and server are on different releases: run{" "}
-        <code>scripts/update.sh</code> in eddystone, then rebuild and restart both.
+        Reload to get the current version. If this stays after a reload, the app and server are on different releases: run <code>scripts/update.sh</code> in
+        eddystone, then rebuild and restart both.
       </p>
     </div>
   );

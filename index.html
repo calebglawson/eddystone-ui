@@ -19,7 +19,9 @@
         if (t === "light" || t === "dark") {
           document.documentElement.dataset.theme = t;
           var c = t === "dark" ? "#121817" : "#f3f6f6";
-          document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.content = c; });
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+            m.content = c;
+          });
         }
       } catch (e) {}
     </script>

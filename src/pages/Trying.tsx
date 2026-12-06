@@ -87,7 +87,13 @@ export default function TryingPage() {
         </>
       ) : (
         activeGoals.map((g) => (
-          <GoalSection key={g.id} goal={g} focused={focused} active={active.filter((c) => c.goal_id === g.id)} closed={closedCommitments.filter((c) => c.goal_id === g.id)} />
+          <GoalSection
+            key={g.id}
+            goal={g}
+            focused={focused}
+            active={active.filter((c) => c.goal_id === g.id)}
+            closed={closedCommitments.filter((c) => c.goal_id === g.id)}
+          />
         ))
       )}
 
@@ -110,9 +116,11 @@ export default function TryingPage() {
               {closedGoals.map((g) => (
                 <GoalCard key={g.id} goal={g} />
               ))}
-              {[...closedCommitments].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((c) => (
-                <CommitmentCard key={c.id} commitment={c} />
-              ))}
+              {[...closedCommitments]
+                .sort((a, b) => b.created_at.localeCompare(a.created_at))
+                .map((c) => (
+                  <CommitmentCard key={c.id} commitment={c} />
+                ))}
             </>
           )}
         </section>
@@ -208,7 +216,14 @@ function CommitmentForm({ goalId, onClose }: { goalId?: number; onClose: () => v
   const [skill, setSkill] = useState("");
   return (
     <Card className="space-y-2">
-      <textarea className={inputClass} autoFocus rows={2} placeholder="Something to try, in your words" value={description} onChange={(e) => setDescription(e.target.value)} />
+      <textarea
+        className={inputClass}
+        autoFocus
+        rows={2}
+        placeholder="Something to try, in your words"
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+      />
       <div className="grid gap-2 sm:grid-cols-3">
         <div className="text-xs text-muted">
           Due
@@ -244,7 +259,12 @@ function CommitmentForm({ goalId, onClose }: { goalId?: number; onClose: () => v
       <div className="flex gap-2">
         <Button
           disabled={!description.trim() || create.isPending}
-          onClick={() => create.mutate({ description, goal_id: goal || null, due_on: due || null, due_time: (due && dueTime) || null, skill_slug: skill || null }, { onSuccess: onClose })}
+          onClick={() =>
+            create.mutate(
+              { description, goal_id: goal || null, due_on: due || null, due_time: (due && dueTime) || null, skill_slug: skill || null },
+              { onSuccess: onClose },
+            )
+          }
         >
           Add
         </Button>

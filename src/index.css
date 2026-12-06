@@ -21,30 +21,84 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
-html, body, #root { min-height: 100%; }
+html,
+body,
+#root {
+  min-height: 100%;
+}
 
 /* Theme: System by default; Profile → Appearance sets data-theme on <html> (index.html applies it before first paint). */
-:root { color-scheme: light dark; }
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
 
 /* Heights of the fixed nav bars, for sticky elements and padding: a bottom tab bar on phones, a top bar on wider screens. */
 /* --gutter: page side padding, wider in landscape on phones with a notch (viewport-fit=cover). */
-:root { --topbar-h: 0px; --tabbar-h: calc(3.5rem + env(safe-area-inset-bottom)); --gutter: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)); }
-@media (min-width: 48rem) { :root { --topbar-h: calc(3.5rem + env(safe-area-inset-top)); --tabbar-h: 0px; } }
-body { background: var(--color-paper); color: var(--color-ink); }
+:root {
+  --topbar-h: 0px;
+  --tabbar-h: calc(3.5rem + env(safe-area-inset-bottom));
+  --gutter: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+@media (min-width: 48rem) {
+  :root {
+    --topbar-h: calc(3.5rem + env(safe-area-inset-top));
+    --tabbar-h: 0px;
+  }
+}
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
 /* A live session hides the phone tab bar (Session.tsx sets data-immersive). */
-html[data-immersive] { --tabbar-h: 0px; }
-html[data-immersive] .tabbar { display: none; }
+html[data-immersive] {
+  --tabbar-h: 0px;
+}
+html[data-immersive] .tabbar {
+  display: none;
+}
 
-.prose-eddystone p { margin: 0.5em 0; }
-.prose-eddystone ul { list-style: decimal; padding-left: 1.25em; margin: 0.5em 0; }
-.prose-eddystone ol { list-style: decimal; padding-left: 1.25em; margin: 0.5em 0; }
-.prose-eddystone h1, .prose-eddystone h2, .prose-eddystone h3 { font-weight: 600; margin: 0.9em 0 0.3em; }
-.prose-eddystone h2 { font-size: 1.1em; }
-.prose-eddystone strong { font-weight: 600; }
-.prose-eddystone a { color: var(--color-water); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
-.prose-eddystone blockquote { border-left: 3px solid var(--color-line); padding-left: 0.75em; color: var(--color-muted); }
+.prose-eddystone p {
+  margin: 0.5em 0;
+}
+.prose-eddystone ul {
+  list-style: decimal;
+  padding-left: 1.25em;
+  margin: 0.5em 0;
+}
+.prose-eddystone ol {
+  list-style: decimal;
+  padding-left: 1.25em;
+  margin: 0.5em 0;
+}
+.prose-eddystone h1,
+.prose-eddystone h2,
+.prose-eddystone h3 {
+  font-weight: 600;
+  margin: 0.9em 0 0.3em;
+}
+.prose-eddystone h2 {
+  font-size: 1.1em;
+}
+.prose-eddystone strong {
+  font-weight: 600;
+}
+.prose-eddystone a {
+  color: var(--color-water);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.prose-eddystone blockquote {
+  border-left: 3px solid var(--color-line);
+  padding-left: 0.75em;
+  color: var(--color-muted);
+}
 
 /* Printing a page with a .print-area (the therapist summary preview) prints only that. */
 @media print {

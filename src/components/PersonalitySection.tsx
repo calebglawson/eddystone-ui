@@ -20,7 +20,9 @@ export function PersonalitySection() {
         </div>
         {latest && (
           <Card className="space-y-1 text-sm">
-            <p className="text-muted">Taken {formatDateTime(latest.completed_at)}. Low, middle and high are thirds of the scale, not comparisons with other people.</p>
+            <p className="text-muted">
+              Taken {formatDateTime(latest.completed_at)}. Low, middle and high are thirds of the scale, not comparisons with other people.
+            </p>
             {latest.scores.scores
               .filter((d) => !d.parent)
               .map((d) => {
@@ -49,4 +51,3 @@ export function PersonalitySection() {
     </section>
   );
 }
-

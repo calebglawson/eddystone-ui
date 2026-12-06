@@ -30,7 +30,16 @@ import { SuggestionCard } from "../components/SuggestionCard";
 import { Button, Card, IconAction, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
 import { firstSentence, formatDate, formatDayTime, localToday } from "../format";
 
-type Pending = { user: string; reply: string; commitments: Commitment[]; goals: Goal[]; suggestions: ProfileSuggestion[]; offers: Offer[]; tools: string[]; error?: string };
+type Pending = {
+  user: string;
+  reply: string;
+  commitments: Commitment[];
+  goals: Goal[];
+  suggestions: ProfileSuggestion[];
+  offers: Offer[];
+  tools: string[];
+  error?: string;
+};
 
 // Read-aloud time after which talking over a reply stops the audio but keeps the reply.
 const KEEP_REPLY_AFTER_MS = 10_000;
@@ -39,7 +48,6 @@ const WARM_EVERY_MS = 5 * 60_000;
 const UNDO_MS = 5_000;
 // A pause this long between exchanges gets a time divider in the transcript.
 const DIVIDER_GAP_MS = 10 * 60_000;
-
 
 const postDiscard = (id: number, text: string, undo: boolean) => discardReply(id, text, undo).catch(() => {});
 const postStop = (id: number) => stopReply(id).catch(() => {});
@@ -51,14 +59,22 @@ const RESUME_TRIES = 5;
 /** Folds one reply event into what's shown while the reply comes in. */
 function apply(p: Pending, ev: StreamEvent): Pending {
   switch (ev.type) {
-    case "text": return { ...p, reply: p.reply + ev.text };
-    case "commitment": return { ...p, commitments: [...p.commitments, ev.commitment] };
-    case "goal": return { ...p, goals: [...p.goals, ev.goal] };
-    case "suggestion": return { ...p, suggestions: [...p.suggestions, ev.suggestion] };
-    case "offer": return { ...p, offers: [...p.offers, ev.offer] };
-    case "error": return { ...p, error: ev.text };
-    case "tool": return { ...p, tools: [...p.tools, ev.text] };
-    default: return p;
+    case "text":
+      return { ...p, reply: p.reply + ev.text };
+    case "commitment":
+      return { ...p, commitments: [...p.commitments, ev.commitment] };
+    case "goal":
+      return { ...p, goals: [...p.goals, ev.goal] };
+    case "suggestion":
+      return { ...p, suggestions: [...p.suggestions, ev.suggestion] };
+    case "offer":
+      return { ...p, offers: [...p.offers, ev.offer] };
+    case "error":
+      return { ...p, error: ev.text };
+    case "tool":
+      return { ...p, tools: [...p.tools, ev.text] };
+    default:
+      return p;
   }
 }
 
@@ -90,7 +106,18 @@ export default function SessionPage() {
   const qc = useQueryClient();
   // Eddy can decide cards and change settings when asked, so after a reply the lists those live in may have changed.
   const refreshCards = () => {
-    for (const key of [keys.goals, keys.commitments, keys.suggestions, keys.reps, keys.ratings(id), keys.settings, keys.people, keys.glossary, keys.profile, keys.timeline])
+    for (const key of [
+      keys.goals,
+      keys.commitments,
+      keys.suggestions,
+      keys.reps,
+      keys.ratings(id),
+      keys.settings,
+      keys.people,
+      keys.glossary,
+      keys.profile,
+      keys.timeline,
+    ])
       void qc.invalidateQueries({ queryKey: key });
   };
   const detail = useSession(id);
@@ -528,13 +555,55 @@ export default function SessionPage() {
   // Cards waiting for a decision: inline under the conversation on a phone, in the rail on a desktop.
   // On a desktop the ones already stored in the session move here from their exchange too.
   const railWaiting = [
-    ...(wide ? commitments.filter((c) => c.status === "proposed").map((c) => <RailCard key={`c${c.id}`} id={`card-c${c.id}`}><CommitmentCard commitment={c} /></RailCard>) : []),
-    ...(wide ? goals.filter((g) => g.status === "proposed").map((g) => <RailCard key={`g${g.id}`} id={`card-g${g.id}`}><GoalCard goal={g} /></RailCard>) : []),
-    ...(wide ? suggestions.filter((sg) => sg.status === "proposed").map((sg) => <RailCard key={`s${sg.id}`} id={`card-s${sg.id}`}><SuggestionCard suggestion={sg} /></RailCard>) : []),
+    ...(wide
+      ? commitments
+          .filter((c) => c.status === "proposed")
+          .map((c) => (
+            <RailCard key={`c${c.id}`} id={`card-c${c.id}`}>
+              <CommitmentCard commitment={c} />
+            </RailCard>
+          ))
+      : []),
+    ...(wide
+      ? goals
+          .filter((g) => g.status === "proposed")
+          .map((g) => (
+            <RailCard key={`g${g.id}`} id={`card-g${g.id}`}>
+              <GoalCard goal={g} />
+            </RailCard>
+          ))
+      : []),
+    ...(wide
+      ? suggestions
+          .filter((sg) => sg.status === "proposed")
+          .map((sg) => (
+            <RailCard key={`s${sg.id}`} id={`card-s${sg.id}`}>
+              <SuggestionCard suggestion={sg} />
+            </RailCard>
+          ))
+      : []),
     ...(wide && !ended ? offers.map((o) => <OfferCard key={`o${o.id}`} offer={o} sessionId={id} />) : []),
-    ...(pending?.commitments.filter((c) => !commitments.some((x) => x.id === c.id)).map((c) => <RailCard key={`pc${c.id}`} id={`card-c${c.id}`}><CommitmentCard commitment={c} /></RailCard>) ?? []),
-    ...(pending?.goals.filter((g) => !goals.some((x) => x.id === g.id)).map((g) => <RailCard key={`pg${g.id}`} id={`card-g${g.id}`}><GoalCard goal={g} /></RailCard>) ?? []),
-    ...(pending?.suggestions.filter((sg) => !suggestions.some((x) => x.id === sg.id)).map((sg) => <RailCard key={`ps${sg.id}`} id={`card-s${sg.id}`}><SuggestionCard suggestion={sg} /></RailCard>) ?? []),
+    ...(pending?.commitments
+      .filter((c) => !commitments.some((x) => x.id === c.id))
+      .map((c) => (
+        <RailCard key={`pc${c.id}`} id={`card-c${c.id}`}>
+          <CommitmentCard commitment={c} />
+        </RailCard>
+      )) ?? []),
+    ...(pending?.goals
+      .filter((g) => !goals.some((x) => x.id === g.id))
+      .map((g) => (
+        <RailCard key={`pg${g.id}`} id={`card-g${g.id}`}>
+          <GoalCard goal={g} />
+        </RailCard>
+      )) ?? []),
+    ...(pending?.suggestions
+      .filter((sg) => !suggestions.some((x) => x.id === sg.id))
+      .map((sg) => (
+        <RailCard key={`ps${sg.id}`} id={`card-s${sg.id}`}>
+          <SuggestionCard suggestion={sg} />
+        </RailCard>
+      )) ?? []),
     ...(pending?.offers.filter((o) => !offers.some((x) => x.id === o.id)).map((o) => <OfferCard key={`po${o.id}`} offer={o} sessionId={id} />) ?? []),
   ];
   const waiting = <>{railWaiting}</>;
@@ -566,256 +635,296 @@ export default function SessionPage() {
 
   return (
     <CardActionsProvider value={tellCard}>
-    <div ref={column} className="flex flex-col gap-4">
-      <header ref={head} className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-(--gutter) py-2">
-        <button
-          type="button"
-          aria-label="Back"
-          // Back where you came from, or Home when the session was opened directly.
-          onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/"))}
-          className="-ml-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-water-soft md:hidden"
+      <div ref={column} className="flex flex-col gap-4">
+        <header
+          ref={head}
+          className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-(--gutter) py-2"
         >
-          <Icon name="back" />
-        </button>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-semibold">{session.title || "Session"}</h1>
-          <p className="text-xs text-muted">
-            {headerWhen(session.started_at)}
-            {detail.data!.debrief && (
+          <button
+            type="button"
+            aria-label="Back"
+            // Back where you came from, or Home when the session was opened directly.
+            onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/"))}
+            className="-ml-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-water-soft md:hidden"
+          >
+            <Icon name="back" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-lg font-semibold">{session.title || "Session"}</h1>
+            <p className="text-xs text-muted">
+              {headerWhen(session.started_at)}
+              {detail.data!.debrief && (
+                <>
+                  {" · "}
+                  <Link to={`/history/${detail.data!.debrief.id}`} className="underline">
+                    Debrief: {detail.data!.debrief.title}
+                  </Link>
+                </>
+              )}
+            </p>
+          </div>
+          {!ended ? (
+            <Button
+              variant="ghost"
+              className="min-h-10 shrink-0"
+              disabled={Boolean(pending) || closing || !messages.some((m) => m.role === "user")}
+              aria-expanded={confirmEnd}
+              onClick={() => setConfirmEnd(!confirmEnd)}
+            >
+              {closing ? "Writing note…" : "End session"}
+            </Button>
+          ) : null}
+          {/* An icon, so End session reads as the main action; it still asks before deleting. */}
+          <IconAction
+            icon="trash"
+            boxed
+            label="Delete session"
+            disabled={closing}
+            aria-expanded={confirmDelete}
+            onClick={() => setConfirmDelete(!confirmDelete)}
+          />
+          {confirmEnd && !closing && !ended && (
+            <Card className="basis-full space-y-2">
+              <p className="text-sm">End this session? Eddy will write the session note, and you can't add to it afterwards.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button className="min-h-10" onClick={() => end.mutate(undefined, { onSuccess: () => (setJustEnded(true), setConfirmEnd(false)) })}>
+                  End and write the note
+                </Button>
+                <Button variant="ghost" className="min-h-10" onClick={() => setConfirmEnd(false)}>
+                  Keep talking
+                </Button>
+              </div>
+            </Card>
+          )}
+          {confirmDelete && (
+            <Card className="basis-full space-y-2">
+              <p className="text-sm">Delete this session for good? Its messages, note and commitments go, and Eddy's notes are rebuilt without it.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  className="min-h-10"
+                  onClick={() => {
+                    deferDelete(`Deleted "${session.title || "Session"}"`, [`session:${id}`], () => del.mutate(id));
+                    navigate("/sessions");
+                  }}
+                >
+                  Delete session
+                </Button>
+                <Button variant="ghost" className="min-h-10" onClick={() => setConfirmDelete(false)}>
+                  Keep it
+                </Button>
+              </div>
+            </Card>
+          )}
+        </header>
+        <Status error={end.error} />
+        {detail.data?.note_error && !closing && !ended && <p className="text-sm text-danger">{detail.data.note_error}</p>}
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8">
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+            {note && !justEnded && !wide && <NoteCard note={note} foldOnMobile />}
+
+            {messages.length === 0 && !pending && (
+              <p className="text-muted">Start wherever you like. What happened, how you're feeling, what keeps coming back.</p>
+            )}
+
+            {exs.map((ex, i) => (
+              <Fragment key={ex.messages[0].id}>
+                {i > 0 && <Divider label={dividerLabel(exs[i - 1], ex)} />}
+                {ex.messages.map((m, j) => (
+                  <Bubble
+                    key={m.id}
+                    id={m.id}
+                    role={m.role}
+                    text={m.text}
+                    attachments={detail.data?.attachments[m.id]}
+                    // The name sits over the first of Eddy's replies in each exchange.
+                    label={m.role === "assistant" && ex.messages[j - 1]?.role !== "assistant" ? assistantName : undefined}
+                    speakable={!ended && m.id === lastReplyId && !pending}
+                  />
+                ))}
+                {/* Cards Eddy proposed line up under Eddy's replies, part of the same turn. */}
+                <div className="flex max-w-full flex-col gap-4 empty:hidden sm:mr-[15%]">
+                  {ex.commitments.map((c) =>
+                    c.status === "proposed" ? (
+                      wide ? (
+                        <CardMarker key={c.id} target={`card-c${c.id}`} label={commitmentLabel(c)} />
+                      ) : (
+                        <RailCard key={c.id} id={`card-c${c.id}`}>
+                          <CommitmentCard commitment={c} />
+                        </RailCard>
+                      )
+                    ) : (
+                      <Folded key={c.id} label={commitmentLabel(c)}>
+                        <CommitmentCard commitment={c} />
+                      </Folded>
+                    ),
+                  )}
+                  {ex.goals.map((g) =>
+                    g.status === "proposed" ? (
+                      wide ? (
+                        <CardMarker key={g.id} target={`card-g${g.id}`} label={goalLabel(g)} />
+                      ) : (
+                        <RailCard key={g.id} id={`card-g${g.id}`}>
+                          <GoalCard goal={g} />
+                        </RailCard>
+                      )
+                    ) : (
+                      <Folded key={g.id} label={goalLabel(g)}>
+                        <GoalCard goal={g} />
+                      </Folded>
+                    ),
+                  )}
+                  {ex.suggestions.map((sg) =>
+                    sg.status !== "proposed" ? (
+                      <SuggestionCard key={sg.id} suggestion={sg} />
+                    ) : wide ? (
+                      <CardMarker key={sg.id} target={`card-s${sg.id}`} label={suggestionLabel(sg, personName)} />
+                    ) : (
+                      <RailCard key={sg.id} id={`card-s${sg.id}`}>
+                        <SuggestionCard suggestion={sg} />
+                      </RailCard>
+                    ),
+                  )}
+                  {!ended && !wide && ex.offers.map((o) => <OfferCard key={o.id} offer={o} sessionId={id} />)}
+                </div>
+              </Fragment>
+            ))}
+            {pending?.user && <Bubble role="user" text={pending.user} />}
+            {pending?.tools.map((t, i) => (
+              <p key={i} className="pl-1 text-xs text-muted">
+                {t}
+              </p>
+            ))}
+            {pending && pending.reply && (
               <>
-                {" · "}
-                <Link to={`/history/${detail.data!.debrief.id}`} className="underline">
-                  Debrief: {detail.data!.debrief.title}
-                </Link>
+                <div ref={replyTop} />
+                <Bubble role="assistant" text={pending.reply} label={assistantName} streaming />
               </>
             )}
-          </p>
-        </div>
-        {!ended ? (
-          <Button
-            variant="ghost"
-            className="min-h-10 shrink-0"
-            disabled={Boolean(pending) || closing || !messages.some((m) => m.role === "user")}
-            aria-expanded={confirmEnd}
-            onClick={() => setConfirmEnd(!confirmEnd)}
-          >
-            {closing ? "Writing note…" : "End session"}
-          </Button>
-        ) : null}
-        {/* An icon, so End session reads as the main action; it still asks before deleting. */}
-        <IconAction icon="trash" boxed label="Delete session" disabled={closing} aria-expanded={confirmDelete} onClick={() => setConfirmDelete(!confirmDelete)} />
-      {confirmEnd && !closing && !ended && (
-        <Card className="basis-full space-y-2">
-          <p className="text-sm">End this session? Eddy will write the session note, and you can't add to it afterwards.</p>
-          <div className="flex flex-wrap gap-2">
-            <Button className="min-h-10" onClick={() => end.mutate(undefined, { onSuccess: () => (setJustEnded(true), setConfirmEnd(false)) })}>
-              End and write the note
-            </Button>
-            <Button variant="ghost" className="min-h-10" onClick={() => setConfirmEnd(false)}>
-              Keep talking
-            </Button>
-          </div>
-        </Card>
-      )}
-      {confirmDelete && (
-        <Card className="basis-full space-y-2">
-          <p className="text-sm">Delete this session for good? Its messages, note and commitments go, and Eddy's notes are rebuilt without it.</p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              className="min-h-10"
-              onClick={() => {
-                deferDelete(`Deleted "${session.title || "Session"}"`, [`session:${id}`], () => del.mutate(id));
-                navigate("/sessions");
-              }}
-            >
-              Delete session
-            </Button>
-            <Button variant="ghost" className="min-h-10" onClick={() => setConfirmDelete(false)}>
-              Keep it
-            </Button>
-          </div>
-        </Card>
-      )}
-      </header>
-      <Status error={end.error} />
-      {detail.data?.note_error && !closing && !ended && <p className="text-sm text-danger">{detail.data.note_error}</p>}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-
-      {note && !justEnded && !wide && <NoteCard note={note} foldOnMobile />}
-
-      {messages.length === 0 && !pending && (
-        <p className="text-muted">Start wherever you like. What happened, how you're feeling, what keeps coming back.</p>
-      )}
-
-      {exs.map((ex, i) => (
-        <Fragment key={ex.messages[0].id}>
-          {i > 0 && <Divider label={dividerLabel(exs[i - 1], ex)} />}
-          {ex.messages.map((m, j) => (
-            <Bubble
-              key={m.id}
-              id={m.id}
-              role={m.role}
-              text={m.text}
-              attachments={detail.data?.attachments[m.id]}
-              // The name sits over the first of Eddy's replies in each exchange.
-              label={m.role === "assistant" && ex.messages[j - 1]?.role !== "assistant" ? assistantName : undefined}
-              speakable={!ended && m.id === lastReplyId && !pending}
-            />
-          ))}
-          {/* Cards Eddy proposed line up under Eddy's replies, part of the same turn. */}
-          <div className="flex max-w-full flex-col gap-4 empty:hidden sm:mr-[15%]">
-            {ex.commitments.map((c) =>
-              c.status === "proposed" ? (wide ? <CardMarker key={c.id} target={`card-c${c.id}`} label={commitmentLabel(c)} /> : <RailCard key={c.id} id={`card-c${c.id}`}><CommitmentCard commitment={c} /></RailCard>) : (
-                <Folded key={c.id} label={commitmentLabel(c)}>
-                  <CommitmentCard commitment={c} />
-                </Folded>
-              ),
+            {wide && pending && (
+              <div className="flex flex-col gap-1 empty:hidden">
+                {pending.commitments.map((c) => (
+                  <CardMarker key={`pc${c.id}`} target={`card-c${c.id}`} label={commitmentLabel(c)} />
+                ))}
+                {pending.goals.map((g) => (
+                  <CardMarker key={`pg${g.id}`} target={`card-g${g.id}`} label={goalLabel(g)} />
+                ))}
+                {pending.suggestions.map((sg) => (
+                  <CardMarker key={`ps${sg.id}`} target={`card-s${sg.id}`} label={suggestionLabel(sg, personName)} />
+                ))}
+              </div>
             )}
-            {ex.goals.map((g) =>
-              g.status === "proposed" ? (wide ? <CardMarker key={g.id} target={`card-g${g.id}`} label={goalLabel(g)} /> : <RailCard key={g.id} id={`card-g${g.id}`}><GoalCard goal={g} /></RailCard>) : (
-                <Folded key={g.id} label={goalLabel(g)}>
-                  <GoalCard goal={g} />
-                </Folded>
-              ),
+            {pending?.error && <p className="text-sm text-danger">{pending.error}</p>}
+            {player.phase === "error" && player.key.startsWith("reply-") && (
+              <p className="text-sm text-danger">Couldn't read the reply aloud: {player.message}</p>
             )}
-            {ex.suggestions.map((sg) =>
-              sg.status !== "proposed" ? <SuggestionCard key={sg.id} suggestion={sg} />
-              : wide ? <CardMarker key={sg.id} target={`card-s${sg.id}`} label={suggestionLabel(sg, personName)} />
-              : <RailCard key={sg.id} id={`card-s${sg.id}`}><SuggestionCard suggestion={sg} /></RailCard>,
+            {!wide && waiting}
+
+            {note && justEnded && !wide && <NoteCard note={note} />}
+            {closing && (
+              <Card className="bg-water-soft/50">
+                <p className="font-medium">Writing the session note…</p>
+                <p className="text-sm text-muted">This takes a minute. You can leave; it'll be here when it's done.</p>
+              </Card>
             )}
-            {!ended && !wide && ex.offers.map((o) => <OfferCard key={o.id} offer={o} sessionId={id} />)}
-          </div>
-        </Fragment>
-      ))}
-      {pending?.user && <Bubble role="user" text={pending.user} />}
-      {pending?.tools.map((t, i) => (
-        <p key={i} className="pl-1 text-xs text-muted">
-          {t}
-        </p>
-      ))}
-      {pending && pending.reply && (
-        <>
-          <div ref={replyTop} />
-          <Bubble role="assistant" text={pending.reply} label={assistantName} streaming />
-        </>
-      )}
-      {wide && pending && (
-        <div className="flex flex-col gap-1 empty:hidden">
-          {pending.commitments.map((c) => <CardMarker key={`pc${c.id}`} target={`card-c${c.id}`} label={commitmentLabel(c)} />)}
-          {pending.goals.map((g) => <CardMarker key={`pg${g.id}`} target={`card-g${g.id}`} label={goalLabel(g)} />)}
-          {pending.suggestions.map((sg) => <CardMarker key={`ps${sg.id}`} target={`card-s${sg.id}`} label={suggestionLabel(sg, personName)} />)}
-        </div>
-      )}
-      {pending?.error && <p className="text-sm text-danger">{pending.error}</p>}
-      {player.phase === "error" && player.key.startsWith("reply-") && <p className="text-sm text-danger">Couldn't read the reply aloud: {player.message}</p>}
-      {!wide && waiting}
 
-      {note && justEnded && !wide && <NoteCard note={note} />}
-      {closing && (
-        <Card className="bg-water-soft/50">
-          <p className="font-medium">Writing the session note…</p>
-          <p className="text-sm text-muted">This takes a minute. You can leave; it'll be here when it's done.</p>
-        </Card>
-      )}
+            <div ref={bottom} />
 
-      <div ref={bottom} />
-
-      {!ended && !closing && (
-        <SessionBar
-          state={barState(dictation, player, pending)}
-          speaking={speaking}
-          onStopSpeaking={stopSpeaking}
-          // Only Talk keeps the mic open; in Type, Dictate is the one mic button.
-          mic={voice.data?.dictation && mode === "talk" ? (micOn ? "on" : "paused") : null}
-          onToggleMic={() => setHandsFreeOn(!handsFree)}
-          undo={undo !== null}
-          onUndo={undoSend}
-          composerOpen={composerOpen}
-          onToggleComposer={micOn ? () => setTyping(!typing) : null}
-          attach={attachButton}
-          // Dictate sits in the bar's row rather than under the text box, so typing on a phone takes two rows, not three.
-          context={ended ? null : (liveContext ?? detail.data?.context ?? null)}
-          waiting={!wide && waitingCount > 0 ? { count: waitingCount, onReview: reviewNext } : null}
-          settings={
-            hasVoice && voice.data ? (
-              <VoiceControls status={voice.data} onModeChange={() => setHandsFreeOn(null)} />
-            ) : null
-          }
-        >
-          {attached.length > 0 && (
-            <ul className="mb-2 flex flex-wrap gap-2" aria-label="Attached">
-              {attached.map((f, i) => (
-                <li key={`${f.name}-${i}`} className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-full border border-line bg-card pl-3 text-sm">
-                  <span className="truncate">{f.name}</span>
+            {!ended && !closing && (
+              <SessionBar
+                state={barState(dictation, player, pending)}
+                speaking={speaking}
+                onStopSpeaking={stopSpeaking}
+                // Only Talk keeps the mic open; in Type, Dictate is the one mic button.
+                mic={voice.data?.dictation && mode === "talk" ? (micOn ? "on" : "paused") : null}
+                onToggleMic={() => setHandsFreeOn(!handsFree)}
+                undo={undo !== null}
+                onUndo={undoSend}
+                composerOpen={composerOpen}
+                onToggleComposer={micOn ? () => setTyping(!typing) : null}
+                attach={attachButton}
+                // Dictate sits in the bar's row rather than under the text box, so typing on a phone takes two rows, not three.
+                context={ended ? null : (liveContext ?? detail.data?.context ?? null)}
+                waiting={!wide && waitingCount > 0 ? { count: waitingCount, onReview: reviewNext } : null}
+                settings={hasVoice && voice.data ? <VoiceControls status={voice.data} onModeChange={() => setHandsFreeOn(null)} /> : null}
+              >
+                {attached.length > 0 && (
+                  <ul className="mb-2 flex flex-wrap gap-2" aria-label="Attached">
+                    {attached.map((f, i) => (
+                      <li
+                        key={`${f.name}-${i}`}
+                        className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-full border border-line bg-card pl-3 text-sm"
+                      >
+                        <span className="truncate">{f.name}</span>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${f.name}`}
+                          onClick={() => setAttached(attached.filter((_, j) => j !== i))}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:text-ink"
+                        >
+                          <Icon name="close" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {upload.error && <Status error={upload.error} />}
+                <div className="flex items-start gap-2">
+                  {attachButton}
+                  <div className="min-w-0 flex-1">
+                    <DictatedTextarea
+                      owner="composer"
+                      noDictation
+                      rows={narrow ? 2 : 1}
+                      autoGrow
+                      autoFocus={typing}
+                      className="resize-none"
+                      placeholder={
+                        (voice.data?.dictation && !micOn && !narrow ? "Write or dictate (Space when not typing)" : "Write here") +
+                        (enterSends() ? ". Enter to send, Shift+Enter for a new line." : "")
+                      }
+                      value={draft}
+                      onValue={setDraft}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && (e.ctrlKey || e.metaKey || (enterSends() && !e.shiftKey && !e.nativeEvent.isComposing))) {
+                          e.preventDefault();
+                          void send();
+                        }
+                      }}
+                    />
+                  </div>
+                  {!micOn && voice.data?.dictation && <DictationButton compact owner="composer" onText={appendToDraft} />}
                   <button
                     type="button"
-                    aria-label={`Remove ${f.name}`}
-                    onClick={() => setAttached(attached.filter((_, j) => j !== i))}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:text-ink"
+                    aria-label="Send"
+                    title="Send"
+                    disabled={(!draft.trim() && attached.length === 0) || Boolean(pending) || upload.isPending}
+                    onClick={() => void send()}
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-water text-on-water hover:opacity-90 disabled:opacity-40"
                   >
-                    <Icon name="close" />
+                    <Icon name="send" />
                   </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {upload.error && <Status error={upload.error} />}
-          <div className="flex items-start gap-2">
-            {attachButton}
-            <div className="min-w-0 flex-1">
-              <DictatedTextarea
-                owner="composer"
-                noDictation
-                rows={narrow ? 2 : 1}
-                autoGrow
-                autoFocus={typing}
-                className="resize-none"
-                placeholder={
-                  (voice.data?.dictation && !micOn && !narrow ? "Write or dictate (Space when not typing)" : "Write here") +
-                  (enterSends() ? ". Enter to send, Shift+Enter for a new line." : "")
-                }
-                value={draft}
-                onValue={setDraft}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey || (enterSends() && !e.shiftKey && !e.nativeEvent.isComposing))) {
-                    e.preventDefault();
-                    void send();
-                  }
-                }}
-              />
-            </div>
-            {!micOn && voice.data?.dictation && <DictationButton compact owner="composer" onText={appendToDraft} />}
-            <button
-              type="button"
-              aria-label="Send"
-              title="Send"
-              disabled={(!draft.trim() && attached.length === 0) || Boolean(pending) || upload.isPending}
-              onClick={() => void send()}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-water text-on-water hover:opacity-90 disabled:opacity-40"
-            >
-              <Icon name="send" />
-            </button>
+                </div>
+              </SessionBar>
+            )}
           </div>
-        </SessionBar>
-      )}
-      </div>
-      {wide && (
-        <aside ref={rail} className="sticky space-y-4 overflow-y-auto pb-4">
-          {note && <NoteCard note={note} />}
-          {railWaiting.length > 0 && (
-            <section className="space-y-3">
-              <SectionHead title="Waiting for you" />
-              {waiting}
-            </section>
+          {wide && (
+            <aside ref={rail} className="sticky space-y-4 overflow-y-auto pb-4">
+              {note && <NoteCard note={note} />}
+              {railWaiting.length > 0 && (
+                <section className="space-y-3">
+                  <SectionHead title="Waiting for you" />
+                  {waiting}
+                </section>
+              )}
+              {!note && railWaiting.length === 0 && (
+                <p className="text-sm text-muted">
+                  Commitments, goals, profile updates and changes to commitments that Eddy suggests collect here for you to accept, edit or dismiss.
+                </p>
+              )}
+            </aside>
           )}
-          {!note && railWaiting.length === 0 && (
-            <p className="text-sm text-muted">Commitments, goals, profile updates and changes to commitments that Eddy suggests collect here for you to accept, edit or dismiss.</p>
-          )}
-        </aside>
-      )}
+        </div>
       </div>
-    </div>
     </CardActionsProvider>
   );
 }
@@ -902,7 +1011,9 @@ function NoteCard({ note, foldOnMobile = false }: { note: Note; foldOnMobile?: b
       <Markdown>{note.summary_md}</Markdown>
       {note.themes.length > 0 && <p className="mt-2 text-sm text-muted">Themes: {note.themes.join(", ")}</p>}
       {note.feelings.length > 0 && (
-        <p className="text-sm text-muted">Feelings: {note.feelings.map((f) => `${f.name}${f.about ? ` about ${f.about}` : ""} (${f.rated ? "" : "~"}${f.intensity}/10)`).join(", ")}</p>
+        <p className="text-sm text-muted">
+          Feelings: {note.feelings.map((f) => `${f.name}${f.about ? ` about ${f.about}` : ""} (${f.rated ? "" : "~"}${f.intensity}/10)`).join(", ")}
+        </p>
       )}
       {note.skills_discussed.length > 0 && (
         <p className="text-sm text-muted">
@@ -1019,7 +1130,8 @@ type Exchange = { messages: Message[]; commitments: Commitment[]; goals: Goal[];
 function exchanges(messages: Message[], commitments: Commitment[], goals: Goal[], suggestions: ProfileSuggestion[], offers: Offer[]): Exchange[] {
   const out: (Exchange & { at: number })[] = [];
   for (const m of messages) {
-    if (m.role === "user" || out.length === 0) out.push({ at: Date.parse(m.created_at), messages: [], commitments: [], goals: [], suggestions: [], offers: [] });
+    if (m.role === "user" || out.length === 0)
+      out.push({ at: Date.parse(m.created_at), messages: [], commitments: [], goals: [], suggestions: [], offers: [] });
     out[out.length - 1].messages.push(m);
   }
   const home = (createdAt: string) => {
@@ -1044,12 +1156,18 @@ const commitmentLabel = (c: Commitment) =>
 const suggestionLabel = (sg: ProfileSuggestion, personName: (id: number) => string | undefined) => {
   const name = typeof sg.fields?.name === "string" ? sg.fields.name : "";
   switch (sg.kind) {
-    case "about": return "Suggested for About me";
-    case "timeline": return `Suggested for your timeline: ${sg.title}`;
-    case "identity": return "Suggested for your profile";
-    case "term": return `Suggested for the glossary: ${typeof sg.fields?.term === "string" ? sg.fields.term : "a term"}`;
-    case "commitment": return sg.fields?.status ? "Suggested: close out a commitment" : "Suggested: update a commitment";
-    default: return sg.person_id ? `Suggested update to ${personName(sg.person_id) ?? "someone in people"}` : `Suggested: add ${name || "someone"} to people`;
+    case "about":
+      return "Suggested for About me";
+    case "timeline":
+      return `Suggested for your timeline: ${sg.title}`;
+    case "identity":
+      return "Suggested for your profile";
+    case "term":
+      return `Suggested for the glossary: ${typeof sg.fields?.term === "string" ? sg.fields.term : "a term"}`;
+    case "commitment":
+      return sg.fields?.status ? "Suggested: close out a commitment" : "Suggested: update a commitment";
+    default:
+      return sg.person_id ? `Suggested update to ${personName(sg.person_id) ?? "someone in people"}` : `Suggested: add ${name || "someone"} to people`;
   }
 };
 

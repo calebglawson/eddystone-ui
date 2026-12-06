@@ -48,7 +48,11 @@ export function Glossary() {
                     setDraft({ term: t.term, say_as: t.say_as });
                   }}
                 />
-                <IconAction icon="trash" label={`Delete “${t.term}”`} onClick={() => deferDelete(`Deleted "${t.term}"`, [`term:${t.id}`], () => del.mutate(t.id))} />
+                <IconAction
+                  icon="trash"
+                  label={`Delete “${t.term}”`}
+                  onClick={() => deferDelete(`Deleted "${t.term}"`, [`term:${t.id}`], () => del.mutate(t.id))}
+                />
               </span>
             </li>
           ))}

@@ -11,8 +11,8 @@ export function ConsentCheckbox({ checked, onChange }: { checked: boolean; onCha
         Everyone in this conversation has agreed to it being recorded and transcribed.
       </Checkbox>
       <p className="pl-8 text-xs text-muted">
-        Ask every time. Many US states and many countries require consent from everyone on a call, and your therapist may have their own policy. The
-        transcript is processed by your speech-to-text server and summarized by Claude.
+        Ask every time. Many US states and many countries require consent from everyone on a call, and your therapist may have their own policy. The transcript
+        is processed by your speech-to-text server and summarized by Claude.
       </p>
     </div>
   );

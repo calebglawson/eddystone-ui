@@ -74,14 +74,22 @@ export function IdentityFields({ draft, onDraft }: { draft: Identity; onDraft: (
         "spell it how it sounds",
       )}
       {field("Pronouns", <input className={inputClass} placeholder="e.g. she/her, he/him, they/them, any" value={draft.pronouns} onChange={set("pronouns")} />)}
-      {field("Gender identity", <input className={inputClass} value={draft.gender_identity} onChange={set("gender_identity")} />, "only if you want Eddy to know")}
+      {field(
+        "Gender identity",
+        <input className={inputClass} value={draft.gender_identity} onChange={set("gender_identity")} />,
+        "only if you want Eddy to know",
+      )}
       {field("What to call Eddy", <input className={inputClass} placeholder="Eddy" value={draft.assistant_name} onChange={set("assistant_name")} />)}
     </div>
   );
 }
 
 const emptyPerson: PersonInput = { name: "", aliases: [], heard_as: [], say_as: "", relationship: "", pronouns: "", gender_identity: "", notes_md: "" };
-const list = (s: string) => s.split(",").map((v) => v.trim()).filter(Boolean);
+const list = (s: string) =>
+  s
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
 
 function PersonForm({ person, onDone }: { person: PersonInput & { id?: number }; onDone: () => void }) {
   const save = useSavePerson();
@@ -101,10 +109,20 @@ function PersonForm({ person, onDone }: { person: PersonInput & { id?: number };
             <HearName id={`person-${p.id ?? "new"}`} name={p.name} save={() => save.mutateAsync(full()).then((saved) => setP({ ...p, id: saved.id }))} />
           </div>,
         )}
-        {field("Relationship to me", <input className={inputClass} placeholder="e.g. older sister, manager" value={p.relationship} onChange={set("relationship")} />)}
+        {field(
+          "Relationship to me",
+          <input className={inputClass} placeholder="e.g. older sister, manager" value={p.relationship} onChange={set("relationship")} />,
+        )}
         {field("Pronouns", <input className={inputClass} value={p.pronouns} onChange={set("pronouns")} />)}
-        {field("Also called", <input className={inputClass} placeholder="nicknames, comma-separated" value={aliases} onChange={(e) => setAliases(e.target.value)} />)}
-        {field("Heard as", <input className={inputClass} placeholder="wrong spellings to fix, comma-separated" value={heard} onChange={(e) => setHeard(e.target.value)} />, "dictation fixes these")}
+        {field(
+          "Also called",
+          <input className={inputClass} placeholder="nicknames, comma-separated" value={aliases} onChange={(e) => setAliases(e.target.value)} />,
+        )}
+        {field(
+          "Heard as",
+          <input className={inputClass} placeholder="wrong spellings to fix, comma-separated" value={heard} onChange={(e) => setHeard(e.target.value)} />,
+          "dictation fixes these",
+        )}
         {field("Gender identity", <input className={inputClass} value={p.gender_identity} onChange={set("gender_identity")} />, "optional")}
       </div>
       {field("Notes", <DictatedTextarea owner={`person-${p.id ?? "new"}`} rows={3} value={p.notes_md} onValue={(v) => setP({ ...p, notes_md: v })} />)}
@@ -164,10 +182,18 @@ export function PeopleSection() {
       ))}
       {editing && !editing.id && <PersonForm person={editing} onDone={() => setEditing(null)} />}
       {everyone.length > TOP_PEOPLE && (
-        <input type="search" className={inputClass} placeholder={`Search ${everyone.length} people by name or relationship`} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input
+          type="search"
+          className={inputClass}
+          placeholder={`Search ${everyone.length} people by name or relationship`}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
       )}
       {q && matches.length === 0 && <p className="text-sm text-muted">No one matches.</p>}
-      {people.data && everyone.length === 0 && !editing && pending.length === 0 && <p className="text-sm text-muted">No one yet. Add the people you talk about, or let Eddy find them in your sessions.</p>}
+      {people.data && everyone.length === 0 && !editing && pending.length === 0 && (
+        <p className="text-sm text-muted">No one yet. Add the people you talk about, or let Eddy find them in your sessions.</p>
+      )}
       <ul className="divide-y divide-line rounded-xl border border-line bg-card empty:hidden">
         {shown.map((p) =>
           editing?.id === p.id ? (
@@ -180,7 +206,10 @@ export function PeopleSection() {
                 <p>
                   <span className="font-medium">{p.name}</span>
                   {[p.relationship, p.pronouns].filter(Boolean).map((v) => (
-                    <span key={v} className="text-muted"> · {v}</span>
+                    <span key={v} className="text-muted">
+                      {" "}
+                      · {v}
+                    </span>
                   ))}
                 </p>
                 {(p.aliases.length > 0 || p.say_as) && (
@@ -194,7 +223,11 @@ export function PeopleSection() {
               </div>
               <div className="flex shrink-0 gap-1">
                 <IconAction icon="pencil" label={`Edit ${p.name}`} onClick={() => edit(p)} />
-                <IconAction icon="trash" label={`Delete ${p.name}`} onClick={() => deferDelete(`Deleted "${p.name}"`, [`person:${p.id}`], () => del.mutate(p.id))} />
+                <IconAction
+                  icon="trash"
+                  label={`Delete ${p.name}`}
+                  onClick={() => deferDelete(`Deleted "${p.name}"`, [`person:${p.id}`], () => del.mutate(p.id))}
+                />
               </div>
             </li>
           ),

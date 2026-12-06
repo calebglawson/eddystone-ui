@@ -29,7 +29,16 @@ export function SessionRow({ session: s, snippet, compact = false }: { session: 
         {snippet && (
           <p className="mt-1 border-l-2 border-water-soft pl-2 text-sm">
             …
-            {snippet.split(/⟦|⟧/).map((part, i) => (i % 2 ? <mark key={i} className="rounded bg-water-soft px-0.5 text-ink">{part}</mark> : part))}…
+            {snippet.split(/⟦|⟧/).map((part, i) =>
+              i % 2 ? (
+                <mark key={i} className="rounded bg-water-soft px-0.5 text-ink">
+                  {part}
+                </mark>
+              ) : (
+                part
+              ),
+            )}
+            …
           </p>
         )}
       </Card>

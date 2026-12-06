@@ -47,8 +47,18 @@ export function LineChart({ points, min, max, bands = [], title }: { points: Poi
             const top = i < bands.length - 1 ? bands[i + 1].min : max;
             return (
               <g key={b.label}>
-                <rect x={PAD.left} width={W - PAD.left - right} y={y(top)} height={y(b.min) - y(top)} fill={i % 2 ? "var(--color-band-a)" : "var(--color-band-b)"} />
-                <text x={narrow ? PAD.left + 4 : W - right + 8} y={(y(top) + y(b.min)) / 2 + 3} className={`fill-muted ${narrow ? "text-[14px]" : "text-[10px]"}`}>
+                <rect
+                  x={PAD.left}
+                  width={W - PAD.left - right}
+                  y={y(top)}
+                  height={y(b.min) - y(top)}
+                  fill={i % 2 ? "var(--color-band-a)" : "var(--color-band-b)"}
+                />
+                <text
+                  x={narrow ? PAD.left + 4 : W - right + 8}
+                  y={(y(top) + y(b.min)) / 2 + 3}
+                  className={`fill-muted ${narrow ? "text-[14px]" : "text-[10px]"}`}
+                >
                   {b.label}
                 </text>
               </g>
@@ -85,7 +95,12 @@ export function LineChart({ points, min, max, bands = [], title }: { points: Poi
             <circle key={i} cx={x(p.date)} cy={y(p.value)} r={hover === i ? 6 : 4.5} fill="var(--color-data)" stroke="var(--color-card)" strokeWidth={2} />
           ))}
           {points.length > 0 && (
-            <text x={x(points[points.length - 1].date) - 8} y={y(points[points.length - 1].value) - 9} textAnchor="end" className="fill-ink text-[11px] font-semibold">
+            <text
+              x={x(points[points.length - 1].date) - 8}
+              y={y(points[points.length - 1].value) - 9}
+              textAnchor="end"
+              className="fill-ink text-[11px] font-semibold"
+            >
               {fmt(points[points.length - 1].value)}
             </text>
           )}
@@ -106,24 +121,24 @@ export function LineChart({ points, min, max, bands = [], title }: { points: Poi
       </ShowMore>
       {table && (
         <div className="overflow-x-auto">
-        <table className="mt-1 w-full text-left text-xs">
-          <thead className="text-muted">
-            <tr>
-              <th className="py-1 font-normal">Date</th>
-              <th className="font-normal">{title}</th>
-              {bands.length > 0 && <th className="font-normal">Band</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {points.map((p, i) => (
-              <tr key={i} className="border-t border-line">
-                <td className="py-1">{formatDay(p.date)}</td>
-                <td>{fmt(p.value)}</td>
-                {bands.length > 0 && <td>{band(p.value)}</td>}
+          <table className="mt-1 w-full text-left text-xs">
+            <thead className="text-muted">
+              <tr>
+                <th className="py-1 font-normal">Date</th>
+                <th className="font-normal">{title}</th>
+                {bands.length > 0 && <th className="font-normal">Band</th>}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {points.map((p, i) => (
+                <tr key={i} className="border-t border-line">
+                  <td className="py-1">{formatDay(p.date)}</td>
+                  <td>{fmt(p.value)}</td>
+                  {bands.length > 0 && <td>{band(p.value)}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

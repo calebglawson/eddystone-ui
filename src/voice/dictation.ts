@@ -14,7 +14,14 @@ import { markHeard, markTranscribed } from "./timing";
  */
 export type DictationPhase = "off" | "starting" | "listening" | "recording" | "transcribing" | "error";
 /** notice: a passing problem in hands-free (a failed transcription) shown while it keeps listening. */
-export type DictationState = { phase: DictationPhase; mode: "once" | "handsfree"; owner: string | null; startedAt: number | null; error: string | null; notice: string | null };
+export type DictationState = {
+  phase: DictationPhase;
+  mode: "once" | "handsfree";
+  owner: string | null;
+  startedAt: number | null;
+  error: string | null;
+  notice: string | null;
+};
 
 export const dictationState = store<DictationState>({ phase: "off", mode: "once", owner: null, startedAt: null, error: null, notice: null });
 
@@ -143,7 +150,9 @@ async function open(mode: "once" | "handsfree", owner: string, onText: (text: st
     }
   } catch (e) {
     const denied = e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError");
-    fail(denied ? "Microphone access was blocked. Allow it in your browser's site settings." : e instanceof Error ? e.message : "Couldn't start the microphone");
+    fail(
+      denied ? "Microphone access was blocked. Allow it in your browser's site settings." : e instanceof Error ? e.message : "Couldn't start the microphone",
+    );
   }
 }
 

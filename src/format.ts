@@ -80,7 +80,10 @@ export const byDue = (a: Due, b: Due) => dueKey(a).localeCompare(dueKey(b)) || b
 
 /** The first sentence of a Markdown summary, as plain text, for list rows. */
 export function firstSentence(md: string) {
-  const text = md.replace(/[#*_>`]/g, "").replace(/\s+/g, " ").trim();
+  const text = md
+    .replace(/[#*_>`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
   const m = text.match(/^.+?[.!?](\s|$)/);
   return (m ? m[0] : text).trim();
 }

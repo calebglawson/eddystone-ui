@@ -23,7 +23,9 @@ export default function TherapyPage() {
   useHashTarget("t", Boolean(items.data));
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted">Things to bring to therapy. Eddy adds them when you set something aside in a session, and you can add your own. Tick one off once you've brought it.</p>
+      <p className="text-sm text-muted">
+        Things to bring to therapy. Eddy adds them when you set something aside in a session, and you can add your own. Tick one off once you've brought it.
+      </p>
       <Status loading={items.isLoading} error={items.error} />
       <AddItem />
       {items.data && open.length === 0 && <p className="text-sm text-muted">Nothing waiting.</p>}
@@ -62,7 +64,16 @@ function AddItem() {
     <div className="space-y-2">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <DictatedTextarea owner="therapy-add" noDictation rows={1} autoGrow className="resize-none" placeholder="Something to bring to therapy" value={text} onValue={setText} />
+          <DictatedTextarea
+            owner="therapy-add"
+            noDictation
+            rows={1}
+            autoGrow
+            className="resize-none"
+            placeholder="Something to bring to therapy"
+            value={text}
+            onValue={setText}
+          />
         </div>
         <DictationButton compact owner="therapy-add" onText={(t) => setText((v) => insertAt(v, t, null))} />
         <Button className="min-h-10 shrink-0" disabled={!text.trim() || add.isPending} onClick={submit}>
@@ -80,7 +91,10 @@ function Item({ item: t }: { item: TherapyItem }) {
   const [editing, setEditing] = useState<string | null>(null);
   const isOpen = t.status === "open";
   const setStatus = (status: TherapyItem["status"], label: string) =>
-    update.mutate({ id: t.id, body_md: t.body_md, status }, { onSuccess: () => offerUndo(label, () => update.mutate({ id: t.id, body_md: t.body_md, status: t.status })) });
+    update.mutate(
+      { id: t.id, body_md: t.body_md, status },
+      { onSuccess: () => offerUndo(label, () => update.mutate({ id: t.id, body_md: t.body_md, status: t.status })) },
+    );
   return (
     <li id={`t-${t.id}`} className="flex scroll-mt-24 items-start gap-3 px-4 py-3 transition-shadow">
       <input
@@ -96,7 +110,10 @@ function Item({ item: t }: { item: TherapyItem }) {
           <div className="space-y-2">
             <textarea className={inputClass} rows={2} value={editing} onChange={(e) => setEditing(e.target.value)} />
             <div className="flex gap-2">
-              <Button disabled={!editing.trim()} onClick={() => update.mutate({ id: t.id, body_md: editing, status: t.status }, { onSuccess: () => setEditing(null) })}>
+              <Button
+                disabled={!editing.trim()}
+                onClick={() => update.mutate({ id: t.id, body_md: editing, status: t.status }, { onSuccess: () => setEditing(null) })}
+              >
                 Save
               </Button>
               <Button variant="ghost" onClick={() => setEditing(null)}>
@@ -124,7 +141,11 @@ function Item({ item: t }: { item: TherapyItem }) {
           {/* Text and links first, the icons together at the end, so they don't alternate. */}
           <span className="ml-auto flex gap-1">
             {editing === null && <IconAction icon="pencil" label="Edit" onClick={() => setEditing(t.body_md)} />}
-            <IconAction icon="trash" label="Delete" onClick={() => deferDelete(`Deleted "${firstSentence(t.body_md)}"`, [`therapy:${t.id}`], () => del.mutate(t.id))} />
+            <IconAction
+              icon="trash"
+              label="Delete"
+              onClick={() => deferDelete(`Deleted "${firstSentence(t.body_md)}"`, [`therapy:${t.id}`], () => del.mutate(t.id))}
+            />
           </span>
         </p>
         <Status error={update.error ?? del.error} />
@@ -178,7 +199,9 @@ function Summary() {
   const [parts, setParts] = useState(() => new Set(PARTS.filter((p) => p[2]).map((p) => p[0])));
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
-  const query = `from=${from}&to=${to}&include=${PARTS.map((p) => p[0]).filter((k) => parts.has(k)).join(",")}`;
+  const query = `from=${from}&to=${to}&include=${PARTS.map((p) => p[0])
+    .filter((k) => parts.has(k))
+    .join(",")}`;
   const ready = parts.size > 0 && Boolean(from && to) && from <= to;
   const toggle = (k: string) => {
     const next = new Set(parts);
@@ -194,7 +217,12 @@ function Summary() {
     );
   return (
     <section className="space-y-3 rounded-xl border border-line bg-card p-4">
-      <button type="button" className="flex min-h-10 w-full items-center justify-between text-left font-semibold" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button
+        type="button"
+        className="flex min-h-10 w-full items-center justify-between text-left font-semibold"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
         Summary for your therapist
         <span className="text-sm font-normal text-muted">{open ? "Hide" : "Make one"}</span>
       </button>

@@ -12,13 +12,26 @@ import { useTell } from "../lib/cardActions";
 /** A proposed addition to About me, the timeline, your identity, people or the glossary, or a change to a commitment: accept, edit and accept, or dismiss. */
 export function SuggestionCard({ suggestion }: { suggestion: ProfileSuggestion }) {
   if (suggestion.kind === "commitment") return <CommitmentChangeSuggestion suggestion={suggestion} />;
-  return suggestion.kind === "identity" || suggestion.kind === "person" || suggestion.kind === "term" ? <FieldsSuggestion suggestion={suggestion} /> : <TextSuggestion suggestion={suggestion} />;
+  return suggestion.kind === "identity" || suggestion.kind === "person" || suggestion.kind === "term" ? (
+    <FieldsSuggestion suggestion={suggestion} />
+  ) : (
+    <TextSuggestion suggestion={suggestion} />
+  );
 }
 
 // The editable fields of identity, person and glossary suggestions, in display order. Lists are edited as comma-separated text.
 const FIELDS: Record<"identity" | "person" | "term", [key: string, label: string, list?: boolean][]> = {
-  term: [["term", "Term"], ["say_as", "Said like"]],
-  identity: [["name", "Name"], ["say_as", "Said like"], ["pronouns", "Pronouns"], ["gender_identity", "Gender identity"], ["assistant_name", "Call Eddy"]],
+  term: [
+    ["term", "Term"],
+    ["say_as", "Said like"],
+  ],
+  identity: [
+    ["name", "Name"],
+    ["say_as", "Said like"],
+    ["pronouns", "Pronouns"],
+    ["gender_identity", "Gender identity"],
+    ["assistant_name", "Call Eddy"],
+  ],
   person: [
     ["name", "Name"],
     ["relationship", "Relationship"],
@@ -32,7 +45,14 @@ const FIELDS: Record<"identity" | "person" | "term", [key: string, label: string
 };
 
 /** Grow the notes box with what's written: about 60 characters a line, 3 to 10 lines. */
-const noteRows = (text: string) => Math.min(10, Math.max(3, text.split("\n").reduce((n, line) => n + Math.ceil((line.length || 1) / 60), 0)));
+const noteRows = (text: string) =>
+  Math.min(
+    10,
+    Math.max(
+      3,
+      text.split("\n").reduce((n, line) => n + Math.ceil((line.length || 1) / 60), 0),
+    ),
+  );
 
 const asText = (v: unknown) => (Array.isArray(v) ? v.join(", ") : typeof v === "string" ? v : "");
 
@@ -47,13 +67,43 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
   if (hidden.has(`suggestion:${s.id}`)) return null;
 
   const current = s.person_id ? people.data?.find((p) => p.id === s.person_id)?.name : undefined;
-  const heading = kind === "term" ? "Add to the glossary?" : kind === "identity" ? "Save to your profile?" : s.person_id ? `Update ${current ?? "this person"}?` : `Add ${values.name || "someone"} to people?`;
+  const heading =
+    kind === "term"
+      ? "Add to the glossary?"
+      : kind === "identity"
+        ? "Save to your profile?"
+        : s.person_id
+          ? `Update ${current ?? "this person"}?`
+          : `Add ${values.name || "someone"} to people?`;
   if (s.status !== "proposed") {
-    return <p className="text-xs text-muted">✓ {s.status === "accepted" ? (kind === "term" ? `Added ${asText(s.fields.term)} to the glossary` : kind === "identity" ? "Saved to your profile" : s.person_id ? `Updated ${current ?? "person"}` : `Added ${asText(s.fields.name)} to people`) : "Dismissed suggestion"}</p>;
+    return (
+      <p className="text-xs text-muted">
+        ✓{" "}
+        {s.status === "accepted"
+          ? kind === "term"
+            ? `Added ${asText(s.fields.term)} to the glossary`
+            : kind === "identity"
+              ? "Saved to your profile"
+              : s.person_id
+                ? `Updated ${current ?? "person"}`
+                : `Added ${asText(s.fields.name)} to people`
+          : "Dismissed suggestion"}
+      </p>
+    );
   }
   const shown = FIELDS[kind].filter(([k]) => values[k]);
   const accept = () => {
-    const fields = Object.fromEntries(FIELDS[kind].map(([k, , list]) => [k, list ? values[k].split(",").map((v) => v.trim()).filter(Boolean) : values[k].trim()]));
+    const fields = Object.fromEntries(
+      FIELDS[kind].map(([k, , list]) => [
+        k,
+        list
+          ? values[k]
+              .split(",")
+              .map((v) => v.trim())
+              .filter(Boolean)
+          : values[k].trim(),
+      ]),
+    );
     resolveAndTell({ id: s.id, status: "accepted", fields });
   };
   return (
@@ -65,7 +115,12 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
             <label key={k} className={`text-xs text-muted ${k === "notes" ? "sm:col-span-2" : ""}`}>
               {label}
               {k === "notes" ? (
-                <textarea className={`${inputClass} mt-0.5 resize-y`} rows={noteRows(values[k])} value={values[k]} onChange={(e) => setValues({ ...values, [k]: e.target.value })} />
+                <textarea
+                  className={`${inputClass} mt-0.5 resize-y`}
+                  rows={noteRows(values[k])}
+                  value={values[k]}
+                  onChange={(e) => setValues({ ...values, [k]: e.target.value })}
+                />
               ) : (
                 <input className={`${inputClass} mt-0.5`} value={values[k]} onChange={(e) => setValues({ ...values, [k]: e.target.value })} />
               )}
@@ -87,10 +142,14 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
         <Button disabled={resolve.isPending || (kind === "person" && !s.person_id && !values.name.trim())} onClick={accept}>
           {editing ? "Save" : kind === "person" && !s.person_id ? "Add" : "Save"}
         </Button>
-        {!editing && (
-          <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
-        )}
-        <IconAction icon="close" boxed label="Dismiss suggestion" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))} />
+        {!editing && <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />}
+        <IconAction
+          icon="close"
+          boxed
+          label="Dismiss suggestion"
+          disabled={resolve.isPending}
+          onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}
+        />
       </div>
       {resolve.error && <p className="mt-2 text-sm text-danger">{resolve.error.message}</p>}
     </Card>
@@ -162,10 +221,14 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
         <Button disabled={resolve.isPending} onClick={accept}>
           {editing ? "Save and add" : "Add"}
         </Button>
-        {!editing && (
-          <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
-        )}
-        <IconAction icon="close" boxed label="Dismiss suggestion" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))} />
+        {!editing && <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />}
+        <IconAction
+          icon="close"
+          boxed
+          label="Dismiss suggestion"
+          disabled={resolve.isPending}
+          onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}
+        />
       </div>
       {resolve.error && <p className="mt-2 text-sm text-danger">{resolve.error.message}</p>}
     </Card>
@@ -193,7 +256,13 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
   const onlyLink = ch.goal_id !== null && ch.status === null && !ch.description && !ch.due_on;
   const verb = ch.status === "done" ? "Mark done" : ch.status === "dropped" ? "Drop" : onlyLink ? "Link" : "Update";
   const heading =
-    ch.status === "done" ? "Mark this commitment done?" : ch.status === "dropped" ? "Drop this commitment?" : onlyLink ? "Link this commitment to a goal?" : "Update this commitment?";
+    ch.status === "done"
+      ? "Mark this commitment done?"
+      : ch.status === "dropped"
+        ? "Drop this commitment?"
+        : onlyLink
+          ? "Link this commitment to a goal?"
+          : "Update this commitment?";
   if (s.status !== "proposed") {
     const done = ch.status === "done" ? "Marked done" : ch.status === "dropped" ? "Dropped" : onlyLink ? "Linked" : "Updated";
     return <p className="text-xs text-muted">✓ {s.status === "accepted" ? `${done}: ${current}` : "Dismissed suggestion"}</p>;
@@ -219,7 +288,14 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
         <div className="mt-2 space-y-2">
           {closing && <DictatedTextarea owner={`change-${s.id}`} rows={3} placeholder="How did it go?" value={outcome} onValue={setOutcome} />}
           {closing && <RatingPicker value={rating} onChange={setRating} />}
-          {!closing && <input className={inputClass} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="New wording (leave empty to keep it)" />}
+          {!closing && (
+            <input
+              className={inputClass}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="New wording (leave empty to keep it)"
+            />
+          )}
           {!closing && <DateTimeInput day={due} time={dueTime} onDay={setDue} onTime={setDueTime} dayLabel="Due" />}
         </div>
       ) : (
@@ -261,10 +337,14 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
         <Button disabled={resolve.isPending} onClick={accept}>
           {editing ? "Save" : verb}
         </Button>
-        {!editing && (
-          <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
-        )}
-        <IconAction icon="close" boxed label="Dismiss suggestion" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))} />
+        {!editing && <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />}
+        <IconAction
+          icon="close"
+          boxed
+          label="Dismiss suggestion"
+          disabled={resolve.isPending}
+          onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}
+        />
       </div>
       {resolve.error && <p className="mt-2 text-sm text-danger">{resolve.error.message}</p>}
     </Card>
