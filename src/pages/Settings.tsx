@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useCreateSession, useSessions } from "../api/queries";
+import { useApp, useCreateSession, useSessions } from "../api/queries";
 import { VoiceControls } from "../components/VoiceControls";
 import { Glossary } from "../components/Glossary";
 import { Button, Card, SectionHead, Segmented, Status, SwitchRow } from "../components/ui";
@@ -19,6 +19,7 @@ export default function SettingsPage() {
       <Voice />
       <DebriefOffers />
       <WebLookups />
+      <Reminders />
       <GuidedSetup />
       <About />
     </div>
@@ -141,6 +142,39 @@ function WebLookups() {
           onChange={(v) => update.mutate({ web_lookups: v })}
         />
         {s.web_lookups && <RegionField key={s.support_region} saved={s.support_region} />}
+      </Card>
+    </section>
+  );
+}
+
+/** Morning and night notifications through ntfy; only shown when the server has ntfy set up. */
+function Reminders() {
+  const s = useSettings().data;
+  const on = useApp().data?.reminders;
+  const update = useUpdateSettings();
+  if (!s || !on) return null;
+  const row = (label: string, checked: boolean, at: string, onToggle: (on: boolean) => void, onTime: (at: string) => void) => (
+    <div className="flex items-center gap-3">
+      <div className="flex-1">
+        <SwitchRow label={label} checked={checked} onChange={onToggle} />
+      </div>
+      <input
+        type="time"
+        aria-label={`${label} time`}
+        className={`${inputClass} w-32`}
+        value={at}
+        disabled={!checked}
+        onChange={(e) => e.target.value && onTime(e.target.value)}
+      />
+    </div>
+  );
+  return (
+    <section className="space-y-2">
+      <SectionHead title="Reminders" />
+      <Card className="space-y-3">
+        <p className="text-sm text-muted">Sends what's due (check-ins and commitments), only when something is.</p>
+        {row("Morning", s.morning_reminder, s.morning_reminder_at, (v) => update.mutate({ morning_reminder: v }), (v) => update.mutate({ morning_reminder_at: v }))}
+        {row("Night", s.night_reminder, s.night_reminder_at, (v) => update.mutate({ night_reminder: v }), (v) => update.mutate({ night_reminder_at: v }))}
       </Card>
     </section>
   );

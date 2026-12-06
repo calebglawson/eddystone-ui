@@ -14,6 +14,10 @@ export interface AppInfo {
    * APIContract identifies the API's JSON types; see contract.go.
    */
   api_contract: string;
+  /**
+   * Reminders says ntfy is configured, so Settings offers the reminder times.
+   */
+  reminders: boolean;
 }
 /**
  * SessionDetail is a session with everything shown on its page.

@@ -553,6 +553,14 @@ export interface Settings {
    * SupportRegion is a city or region the user typed, sent only with find_support lookups.
    */
   support_region: string;
+  /**
+   * Morning and night reminders send the due digest at their "HH:MM" times when switched on.
+   * An empty MorningReminderAt means the config's reminder_time.
+   */
+  morning_reminder: boolean;
+  morning_reminder_at: string;
+  night_reminder: boolean;
+  night_reminder_at: string;
 }
 /**
  * SettingsUpdate changes the fields that are set. VoiceMode can't go back to unchosen.
@@ -567,6 +575,10 @@ export interface SettingsUpdate {
   time_zone: string | null;
   web_lookups: boolean | null;
   support_region: string | null;
+  morning_reminder: boolean | null;
+  morning_reminder_at: string | null;
+  night_reminder: boolean | null;
+  night_reminder_at: string | null;
 }
 
 //////////
