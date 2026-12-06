@@ -4,7 +4,8 @@ import { Link } from "react-router-dom";
 import { useAddRep, useDeleteRep, useGoals, usePatchCommitment, useReps, useSetTargetReps, useSkillTitle } from "../api/queries";
 import type { Commitment } from "../api/types";
 import { Button, Card, ShowMore, Status } from "./ui";
-import { formatDay, formatDayTime, inputClass, isOverdue } from "../format";
+import { formatDay, inputClass, overdueEdge } from "../format";
+import { DueBadge } from "./Due";
 import { DateTimeInput } from "./DateTimeInput";
 
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
@@ -42,7 +43,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
 
   if (hidden.has(`commitment:${c.id}`)) return null;
   return (
-    <Card id={`c-${c.id}`} className={c.status === "proposed" ? "border-water bg-water-soft/40" : ""}>
+    <Card id={`c-${c.id}`} className={c.status === "proposed" ? "border-water bg-water-soft/40" : overdueEdge(c)}>
       <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs uppercase tracking-wide text-muted">
         <span className="whitespace-nowrap">{c.status === "proposed" ? "Suggested commitment" : c.status}</span>
         {c.skill_slug && (
@@ -50,11 +51,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
             {skillTitle(c.skill_slug)}
           </Link>
         )}
-        {c.due_on && (
-          <span className={`whitespace-nowrap normal-case ${isOverdue(c) ? "font-medium text-danger" : ""}`}>
-            {isOverdue(c) ? "overdue · " : ""}due {formatDayTime(c.due_on, c.due_time)}
-          </span>
-        )}
+        <DueBadge c={c} />
         {goal && (
           <Link to="/trying" className="normal-case underline">
             goal: {goal.title}

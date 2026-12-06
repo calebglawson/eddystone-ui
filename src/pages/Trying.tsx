@@ -4,8 +4,9 @@ import { useCommitments, useCreateCommitment, useGoals, useLibrary, useSaveGoal 
 import type { Commitment, Goal } from "../api/types";
 import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
-import { Button, Card, SectionHead, ShowMore, Status } from "../components/ui";
-import { byDue, inputClass } from "../format";
+import { Button, Card, SectionHead, Segmented, ShowMore, Status } from "../components/ui";
+import { GoalDueBadge } from "../components/Due";
+import { byDue, dueState, inputClass, OVERDUE_EDGE } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { useNarrow } from "../lib/useMedia";
 
@@ -14,10 +15,18 @@ import { useNarrow } from "../lib/useMedia";
  * then each active goal with its active commitments, then commitments tied to no active goal.
  * Finished and dropped items are collapsed so the page stays about what's current.
  */
+type Order = "goal" | "due";
+const orderKey = "eddystone.trying.order";
+
 export default function TryingPage() {
   const goals = useGoals();
   const commitments = useCommitments();
   const [showClosed, setShowClosed] = useState(false);
+  const [order, setOrder] = useState<Order>(() => (localStorage.getItem(orderKey) === "due" ? "due" : "goal"));
+  const pickOrder = (o: Order) => {
+    localStorage.setItem(orderKey, o);
+    setOrder(o);
+  };
   const gs = goals.data ?? [];
   const cs = commitments.data ?? [];
 
@@ -41,11 +50,48 @@ export default function TryingPage() {
 
       <AddBar />
 
-      {activeGoals.map((g) => (
-        <GoalSection key={g.id} goal={g} focused={focused} active={active.filter((c) => c.goal_id === g.id)} closed={closedCommitments.filter((c) => c.goal_id === g.id)} />
-      ))}
+      {/* Without goals both orders are the same list. */}
+      {activeGoals.length > 0 && active.length > 1 && (
+        <Segmented<Order>
+          label="Order"
+          value={order}
+          options={[
+            ["goal", "By goal"],
+            ["due", "By due date"],
+          ]}
+          onChange={pickOrder}
+        />
+      )}
 
-      {unlinked.length > 0 && (
+      {order === "due" && activeGoals.length > 0 ? (
+        <>
+          {active.length > 0 && (
+            <section className="space-y-3">
+              <SectionHead title="Trying now" />
+              {active.map((c) => (
+                <CommitmentCard key={c.id} commitment={c} />
+              ))}
+            </section>
+          )}
+          {/* Goals with nothing active stay visible, so switching order doesn't hide them. */}
+          {activeGoals.some((g) => !active.some((c) => c.goal_id === g.id)) && (
+            <section className="space-y-3">
+              <SectionHead title="Goals with nothing active" />
+              {activeGoals
+                .filter((g) => !active.some((c) => c.goal_id === g.id))
+                .map((g) => (
+                  <GoalSection key={g.id} goal={g} focused={focused} active={[]} closed={closedCommitments.filter((c) => c.goal_id === g.id)} />
+                ))}
+            </section>
+          )}
+        </>
+      ) : (
+        activeGoals.map((g) => (
+          <GoalSection key={g.id} goal={g} focused={focused} active={active.filter((c) => c.goal_id === g.id)} closed={closedCommitments.filter((c) => c.goal_id === g.id)} />
+        ))
+      )}
+
+      {order === "goal" && unlinked.length > 0 && (
         <section className="space-y-3">
           <SectionHead title={<>{activeGoals.length > 0 ? "Not tied to a goal" : "Trying now"}</>} />
           {unlinked.map((c) => (
@@ -82,9 +128,11 @@ function GoalSection({ goal, active, closed, focused }: { goal: Goal; active: Co
   if (!(open ?? (!narrow || active.some((c) => c.id === focused))))
     return (
       <button type="button" aria-expanded={false} onClick={() => setOpen(true)} className="block w-full text-left">
-        <Card className="flex items-center justify-between gap-3 hover:border-water">
+        <Card className={`flex items-center justify-between gap-3 hover:border-water ${active.some((c) => dueState(c) === "overdue") ? OVERDUE_EDGE : ""}`}>
           <span className="min-w-0">
-            <span className="block text-xs uppercase tracking-wide text-muted">Goal</span>
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs uppercase tracking-wide text-muted">
+              Goal <GoalDueBadge commitments={active} />
+            </span>
             <span className="block truncate font-medium">{goal.title}</span>
           </span>
           <span className="shrink-0 text-xs text-muted">
@@ -100,7 +148,7 @@ function GoalSection({ goal, active, closed, focused }: { goal: Goal; active: Co
           ‹ Collapse
         </button>
       )}
-      <GoalCard goal={goal}>
+      <GoalCard goal={goal} active={active}>
         {closed.length > 0 && (
           <p className="mt-2 text-xs text-muted">
             {closed.filter((c) => c.status === "done").length} done, {closed.filter((c) => c.status === "dropped").length} dropped toward this goal

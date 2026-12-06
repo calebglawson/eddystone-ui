@@ -57,6 +57,21 @@ export function isOverdue(c: { status: string; due_on: string | null; due_time?:
   return new Date(y, m - 1, d, h, min) < new Date();
 }
 
+/** How urgent an active commitment is: past due, due within the next two days (today included), or neither. */
+export type DueState = "overdue" | "soon" | null;
+export function dueState(c: { status: string; due_on: string | null; due_time?: string | null }): DueState {
+  if (isOverdue(c)) return "overdue";
+  if (c.status !== "active" || !c.due_on) return null;
+  const soon = new Date();
+  soon.setDate(soon.getDate() + 2);
+  const limit = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, "0")}-${String(soon.getDate()).padStart(2, "0")}`;
+  return c.due_on <= limit ? "soon" : null;
+}
+
+/** Left edge that marks an overdue row or card (or a goal with one under it) at a glance; a shadow, so nothing shifts. */
+export const OVERDUE_EDGE = "shadow-[inset_4px_0_0_var(--color-danger)]";
+export const overdueEdge = (c: Parameters<typeof dueState>[0]) => (dueState(c) === "overdue" ? OVERDUE_EDGE : "");
+
 type Due = { due_on: string | null; due_time?: string | null; created_at: string };
 /** A day with no time sorts after the timed ones that day, as it's due by the end of it. */
 const dueKey = (c: Due) => (c.due_on ? `${c.due_on} ${c.due_time ?? "99"}` : "9999");

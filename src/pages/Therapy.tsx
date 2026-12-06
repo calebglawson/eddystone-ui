@@ -5,7 +5,8 @@ import { useAddTherapyItem, useDeleteTherapyItem, useTherapyItems, useUpdateTher
 import type { TherapyItem } from "../api/types";
 import { DictatedTextarea, DictationButton } from "../components/Dictation";
 import { insertAt } from "../lib/text";
-import { Button, Markdown, ShowMore, Status } from "../components/ui";
+import { Button, Card, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
+import { canRecord } from "../lib/record";
 import { buttonClass, dayOf, firstSentence, formatDay, inputClass, localToday } from "../format";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
 import { useHashTarget } from "../lib/focus";
@@ -34,6 +35,7 @@ export default function TherapyPage() {
         </ul>
       )}
       <Summary />
+      <AfterSession />
       {done.length > 0 && (
         <section className="space-y-2">
           <ShowMore open={showDone} onToggle={() => setShowDone(!showDone)}>
@@ -150,6 +152,26 @@ const daysAgo = (n: number) => {
   d.setDate(d.getDate() - n);
   return dayOf(d.toISOString());
 };
+
+/** Points to recording and import, so what came up in therapy reaches Eddy. */
+function AfterSession() {
+  return (
+    <Card className="space-y-3">
+      <SectionHead title="After your session" />
+      <p className="text-sm text-muted">Record the session or import a transcript or your notes, and Eddy can pick up what came up there.</p>
+      <div className="flex flex-wrap gap-2">
+        {canRecord && (
+          <Link to="/record" className={buttonClass()}>
+            Record a session
+          </Link>
+        )}
+        <Link to="/you/history" className={buttonClass(canRecord ? "ghost" : "primary")}>
+          Import a transcript or notes
+        </Link>
+      </div>
+    </Card>
+  );
+}
 
 /** A Markdown summary for a date range, to download, or preview and print (or save as PDF). */
 function Summary() {

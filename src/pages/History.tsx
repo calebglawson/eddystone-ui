@@ -8,13 +8,7 @@ import { buttonClass, formatDayTime, formatMonth, inputClass } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { deferDelete, useHidden } from "../lib/undo";
 import type { Doc } from "../api/types";
-
-// Recording captures another tab's audio, which only desktop Chromium browsers support.
-const canRecord =
-  typeof navigator !== "undefined" &&
-  /Chrome\//.test(navigator.userAgent) &&
-  !/Mobi|Android/.test(navigator.userAgent) &&
-  typeof navigator.mediaDevices?.getDisplayMedia === "function";
+import { canRecord } from "../lib/record";
 
 type Kind = "recorded" | "transcript" | "conversation" | "note";
 const docKind = (d: Doc): Kind =>

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useCommitments, useSaveGoal } from "../api/queries";
-import type { Goal, GoalPatch } from "../api/types";
-import { formatDayTime, inputClass } from "../format";
+import type { Commitment, Goal, GoalPatch } from "../api/types";
+import { dueState, formatDayTime, inputClass, OVERDUE_EDGE } from "../format";
+import { GoalDueBadge } from "./Due";
 import { DateTimeInput } from "./DateTimeInput";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
 import { useTell } from "../lib/cardActions";
@@ -15,7 +16,8 @@ const statusLabel: Record<Goal["status"], string> = {
 };
 
 /** A goal: accept or dismiss when suggested, edit, and mark achieved or dropped. */
-export function GoalCard({ goal: g, children }: { goal: Goal; children?: React.ReactNode }) {
+/** active: the goal's active commitments, to flag what's overdue or due soon under it. */
+export function GoalCard({ goal: g, active = [], children }: { goal: Goal; active?: Commitment[]; children?: React.ReactNode }) {
   const save = useSaveGoal();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(g.title);
@@ -34,10 +36,11 @@ export function GoalCard({ goal: g, children }: { goal: Goal; children?: React.R
   if (hidden.has(`goal:${g.id}`)) return null;
 
   return (
-    <Card className={g.status === "proposed" ? "border-water bg-water-soft/40" : ""}>
-      <div className="mb-1 flex items-center gap-2 text-xs uppercase tracking-wide text-muted">
+    <Card className={g.status === "proposed" ? "border-water bg-water-soft/40" : active.some((c) => dueState(c) === "overdue") ? OVERDUE_EDGE : ""}>
+      <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs uppercase tracking-wide text-muted">
         <span>{statusLabel[g.status]}</span>
         {g.target_on && <span className="normal-case">by {formatDayTime(g.target_on, g.target_time)}</span>}
+        <GoalDueBadge commitments={active} />
       </div>
       {editing ? (
         <div className="space-y-2">

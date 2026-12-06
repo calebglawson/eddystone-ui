@@ -9,7 +9,8 @@ import { GoalCard } from "../components/GoalCard";
 import { SuggestionCard } from "../components/SuggestionCard";
 import { SessionRow } from "../components/SessionRow";
 import { Button, Card, SectionHead, Status } from "../components/ui";
-import { byDue, formatDateTime, formatDayTime, isOverdue } from "../format";
+import { byDue, dueState, formatDateTime, overdueEdge } from "../format";
+import { DueBadge } from "../components/Due";
 import type { Session } from "../api/types";
 import { useHidden } from "../lib/undo";
 
@@ -50,6 +51,9 @@ export default function Home() {
   const allSessions = (sessions.data ?? []).filter((s) => !hidden.has(`session:${s.id}`));
   const recent = allSessions.filter((s) => s !== inProgress).slice(0, HOME_ROWS);
   const trying = (active.data ?? []).filter((c) => !hidden.has(`commitment:${c.id}`)).sort(byDue);
+  // Every overdue and due-soon one shows (they sort first), and at least HOME_ROWS.
+  const urgent = trying.filter((c) => dueState(c)).length;
+  const overdue = trying.filter((c) => dueState(c) === "overdue").length;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-12">
@@ -123,17 +127,23 @@ export default function Home() {
 
       {trying.length > 0 && (
         <section>
-          <SectionHead className="mb-2" title="Things you're trying" to="/trying" more={`All ${trying.length}`} />
-          <div className="divide-y divide-line rounded-xl border border-line bg-card">
-            {trying.slice(0, HOME_ROWS).map((c) => (
-              <Link key={c.id} to={`/trying#c-${c.id}`} className="flex items-baseline justify-between gap-3 px-4 py-3 hover:bg-water-soft/40">
+          <SectionHead
+            className="mb-2"
+            title={
+              <>
+                Things you're trying{overdue > 0 && <span className="text-danger"> · {overdue} overdue</span>}
+              </>
+            }
+            to="/trying"
+            more={`All ${trying.length}`}
+          />
+          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+            {trying.slice(0, Math.max(HOME_ROWS, urgent)).map((c) => (
+              <Link key={c.id} to={`/trying#c-${c.id}`} className={`flex items-baseline justify-between gap-3 px-4 py-3 hover:bg-water-soft/40 ${overdueEdge(c)}`}>
                 <p className="min-w-0 line-clamp-2 text-sm">{c.description}</p>
-                {c.due_on && (
-                  <span className={`shrink-0 text-xs ${isOverdue(c) ? "font-medium text-danger" : "text-muted"}`}>
-                    {isOverdue(c) ? "Overdue · " : "Due "}
-                    {formatDayTime(c.due_on, c.due_time)}
-                  </span>
-                )}
+                <span className="shrink-0">
+                  <DueBadge c={c} />
+                </span>
               </Link>
             ))}
           </div>
