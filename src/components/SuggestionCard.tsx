@@ -5,7 +5,7 @@ import { RatingPicker } from "./CommitmentCard";
 import { DictatedTextarea } from "./Dictation";
 import { formatDayTime, inputClass } from "../format";
 import { DateTimeInput } from "./DateTimeInput";
-import { Button, Card } from "./ui";
+import { Button, Card, CardTitle, IconAction } from "./ui";
 import { deferDelete, useHidden } from "../lib/undo";
 import { useTell } from "../lib/cardActions";
 
@@ -58,7 +58,7 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
   };
   return (
     <Card className="border-water bg-water-soft/40">
-      <div className="mb-1 text-xs uppercase tracking-wide text-muted">{heading}</div>
+      <CardTitle>{heading}</CardTitle>
       {editing ? (
         <div className="grid gap-2 sm:grid-cols-2">
           {FIELDS[kind].map(([k, label]) => (
@@ -88,9 +88,7 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
           {editing ? "Save" : kind === "person" && !s.person_id ? "Add" : "Save"}
         </Button>
         {!editing && (
-          <Button variant="ghost" onClick={() => setEditing(true)}>
-            Edit
-          </Button>
+          <IconAction icon="pencil" label="Edit" onClick={() => setEditing(true)} />
         )}
         <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}>
           Dismiss
@@ -140,7 +138,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
 
   return (
     <Card className="border-water bg-water-soft/40">
-      <div className="mb-1 text-xs uppercase tracking-wide text-muted">Add to {where}?</div>
+      <CardTitle>Add to {where}?</CardTitle>
       {editing ? (
         s.kind === "about" ? (
           <textarea className={inputClass} rows={3} value={about} onChange={(e) => setAbout(e.target.value)} />
@@ -167,9 +165,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
           {editing ? "Save and add" : "Add"}
         </Button>
         {!editing && (
-          <Button variant="ghost" onClick={() => setEditing(true)}>
-            Edit
-          </Button>
+          <IconAction icon="pencil" label="Edit" onClick={() => setEditing(true)} />
         )}
         <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}>
           Dismiss
@@ -221,7 +217,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
   const closing = ch.status !== null;
   return (
     <Card className="border-water bg-water-soft/40">
-      <div className="mb-1 text-xs uppercase tracking-wide text-muted">{heading}</div>
+      <CardTitle>{heading}</CardTitle>
       <p className="text-sm font-medium">{current}</p>
       {editing ? (
         <div className="mt-2 space-y-2">
@@ -270,9 +266,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
           {editing ? "Save" : verb}
         </Button>
         {!editing && (
-          <Button variant="ghost" onClick={() => setEditing(true)}>
-            Edit
-          </Button>
+          <IconAction icon="pencil" label="Edit" onClick={() => setEditing(true)} />
         )}
         <Button variant="ghost" disabled={resolve.isPending} onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}>
           Dismiss

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAddRep, useDeleteRep, useGoals, usePatchCommitment, useReps, useSetTargetReps, useSkillTitle } from "../api/queries";
 import type { Commitment } from "../api/types";
-import { Button, Card, ShowMore, Status } from "./ui";
+import { Button, Card, IconAction, ShowMore, Status } from "./ui";
 import { formatDay, inputClass, overdueEdge } from "../format";
 import { DueBadge } from "./Due";
 import { DateTimeInput } from "./DateTimeInput";
@@ -44,16 +44,16 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   if (hidden.has(`commitment:${c.id}`)) return null;
   return (
     <Card id={`c-${c.id}`} className={c.status === "proposed" ? "border-water bg-water-soft/40" : overdueEdge(c)}>
-      <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs uppercase tracking-wide text-muted">
-        <span className="whitespace-nowrap">{c.status === "proposed" ? "Suggested commitment" : c.status}</span>
+      <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+        <span className="whitespace-nowrap">{c.status === "proposed" ? "Suggested commitment" : c.status[0].toUpperCase() + c.status.slice(1)}</span>
         {c.skill_slug && (
-          <Link to={`/library/${c.skill_slug}`} className="text-water normal-case underline">
+          <Link to={`/library/${c.skill_slug}`} className="text-water underline">
             {skillTitle(c.skill_slug)}
           </Link>
         )}
         <DueBadge c={c} />
         {goal && (
-          <Link to="/trying" className="normal-case underline">
+          <Link to="/trying" className="underline">
             goal: {goal.title}
           </Link>
         )}
@@ -89,9 +89,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
       {c.status === "proposed" && !editing && (
         <div className="mt-3 flex gap-2">
           <Button onClick={() => decide({ id: c.id, status: "active" })}>Accept</Button>
-          <Button variant="ghost" onClick={() => setEditing(true)}>
-            Edit
-          </Button>
+          <IconAction icon="pencil" label="Edit" onClick={() => setEditing(true)} />
           <Button variant="ghost" onClick={() => drop("Dismissed suggestion")}>
             Dismiss
           </Button>
@@ -103,9 +101,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
       {c.status === "active" && !editing && !followUp && (
         <div className="mt-3 flex gap-2">
           <Button onClick={() => setFollowUp(true)}>Record how it went</Button>
-          <Button variant="ghost" onClick={() => setEditing(true)}>
-            Edit
-          </Button>
+          <IconAction icon="pencil" label="Edit" onClick={() => setEditing(true)} />
           <Button variant="ghost" onClick={() => drop("Dropped")}>
             Drop
           </Button>
@@ -222,9 +218,7 @@ function Practice({ commitment: c }: { commitment: Commitment }) {
             <li key={r.id} className="flex items-baseline gap-2">
               <span className="shrink-0 text-xs text-muted">{formatDay(r.done_on)}</span>
               <span className="min-w-0 flex-1">{r.note_md || <span className="text-muted">No note</span>}</span>
-              <button type="button" className="min-h-8 shrink-0 text-xs text-muted underline" onClick={() => deferDelete("Deleted rep", [`rep:${r.id}`], () => del.mutate(r.id))}>
-                Delete
-              </button>
+              <IconAction icon="trash" label="Delete rep" onClick={() => deferDelete("Deleted rep", [`rep:${r.id}`], () => del.mutate(r.id))} />
             </li>
           ))}
         </ul>

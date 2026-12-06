@@ -29,7 +29,7 @@ export function Overlaps() {
       <p className="text-sm text-muted">Skills that cover the same ground. Merging writes one combined draft above; nothing changes until you approve it.</p>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="ghost" className="min-h-10" disabled={find.isPending} onClick={() => find.mutate()}>
-          {find.isPending ? "Looking…" : list.length ? "Look again" : "Find overlapping skills"}
+          {find.isPending ? "Looking…" : list.length ? "Look again" : "Find"}
         </Button>
         {find.data && list.length === 0 && <span className="text-sm text-muted">No overlaps found.</span>}
       </div>

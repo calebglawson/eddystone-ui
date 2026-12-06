@@ -5,7 +5,7 @@ import { useAddTherapyItem, useDeleteTherapyItem, useTherapyItems, useUpdateTher
 import type { TherapyItem } from "../api/types";
 import { DictatedTextarea, DictationButton } from "../components/Dictation";
 import { insertAt } from "../lib/text";
-import { Button, Card, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
+import { Button, Card, IconAction, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
 import { canRecord } from "../lib/record";
 import { buttonClass, dayOf, firstSentence, formatDay, inputClass, localToday } from "../format";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
@@ -117,18 +117,14 @@ function Item({ item: t }: { item: TherapyItem }) {
             </Link>
           )}
           {editing === null && (
-            <button type="button" className="min-h-8 underline" onClick={() => setEditing(t.body_md)}>
-              Edit
-            </button>
+            <IconAction icon="pencil" label="Edit" onClick={() => setEditing(t.body_md)} />
           )}
           {isOpen && (
             <button type="button" className="min-h-8 underline" onClick={() => setStatus("dropped", "Dropped")}>
               Drop
             </button>
           )}
-          <button type="button" className="min-h-8 underline" onClick={() => deferDelete(`Deleted "${firstSentence(t.body_md)}"`, [`therapy:${t.id}`], () => del.mutate(t.id))}>
-            Delete
-          </button>
+          <IconAction icon="trash" label="Delete" onClick={() => deferDelete(`Deleted "${firstSentence(t.body_md)}"`, [`therapy:${t.id}`], () => del.mutate(t.id))} />
         </p>
         <Status error={update.error ?? del.error} />
       </div>

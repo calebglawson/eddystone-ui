@@ -4,9 +4,9 @@
   /* Each color is light-dark(light, dark): it follows color-scheme, which follows the system unless data-theme picks one. */
   --color-ink: light-dark(#24302e, #e3e8e6);
   --color-muted: light-dark(#5f6f6c, #9aaaa6);
-  --color-paper: light-dark(#f6f4ef, #121817);
-  --color-card: light-dark(#fffdf9, #1a2220);
-  --color-line: light-dark(#e2ddd2, #2c3734);
+  --color-paper: light-dark(#f3f6f6, #121817);
+  --color-card: light-dark(#ffffff, #1a2220);
+  --color-line: light-dark(#d9e1e0, #2c3734);
   --color-water: light-dark(#2f6f6a, #6cc0b5);
   --color-water-soft: light-dark(#dcebe8, #1f3532);
   /* Chart marks: passes the dataviz validator (chroma, contrast) on the card surface; the brand teal reads gray. */
@@ -15,9 +15,9 @@
   --color-danger: light-dark(#b91c1c, #f28b82);
   --color-warn: light-dark(#b45309, #f0b45a);
   /* Chart backgrounds: alternating score bands and the hover rule. */
-  --color-band-a: light-dark(#f1eee7, #1d2624);
-  --color-band-b: light-dark(#f8f6f1, #172020);
-  --color-rule: light-dark(#c9c2b4, #4a5a56);
+  --color-band-a: light-dark(#edf2f1, #1d2624);
+  --color-band-b: light-dark(#f6f9f8, #172020);
+  --color-rule: light-dark(#bfcac8, #4a5a56);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 

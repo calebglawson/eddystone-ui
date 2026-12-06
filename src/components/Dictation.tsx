@@ -3,6 +3,7 @@ import { cancel, finishNow, startOnce } from "../voice/dictation";
 import { useDictation, useVoiceStatus } from "../voice/hooks";
 import { inputClass } from "../format";
 import { insertAt } from "../lib/text";
+import { Icon } from "./icons";
 
 function elapsed(since: number | null) {
   if (!since) return "";
@@ -24,15 +25,26 @@ export function DictationButton({ owner, onText, compact = false }: { owner: str
   if (!status.data?.dictation) return null;
 
   const busy = mine && d.phase !== "off" && d.phase !== "error";
-  const label = compact
-    ? busy
-      ? "Finish"
-      : "Dictate"
-    : !mine
+  if (compact) {
+    // Beside a text box: a square icon button like attach and send, so the box keeps its width.
+    const recording = mine && d.phase === "recording";
+    return (
+      <button
+        type="button"
+        aria-label={busy ? "Stop dictation" : "Start dictation"}
+        title={busy ? "Click to finish now (Esc cancels)" : "Dictate (stops by itself when you pause)"}
+        onClick={() => (busy ? finishNow() : startOnce(owner, onText))}
+        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${recording ? "animate-pulse border-red-600 text-red-600" : busy ? "border-water bg-water-soft text-water" : "border-line hover:bg-water-soft"}`}
+      >
+        <Icon name={busy ? "stop" : "mic"} />
+      </button>
+    );
+  }
+  const label = !mine
     ? "Dictate"
     : { off: "Dictate", starting: "Starting mic…", listening: "Listening…", recording: `Recording ${elapsed(d.startedAt)}`, transcribing: "Transcribing…", error: "Dictate" }[d.phase];
   return (
-    <span className={`inline-flex items-center gap-2 ${compact ? "shrink-0 text-sm" : "text-xs"}`}>
+    <span className="inline-flex items-center gap-2 text-xs">
       <button
         type="button"
         aria-label={busy ? "Stop dictation" : "Start dictation"}
@@ -43,8 +55,8 @@ export function DictationButton({ owner, onText, compact = false }: { owner: str
         <span className={`h-2 w-2 rounded-full ${mine && d.phase === "recording" ? "animate-pulse bg-red-600" : "bg-water"}`} />
         {label}
       </button>
-      {!compact && mine && d.phase === "transcribing" && <WakingHint />}
-      {!compact && mine && d.phase === "error" && <span className="text-danger">{d.error}</span>}
+      {mine && d.phase === "transcribing" && <WakingHint />}
+      {mine && d.phase === "error" && <span className="text-danger">{d.error}</span>}
     </span>
   );
 }

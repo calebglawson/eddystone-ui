@@ -4,7 +4,7 @@ import { useDeleteTimelineEvent, useMemory, useProfile, useReshapeAbout, useSave
 import { IdentityFields, IdentityLine, PeopleSection } from "../components/People";
 import { PersonalitySection } from "../components/PersonalitySection";
 import type { Identity, TimelineEvent, TimelineInput } from "../api/types";
-import { Button, Card, Clamped, Markdown, SectionHead, Status } from "../components/ui";
+import { Button, Card, Clamped, IconAction, Markdown, SectionHead, Status } from "../components/ui";
 import { formatDateTime, formatDayTime, inputClass } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { deferDelete, useHidden } from "../lib/undo";
@@ -35,9 +35,7 @@ function MemorySection() {
       <div className="mb-2 flex items-center justify-between">
         <SectionHead title="Eddy's notes" />
         {draft === null && (
-          <Button variant="ghost" onClick={() => setDraft(m.body_md)}>
-            Edit
-          </Button>
+          <IconAction icon="pencil" label="Edit Eddy's notes" onClick={() => setDraft(m.body_md)} />
         )}
       </div>
       <p className="mb-2 text-sm text-muted">
@@ -93,9 +91,7 @@ function AboutYou() {
       <div className="mb-2 flex items-center justify-between">
         <SectionHead title="About you" />
         {draft === null && (
-          <Button variant="ghost" onClick={edit}>
-            Edit
-          </Button>
+          <IconAction icon="pencil" label="Edit about you" onClick={edit} />
         )}
       </div>
       {draft === null ? (
@@ -192,8 +188,8 @@ function Timeline() {
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <SectionHead title="Life timeline" />
         {!editing && (
-          <Button variant="ghost" onClick={() => setEditing(emptyEvent)}>
-            Add event
+          <Button variant="ghost" aria-label="Add event" onClick={() => setEditing(emptyEvent)}>
+            Add
           </Button>
         )}
       </div>
@@ -220,12 +216,8 @@ function Timeline() {
               </div>
               {e.body_md && <Markdown>{e.body_md}</Markdown>}
               <div className="mt-1 flex gap-2">
-                <Button variant="link" onClick={() => setEditing(e)}>
-                  Edit
-                </Button>
-                <Button variant="link" onClick={() => deferDelete(`Deleted "${e.title}"`, [`timeline:${e.id}`], () => del.mutate(e.id))}>
-                  Delete
-                </Button>
+                <IconAction icon="pencil" label={`Edit “${e.title}”`} onClick={() => setEditing(e)} />
+                <IconAction icon="trash" label={`Delete “${e.title}”`} onClick={() => deferDelete(`Deleted "${e.title}"`, [`timeline:${e.id}`], () => del.mutate(e.id))} />
               </div>
             </Card>
             )}

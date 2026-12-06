@@ -10,7 +10,7 @@ const pill: Record<Exclude<DueState, null>, string> = {
 
 /** The one look for urgency, used for commitments and for goals with something urgent under them. */
 function DuePill({ state, children }: { state: Exclude<DueState, null>; children: ReactNode }) {
-  return <span className={`inline-block whitespace-nowrap rounded-full border px-2 text-xs font-medium normal-case tracking-normal ${pill[state]}`}>{children}</span>;
+  return <span className={`inline-block whitespace-nowrap rounded-full border px-2 text-xs font-medium ${pill[state]}`}>{children}</span>;
 }
 
 /** A commitment's due date, with an Overdue or Due soon pill when it's urgent. */
@@ -19,7 +19,7 @@ export function DueBadge({ c }: { c: Dated }) {
   const state = dueState(c);
   const when = formatDayTime(c.due_on, c.due_time);
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs normal-case">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs">
       {state && <DuePill state={state}>{state === "overdue" ? "Overdue" : "Due soon"}</DuePill>}
       <span className={state === "overdue" ? "text-danger" : "text-muted"}>due {when}</span>
     </span>

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { Icon } from "./icons";
 import { buttonClass, linkClass, type Variant } from "../format";
 
 // react-markdown is a large share of the bundle, so it loads on first use; until then the raw text shows.
@@ -63,6 +64,27 @@ export function Card({ children, className = "", id }: { children: ReactNode; cl
 
 export function Button({ variant = "primary", className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   return <button type="button" {...props} className={buttonClass(variant, className)} />;
+}
+
+/** A card's question or purpose, the line to read first ("Add to the glossary?"). */
+export function CardTitle({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`mb-1 text-sm font-medium text-ink ${className}`}>{children}</div>;
+}
+
+/** Edit or Delete on a row or card, as a pencil or trash icon; label names what it acts on ("Edit Sam"). */
+export function IconAction({ icon, label, onClick, disabled }: { icon: "pencil" | "trash"; label: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-water-soft hover:text-ink disabled:opacity-40"
+    >
+      <Icon name={icon} />
+    </button>
+  );
 }
 
 /** A file picker that looks like a button, with the chosen file names beside it. */

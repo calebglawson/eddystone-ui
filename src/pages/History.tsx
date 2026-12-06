@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useDeleteDocument, useDocuments, useFinishRecording, useResummarize, useTranscriptSpeakers, useUploadDocuments } from "../api/queries";
 import { ConsentCheckbox } from "../components/Consent";
 import { useRecorder } from "../voice/hooks";
-import { Button, Card, Checkbox, Chip, FileButton, SectionHead, Status } from "../components/ui";
+import { Button, Card, Checkbox, Chip, FileButton, IconAction, SectionHead, Status } from "../components/ui";
 import { buttonClass, formatDayTime, formatMonth, inputClass } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { deferDelete, useHidden } from "../lib/undo";
@@ -118,9 +118,7 @@ export default function HistoryPage() {
                       {resummarize.isPending && resummarize.variables === d.id ? "Retrying…" : "Retry"}
                     </Button>
                   )}
-                  <Button variant="link" onClick={() => deferDelete(`Deleted "${d.title}"`, [`doc:${d.id}`], () => del.mutate(d.id))}>
-                    Delete
-                  </Button>
+                  <IconAction icon="trash" label={`Delete “${d.title}”`} onClick={() => deferDelete(`Deleted "${d.title}"`, [`doc:${d.id}`], () => del.mutate(d.id))} />
                 </div>
               </Card>
             </li>
@@ -165,13 +163,15 @@ function ImportNotes() {
       <SectionHead title="Import notes" />
       <p className="text-xs text-muted">Your own notes as Markdown or text files, or pictures such as a photo of a journal page. You can choose several at once.</p>
       <FileButton key={formKey} multiple accept=".md,.txt,image/*" label="Choose files…" files={files} onFiles={choose} />
-      <label className="block text-sm">
-        Date {files.length > 1 && <span className="text-xs text-muted">(applies to all; leave empty to use a date in each file name)</span>}
-        <input type="date" className={`${inputClass} mt-1`} value={date} onChange={(e) => setDate(e.target.value)} />
-      </label>
-      <Button variant="ghost" disabled={files.length === 0 || upload.isPending} onClick={submit}>
-        {upload.isPending ? "Importing…" : `Import ${files.length || ""} note${files.length === 1 ? "" : "s"}`}
-      </Button>
+      <div className="flex items-end gap-2">
+        <label className="block min-w-0 flex-1 text-sm">
+          Date {files.length > 1 && <span className="text-xs text-muted">(applies to all; leave empty to use a date in each file name)</span>}
+          <input type="date" className={`${inputClass} mt-1`} value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
+        <Button variant="ghost" className="shrink-0" disabled={files.length === 0 || upload.isPending} onClick={submit}>
+          {upload.isPending ? "Importing…" : `Import${files.length ? ` ${files.length}` : ""}`}
+        </Button>
+      </div>
       <Status error={upload.error} />
     </Card>
   );
@@ -284,7 +284,7 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
         <ConsentCheckbox checked={consent} onChange={setConsent} />
       )}
       <Button disabled={!file || !self || !consent || upload.isPending} onClick={submit}>
-        {upload.isPending ? "Importing…" : conversation ? "Import conversation" : "Import transcript"}
+        {upload.isPending ? "Importing…" : "Import"}
       </Button>
       <Status error={upload.error} />
     </Card>

@@ -745,7 +745,6 @@ export default function SessionPage() {
           onToggleComposer={micOn ? () => setTyping(!typing) : null}
           attach={attachButton}
           // Dictate sits in the bar's row rather than under the text box, so typing on a phone takes two rows, not three.
-          lead={composerOpen && !micOn && voice.data?.dictation ? <DictationButton compact owner="composer" onText={appendToDraft} /> : null}
           context={ended ? null : (liveContext ?? detail.data?.context ?? null)}
           waiting={!wide && waitingCount > 0 ? { count: waitingCount, onReview: reviewNext } : null}
           settings={
@@ -796,6 +795,7 @@ export default function SessionPage() {
                 }}
               />
             </div>
+            {!micOn && voice.data?.dictation && <DictationButton compact owner="composer" onText={appendToDraft} />}
             <button
               type="button"
               aria-label="Send"

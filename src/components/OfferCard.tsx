@@ -9,7 +9,7 @@ import { VOICE_SAMPLE, voiceLabel } from "../voice/labels";
 import { useUpdateSettings } from "../lib/settings";
 import { useTell } from "../lib/cardActions";
 import { inputClass } from "../format";
-import { Button, Card, Status } from "./ui";
+import { Button, Card, CardTitle, Status } from "./ui";
 
 /** A card Eddy showed: choose a read-aloud voice, open a questionnaire, or rate a feeling. */
 export function OfferCard({ offer, sessionId }: { offer: Offer; sessionId: number }) {
@@ -29,7 +29,7 @@ function VoiceOffer({ id }: { id: number }) {
   const current = chosen || readAloudVoice(status.data.default_voice);
   return (
     <Card className="border-water bg-water-soft/40">
-      <div className="mb-2 text-xs uppercase tracking-wide text-muted">Choose a voice</div>
+      <CardTitle className="mb-2">Choose a voice</CardTitle>
       <ul className="max-h-72 divide-y divide-line overflow-y-auto">
         {(voices.data ?? []).map((v) => {
           const key = `offer-${id}-${v}`;
@@ -68,7 +68,7 @@ function QuestionnaireOffer({ code, sessionId }: { code: string; sessionId: numb
   const def = useQuestionnaire(code);
   return (
     <Card className="border-water bg-water-soft/40">
-      <div className="mb-1 text-xs uppercase tracking-wide text-muted">Questionnaire</div>
+      <CardTitle>Questionnaire</CardTitle>
       <p className="text-sm font-medium">{def.data?.name ?? code}</p>
       <Link to={`/questionnaires/${code}?take=1&session=${sessionId}`} className="mt-2 inline-flex min-h-10 items-center text-sm text-water underline">
         Take it now ›

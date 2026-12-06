@@ -278,9 +278,13 @@ function ContractBanner() {
   if (!app.data || app.data.api_contract === API_CONTRACT) return null;
   return (
     <div role="alert" className="mb-6 rounded-lg border border-line border-l-4 border-l-danger bg-card p-3 text-sm">
-      <p className="font-medium">This UI doesn't match the API it's talking to.</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-medium">This page is out of date.</p>
+        <Button onClick={() => location.reload()}>Reload</Button>
+      </div>
       <p className="text-muted">
-        Some pages may fail. Put both repos on the same release (<code>scripts/update.sh</code> in eddystone), then rebuild and restart both.
+        Reload to get the current version. If this stays after a reload, the app and server are on different releases: run{" "}
+        <code>scripts/update.sh</code> in eddystone, then rebuild and restart both.
       </p>
     </div>
   );

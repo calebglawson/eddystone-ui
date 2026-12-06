@@ -6,7 +6,7 @@ import { GoalDueBadge } from "./Due";
 import { DateTimeInput } from "./DateTimeInput";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
 import { useTell } from "../lib/cardActions";
-import { Button, Card, Markdown } from "./ui";
+import { Button, Card, IconAction, Markdown } from "./ui";
 
 const statusLabel: Record<Goal["status"], string> = {
   proposed: "Suggested goal",
@@ -37,9 +37,9 @@ export function GoalCard({ goal: g, active = [], children }: { goal: Goal; activ
 
   return (
     <Card className={g.status === "proposed" ? "border-water bg-water-soft/40" : active.some((c) => dueState(c) === "overdue") ? OVERDUE_EDGE : ""}>
-      <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs uppercase tracking-wide text-muted">
+      <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
         <span>{statusLabel[g.status]}</span>
-        {g.target_on && <span className="normal-case">by {formatDayTime(g.target_on, g.target_time)}</span>}
+        {g.target_on && <span>by {formatDayTime(g.target_on, g.target_time)}</span>}
         <GoalDueBadge commitments={active} />
       </div>
       {editing ? (
@@ -105,9 +105,7 @@ export function GoalCard({ goal: g, active = [], children }: { goal: Goal; activ
           )}
           {(g.status === "proposed" || g.status === "active") && (
             <>
-              <Button variant="ghost" onClick={() => setEditing(true)}>
-                Edit
-              </Button>
+              <IconAction icon="pencil" label="Edit" onClick={() => setEditing(true)} />
               <Button
                 variant="ghost"
                 onClick={() =>

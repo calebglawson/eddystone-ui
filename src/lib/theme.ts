@@ -2,7 +2,7 @@ export type Theme = "system" | "light" | "dark";
 
 // index.html reads the same key before first paint; keep the two in step.
 const KEY = "eddystone.theme";
-const BAR = { light: "#f6f4ef", dark: "#121817" };
+const BAR = { light: "#f3f6f6", dark: "#121817" };
 
 export const readTheme = (): Theme => {
   const v = localStorage.getItem(KEY);

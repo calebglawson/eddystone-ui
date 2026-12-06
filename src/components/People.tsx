@@ -8,7 +8,7 @@ import { play } from "../voice/player";
 import { readAloudVoice } from "../voice/prefs";
 import { DictatedTextarea } from "./Dictation";
 import { SuggestionCard } from "./SuggestionCard";
-import { Button, Card, SectionHead, ShowMore, Status } from "./ui";
+import { Button, Card, IconAction, SectionHead, ShowMore, Status } from "./ui";
 
 /**
  * Saves, then speaks the name the way sessions will: the server swaps in the saved
@@ -129,7 +129,7 @@ export function PeopleSection() {
   const people = usePeople();
   const del = useDeletePerson();
   const find = useFindPeople();
-  // Only what "Find people in my sessions" just turned up shows here; every waiting card is on Home.
+  // Only what "Find in my sessions" just turned up shows here; every waiting card is on Home.
   const pending = (useSuggestions({ status: "proposed" }).data ?? []).filter((s) => s.kind === "person" && find.data?.some((f) => f.id === s.id));
   const hidden = useHidden();
   const [editing, setEditing] = useState<(PersonInput & { id?: number }) | null>(null);
@@ -147,11 +147,11 @@ export function PeopleSection() {
         <SectionHead title="People" />
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" disabled={find.isPending} onClick={() => find.mutate()}>
-            {find.isPending ? "Looking…" : "Find people in my sessions"}
+            {find.isPending ? "Looking…" : "Find in my sessions"}
           </Button>
           {!editing && (
-            <Button variant="ghost" onClick={() => setEditing(emptyPerson)}>
-              Add person
+            <Button variant="ghost" aria-label="Add person" onClick={() => setEditing(emptyPerson)}>
+              Add
             </Button>
           )}
         </div>
@@ -193,12 +193,8 @@ export function PeopleSection() {
                 {p.notes_md && <p className="line-clamp-2 text-xs text-muted">{p.notes_md}</p>}
               </div>
               <div className="flex shrink-0 gap-1">
-                <Button variant="ghost" onClick={() => edit(p)}>
-                  Edit
-                </Button>
-                <Button variant="ghost" onClick={() => deferDelete(`Deleted "${p.name}"`, [`person:${p.id}`], () => del.mutate(p.id))}>
-                  Delete
-                </Button>
+                <IconAction icon="pencil" label={`Edit ${p.name}`} onClick={() => edit(p)} />
+                <IconAction icon="trash" label={`Delete ${p.name}`} onClick={() => deferDelete(`Deleted "${p.name}"`, [`person:${p.id}`], () => del.mutate(p.id))} />
               </div>
             </li>
           ),

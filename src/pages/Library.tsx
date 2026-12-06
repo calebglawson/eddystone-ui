@@ -224,8 +224,8 @@ export function SkillPage() {
           <div className="space-y-2 text-sm">
             {tried.map((c) => (
               <div key={c.id}>
-                <span className="text-xs uppercase text-muted">
-                  {c.status} · {formatDateTime(c.created_at)}
+                <span className="text-xs text-muted">
+                  {c.status[0].toUpperCase() + c.status.slice(1)} · {formatDateTime(c.created_at)}
                   {c.helpfulness ? ` · ${c.helpfulness}/5` : ""}
                 </span>
                 <p>{c.description}</p>

@@ -130,7 +130,7 @@ function GoalSection({ goal, active, closed, focused }: { goal: Goal; active: Co
       <button type="button" aria-expanded={false} onClick={() => setOpen(true)} className="block w-full text-left">
         <Card className={`flex items-center justify-between gap-3 hover:border-water ${active.some((c) => dueState(c) === "overdue") ? OVERDUE_EDGE : ""}`}>
           <span className="min-w-0">
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs uppercase tracking-wide text-muted">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
               Goal <GoalDueBadge commitments={active} />
             </span>
             <span className="block truncate font-medium">{goal.title}</span>
@@ -277,7 +277,7 @@ function AddGoal({ onClose }: { onClose: () => void }) {
             )
           }
         >
-          Add a goal
+          Add
         </Button>
         <Button variant="ghost" onClick={onClose}>
           Cancel

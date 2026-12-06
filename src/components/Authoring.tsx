@@ -47,8 +47,8 @@ export function Books() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionHead title="Books" />
         {enabled && (
-          <Button variant="ghost" aria-expanded={adding} onClick={() => setAdding(!adding)}>
-            {adding ? "Cancel" : "Add a book"}
+          <Button variant="ghost" aria-expanded={adding} aria-label={adding ? undefined : "Add a book"} onClick={() => setAdding(!adding)}>
+            {adding ? "Cancel" : "Add"}
           </Button>
         )}
       </div>

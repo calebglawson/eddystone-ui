@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useDeleteTerm, useGlossary, useSaveTerm } from "../api/queries";
 import { inputClass } from "../format";
-import { Button, Status, SubHead } from "./ui";
+import { Button, IconAction, Status, SubHead } from "./ui";
 import { deferDelete, useHidden } from "../lib/undo";
 
 const empty = { term: "", say_as: "" };
@@ -40,18 +40,15 @@ export function Glossary() {
                 <span className="font-medium">{t.term}</span> <span className="text-muted">· said like “{t.say_as}”</span>
               </span>
               <span className="flex shrink-0 gap-1">
-                <Button
-                  variant="ghost"
+                <IconAction
+                  icon="pencil"
+                  label={`Edit “${t.term}”`}
                   onClick={() => {
                     setEditing(t.id);
                     setDraft({ term: t.term, say_as: t.say_as });
                   }}
-                >
-                  Edit
-                </Button>
-                <Button variant="ghost" onClick={() => deferDelete(`Deleted "${t.term}"`, [`term:${t.id}`], () => del.mutate(t.id))}>
-                  Delete
-                </Button>
+                />
+                <IconAction icon="trash" label={`Delete “${t.term}”`} onClick={() => deferDelete(`Deleted "${t.term}"`, [`term:${t.id}`], () => del.mutate(t.id))} />
               </span>
             </li>
           ))}
@@ -64,15 +61,15 @@ export function Glossary() {
           if (ready) submit();
         }}
       >
-        <label className="grow text-xs text-muted">
+        <label className="min-w-0 flex-1 basis-24 text-xs text-muted">
           Term
           <input className={inputClass} placeholder="e.g. QA" value={draft.term} onChange={(e) => setDraft({ ...draft, term: e.target.value })} />
         </label>
-        <label className="grow text-xs text-muted">
+        <label className="min-w-0 flex-1 basis-24 text-xs text-muted">
           Said like
           <input className={inputClass} placeholder="e.g. Q A" value={draft.say_as} onChange={(e) => setDraft({ ...draft, say_as: e.target.value })} />
         </label>
-        <Button type="submit" disabled={!ready || save.isPending}>
+        <Button type="submit" className="shrink-0" disabled={!ready || save.isPending}>
           {editing ? "Save" : "Add"}
         </Button>
         {editing && (

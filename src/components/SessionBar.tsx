@@ -51,8 +51,6 @@ export function SessionBar(props: {
   onToggleComposer: (() => void) | null;
   /** The attach button, in the More panel. */
   attach: ReactNode;
-  /** Shown first in the row, such as the composer's Dictate button, so it needs no row of its own. */
-  lead?: ReactNode;
   /** Voice settings, in the More panel. */
   settings: ReactNode | null;
   context: ContextUse | null;
@@ -62,7 +60,7 @@ export function SessionBar(props: {
 }) {
   const contextNote = contextNotice(props.context);
   // With nothing to say and no voice controls, the row would only push the composer up. The status stays mounted for aria-live.
-  const rowEmpty = !props.lead && !props.state && !contextNote && !props.undo && !props.speaking && !props.mic && !props.onToggleComposer && !props.settings && !props.waiting;
+  const rowEmpty = !props.state && !contextNote && !props.undo && !props.speaking && !props.mic && !props.onToggleComposer && !props.settings && !props.waiting;
   const ref = useRef<HTMLDivElement>(null);
   // Attach and voice settings sit behind one More button, so the row fits a phone.
   const [moreOpen, setMoreOpen] = useState(false);
@@ -95,8 +93,7 @@ export function SessionBar(props: {
         </div>
       )}
       <div className={`flex items-center gap-2 ${rowEmpty ? "hidden" : ""}`}>
-        {props.lead}
-        <span role="status" aria-live="polite" className="inline-flex min-h-10 min-w-0 flex-1 items-center gap-2 font-medium">
+        <span role="status" aria-live="polite" className="inline-flex min-h-10 min-w-16 flex-1 items-center gap-2 font-medium">
           {props.state && (
             <>
               <span className={`h-3 w-3 shrink-0 rounded-full ${dot[props.state.tone]}`} />
@@ -111,7 +108,7 @@ export function SessionBar(props: {
         )}
         {props.undo && (
           <button type="button" className={`${barButton} shrink-0 border-water font-medium text-water`} onClick={props.onUndo}>
-            Sent · Undo
+            Undo
           </button>
         )}
         {props.waiting && (
@@ -130,7 +127,8 @@ export function SessionBar(props: {
             className={`${barButton} inline-flex shrink-0 items-center gap-1.5 ${props.composerOpen ? "border-water text-water" : ""}`}
           >
             <Icon name="keyboard" className="h-5 w-5" />
-            {props.composerOpen ? "Hide" : "Type"}
+            {/* On a narrow phone the keyboard icon alone, so the status keeps its room; screen readers still hear the word. */}
+            <span className="max-[400px]:sr-only">{props.composerOpen ? "Hide" : "Type"}</span>
           </button>
         )}
         {more && <IconButton icon="more" label="More" expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)} />}
