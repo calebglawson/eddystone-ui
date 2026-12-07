@@ -192,11 +192,14 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
+  compact = false,
 }: {
   label: string;
   value: T;
   options: [T, ReactNode][];
   onChange: (v: T) => void;
+  /** Square options sized for an icon. */
+  compact?: boolean;
 }) {
   return (
     <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-line bg-card p-0.5">
@@ -207,7 +210,7 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={value === v}
           onClick={() => onChange(v)}
-          className={`min-h-9 rounded-md px-3 text-sm ${value === v ? "bg-water text-on-water" : "text-muted hover:bg-water-soft"}`}
+          className={`min-h-9 rounded-md text-sm ${compact ? "inline-flex min-w-11 items-center justify-center px-2" : "px-3"} ${value === v ? "bg-water text-on-water" : "text-muted hover:bg-water-soft"}`}
         >
           {text}
         </button>

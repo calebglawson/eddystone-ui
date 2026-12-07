@@ -130,22 +130,23 @@ export function SessionBar(props: {
           </button>
         )}
         {props.speaking && <IconButton icon="stop" label="Stop speaking" onClick={props.onStopSpeaking} />}
-        {/* The one way to switch between talking and typing. Always worded, so its mic isn't mistaken for Dictate; a narrow phone drops the icons. */}
+        {/* The one way to switch between talking and typing. Icons only, to fit beside Stop and More; Talk's talking head keeps it apart from Dictate's mic. */}
         {props.mode && (
           <Segmented
             label="Talk or type"
             value={props.mode}
             onChange={props.onMode}
+            compact
             options={(
               [
-                ["talk", "mic", "Talk"],
+                ["talk", "talk", "Talk"],
                 ["type", "keyboard", "Type"],
               ] as const
             ).map(([m, icon, word]) => [
               m,
-              <span key={m} className="inline-flex items-center gap-1.5">
-                <Icon name={icon} className="h-5 w-5 max-[400px]:hidden" />
-                {word}
+              <span key={m} title={word} className="inline-flex">
+                <Icon name={icon} className="h-5 w-5" />
+                <span className="sr-only">{word}</span>
               </span>,
             ])}
           />
