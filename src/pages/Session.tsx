@@ -37,7 +37,8 @@ type Pending = {
   goals: Goal[];
   suggestions: ProfileSuggestion[];
   offers: Offer[];
-  tools: string[];
+  // Tool lines, each at the length the reply had when the tool ran, so they show in order between its text.
+  tools: { text: string; at: number }[];
   error?: string;
 };
 
@@ -72,7 +73,7 @@ function apply(p: Pending, ev: StreamEvent): Pending {
     case "error":
       return { ...p, error: ev.text };
     case "tool":
-      return { ...p, tools: [...p.tools, ev.text] };
+      return { ...p, tools: [...p.tools, { text: ev.text, at: p.reply.length }] };
     default:
       return p;
   }
@@ -447,7 +448,7 @@ export default function SessionPage() {
           setPending(p);
           return p;
         }
-        setPending({ ...p, tools: [...p.tools, "Reconnecting…"] });
+        setPending({ ...p, tools: [...p.tools, { text: "Reconnecting…", at: p.reply.length }] });
         await backInView(ctrl.signal);
         await new Promise((r) => setTimeout(r, attempt * 1000));
         if (ctrl.signal.aborted) return p;
@@ -544,7 +545,10 @@ export default function SessionPage() {
     pendingRef.current = false;
   }
 
-  /** Takes back an auto-sent message: stops its reply, removes both, and puts the text back in the draft. */
+  /**
+   * Takes back an auto-sent message: stops its reply and removes both. In Talk mode the words are
+   * dropped and listening goes on; after switching to typing they go back in the draft.
+   */
   function undoSend() {
     const text = undo;
     if (!text) return;
@@ -554,6 +558,7 @@ export default function SessionPage() {
     abortRef.current?.ctrl.abort();
     abortRef.current = null;
     discardingRef.current = postDiscard(id, text, true).then(() => qc.invalidateQueries({ queryKey: keys.session(id) }));
+    if (autoSend) return;
     appendToDraft(text);
     setFocusBox(true);
   }
@@ -563,8 +568,8 @@ export default function SessionPage() {
   const offers = detail.data!.offers ?? [];
   const exs = exchanges(messages, commitments, goals, suggestions, offers);
   const personName = (id: number) => people.data?.find((p) => p.id === id)?.name;
-  const lastReplyId = messages.filter((m) => m.role === "assistant").at(-1)?.id;
-  const speaking = (player.phase === "loading" || player.phase === "playing") && player.key.startsWith("reply-");
+  const lastReplyId = messages.filter((m) => m.role === "assistant" && m.text).at(-1)?.id;
+  const speaking = player.phase === "loading" || player.phase === "playing";
   const hasVoice = Boolean(voice.data && (voice.data.dictation || voice.data.speech));
   // Cards still waiting for a decision, for the bar's "N waiting" on a phone or tablet. Offers (voice,
   // rating, questionnaire) have no decided state, so they'd never leave the count; they're left out.
@@ -756,8 +761,9 @@ export default function SessionPage() {
                     role={m.role}
                     text={m.text}
                     attachments={detail.data?.attachments[m.id]}
-                    // The name sits over the first of Eddy's replies in each exchange.
-                    label={m.role === "assistant" && ex.messages[j - 1]?.role !== "assistant" ? assistantName : undefined}
+                    tools={m.tool_notes}
+                    // The name sits over the first of Eddy's replies with text in each exchange.
+                    label={m.role === "assistant" && m.text && !ex.messages.slice(0, j).some((x) => x.role === "assistant" && x.text) ? assistantName : undefined}
                     speakable={!ended && m.id === lastReplyId && !pending}
                   />
                 ))}
@@ -809,17 +815,15 @@ export default function SessionPage() {
               </Fragment>
             ))}
             {pending?.user && <Bubble role="user" text={pending.user} />}
-            {pending?.tools.map((t, i) => (
-              <p key={i} className="pl-1 text-xs text-muted">
-                {t}
-              </p>
-            ))}
-            {pending && pending.reply && (
-              <>
-                <div ref={replyTop} />
-                <Bubble role="assistant" text={pending.reply} label={assistantName} streaming />
-              </>
-            )}
+            {pending && <div ref={replyTop} />}
+            {pending &&
+              replyParts(pending).map((part, i, all) =>
+                part.tool ? (
+                  <ToolLine key={i} text={part.text} />
+                ) : (
+                  <Bubble key={i} role="assistant" text={part.text} label={all.findIndex((x) => !x.tool) === i ? assistantName : undefined} streaming />
+                ),
+              )}
             {wide && pending && (
               <div className="flex flex-col gap-1 empty:hidden">
                 {pending.commitments.map((c) => (
@@ -993,8 +997,8 @@ function barState(d: DictationState, p: PlayerState, pending: Pending | null): B
   const composerMic = d.owner === "composer";
   if (composerMic && d.phase === "recording") return { label: "Hearing you…", tone: "live" };
   if (composerMic && d.phase === "transcribing") return { label: "Transcribing…", tone: "busy" };
-  if (p.phase === "playing" && p.key.startsWith("reply-")) return { label: "Speaking", tone: "speak" };
-  if (p.phase === "loading" && p.key.startsWith("reply-")) return { label: "Getting ready to speak…", tone: "busy" };
+  if (p.phase === "playing") return { label: "Speaking", tone: "speak" };
+  if (p.phase === "loading") return { label: "Getting ready to speak…", tone: "busy" };
   if (pending && !pending.error) return { label: pending.reply ? "Replying…" : "Thinking…", tone: "busy" };
   if (composerMic && d.phase === "error") return { label: d.error || "Mic error", tone: "error" };
   if (composerMic && d.notice) return { label: d.notice, tone: "error" };
@@ -1083,6 +1087,7 @@ function Bubble({
   speakable = false,
   attachments,
   streaming,
+  tools,
 }: {
   id?: number;
   role: "user" | "assistant";
@@ -1091,6 +1096,7 @@ function Bubble({
   speakable?: boolean;
   attachments?: Attachment[];
   streaming?: boolean;
+  tools?: string[];
 }) {
   if (role === "user") {
     const only = attachments?.length && /^\(Attached: .*\)$/.test(text);
@@ -1110,18 +1116,44 @@ function Bubble({
     );
   }
   return (
-    <div className="max-w-[85%] self-start">
-      {label && <p className="mb-1 pl-1 text-xs font-medium text-muted">{label}</p>}
-      <div className="rounded-2xl rounded-bl-md border border-line bg-card px-4 py-1 [&_.prose-eddystone>:first-child]:mt-2 [&_.prose-eddystone>:last-child]:mb-2">
-        {streaming ? <StreamingText text={text} /> : <Markdown>{text}</Markdown>}
-        {speakable && id !== undefined && (
-          <div className="-mt-1 mb-1 flex justify-end">
-            <SpeakButton id={`m${id}`} text={text} />
+    <>
+      {text && (
+        <div className="max-w-[85%] self-start">
+          {label && <p className="mb-1 pl-1 text-xs font-medium text-muted">{label}</p>}
+          <div className="rounded-2xl rounded-bl-md border border-line bg-card px-4 py-1 [&_.prose-eddystone>:first-child]:mt-2 [&_.prose-eddystone>:last-child]:mb-2">
+            {streaming ? <StreamingText text={text} /> : <Markdown>{text}</Markdown>}
+            {speakable && id !== undefined && (
+              <div className="-mt-1 mb-1 flex justify-end">
+                {/* Read-aloud of the latest reply runs as reply-…, so that run is this bubble's too. */}
+                <SpeakButton id={`m${id}`} text={text} alsoPrefix="reply-" />
+              </div>
+            )}
           </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+      {tools?.map((t, i) => <ToolLine key={i} text={t} />)}
+    </>
   );
+}
+
+/** What a tool did during a reply ("Found skills: …"), between the text before and after it. */
+function ToolLine({ text }: { text: string }) {
+  return <p className="pl-1 text-xs text-muted">{text}</p>;
+}
+
+/** The streaming reply cut at each tool line, in the order they came. */
+function replyParts(p: Pending): { text: string; tool?: boolean }[] {
+  const out: { text: string; tool?: boolean }[] = [];
+  let from = 0;
+  for (const t of p.tools) {
+    const before = p.reply.slice(from, t.at).trim();
+    if (before) out.push({ text: before });
+    out.push({ text: t.text, tool: true });
+    from = Math.max(from, t.at);
+  }
+  const rest = p.reply.slice(from).trim();
+  if (rest) out.push({ text: rest });
+  return out;
 }
 
 /**

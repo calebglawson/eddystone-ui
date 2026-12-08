@@ -635,6 +635,10 @@ export interface Message {
   id: number /* int64 */;
   role: MessageRole;
   text: string;
+  /**
+   * ToolNotes are the labels of the tools this assistant turn ran, in order.
+   */
+  tool_notes: string[];
   created_at: string /* RFC 3339 */;
 }
 export interface Note {
@@ -687,6 +691,7 @@ export interface NewMessage {
   Role: string;
   Text: string;
   Blocks: unknown;
+  ToolNotes: string[];
 }
 export interface NoteWithSession {
   Session: Session;
