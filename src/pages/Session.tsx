@@ -861,7 +861,7 @@ export default function SessionPage() {
                 onUndo={undoSend}
                 composerOpen={composerOpen}
                 attach={attachButton}
-                // Dictate sits in the bar's row rather than under the text box, so typing on a phone takes two rows, not three.
+                attachInMore={narrow}
                 context={ended ? null : (liveContext ?? detail.data?.context ?? null)}
                 waiting={!wide && waitingCount > 0 ? { count: waitingCount, onReview: reviewNext } : null}
                 settings={hasVoice && voice.data ? <VoiceControls status={voice.data} showMode={false} /> : null}
@@ -888,7 +888,7 @@ export default function SessionPage() {
                 )}
                 {upload.error && <Status error={upload.error} />}
                 <div className="flex items-start gap-2">
-                  {attachButton}
+                  {!narrow && attachButton}
                   <div className="min-w-0 flex-1">
                     <DictatedTextarea
                       owner="composer"
@@ -911,17 +911,20 @@ export default function SessionPage() {
                       }}
                     />
                   </div>
-                  {!micOn && voice.data?.dictation && <DictationButton compact owner="composer" onText={appendToDraft} />}
-                  <button
-                    type="button"
-                    aria-label="Send"
-                    title="Send"
-                    disabled={(!draft.trim() && attached.length === 0) || Boolean(pending) || upload.isPending}
-                    onClick={() => void send()}
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-water text-on-water hover:opacity-90 disabled:opacity-40"
-                  >
-                    <Icon name="send" />
-                  </button>
+                  {/* On a phone, dictate and Send stack beside the box so it gets the width. */}
+                  <div className={narrow ? "flex flex-col gap-2" : "contents"}>
+                    {!micOn && voice.data?.dictation && <DictationButton compact owner="composer" onText={appendToDraft} />}
+                    <button
+                      type="button"
+                      aria-label="Send"
+                      title="Send"
+                      disabled={(!draft.trim() && attached.length === 0) || Boolean(pending) || upload.isPending}
+                      onClick={() => void send()}
+                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-water text-on-water hover:opacity-90 disabled:opacity-40"
+                    >
+                      <Icon name="send" />
+                    </button>
+                  </div>
                 </div>
               </SessionBar>
             )}

@@ -10,7 +10,7 @@ const paths = {
   keyboard: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",
   stop: "M7 7h10v10H7z",
   more: "M5 12h.01M12 12h.01M19 12h.01",
-  send: "M4 12 20 4l-6 16-3-7-7-1Z",
+  send: "M12 19V5M5 12l7-7 7 7",
   plus: "M12 5v14M5 12h14",
   close: "M6 6l12 12M18 6 6 18",
   pencil: "M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4",

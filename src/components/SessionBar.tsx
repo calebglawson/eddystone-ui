@@ -52,6 +52,8 @@ export function SessionBar(props: {
   composerOpen: boolean;
   /** The attach button, in the More panel. */
   attach: ReactNode;
+  /** Put attach in More even while the composer is open (phones), so the text box gets the width. */
+  attachInMore: boolean;
   /** Voice settings, in the More panel. */
   settings: ReactNode | null;
   context: ContextUse | null;
@@ -65,7 +67,7 @@ export function SessionBar(props: {
   const ref = useRef<HTMLDivElement>(null);
   // Attach and voice settings sit behind one More button, so the row fits a phone.
   const [moreOpen, setMoreOpen] = useState(false);
-  const more = !props.composerOpen || props.settings;
+  const more = !props.composerOpen || props.attachInMore || props.settings;
 
   useEffect(() => {
     const el = ref.current;
@@ -89,7 +91,7 @@ export function SessionBar(props: {
     <div ref={ref} className="sticky bottom-[var(--tabbar-h,0px)] z-10 -mx-(--gutter) -mb-6 space-y-2 border-t border-line bg-paper px-(--gutter) pb-3 pt-2">
       {moreOpen && more && (
         <div className="space-y-3 rounded-lg border border-line bg-card p-3 text-sm">
-          {!props.composerOpen && (
+          {(!props.composerOpen || props.attachInMore) && (
             <div className="flex items-center gap-2">
               {props.attach}
               <span aria-hidden className="text-muted">
