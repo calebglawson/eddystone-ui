@@ -640,6 +640,11 @@ export interface Message {
    */
   tool_notes: string[];
   created_at: string /* RFC 3339 */;
+  /**
+   * Cue marks a turn the user didn't type, such as deciding on cards: it has no
+   * text, but the reply after it answers it. Set by the session detail, not stored.
+   */
+  cue: boolean | null;
 }
 export interface Note {
   session_id: number /* int64 */;

@@ -196,7 +196,7 @@ export default function SessionPage() {
   }, [ended]);
   // The latest reply's context size; the server's copy covers a reload.
   const [liveContext, setLiveContext] = useState<ContextUse | null>(null);
-  lastUserTextRef.current = messages.filter((m) => m.role === "user").at(-1)?.text ?? "";
+  lastUserTextRef.current = messages.filter((m) => m.role === "user" && !m.cue).at(-1)?.text ?? "";
   const micOn = handsFree && Boolean(voice.data?.dictation) && !ended;
 
   // Talking over Eddy while a reply streams, or in its first seconds of being read aloud, discards
@@ -1184,12 +1184,28 @@ type Exchange = { messages: Message[]; commitments: Commitment[]; goals: Goal[];
 /**
  * Groups messages into exchanges (a user message and the replies after it) and puts each card
  * under the exchange it was proposed in: the last one whose user message came before the card.
+ * A cue (deciding on cards) has no bubble but starts a new exchange, so the reply to a decision
+ * comes after the decided cards rather than above them.
  */
 function exchanges(messages: Message[], commitments: Commitment[], goals: Goal[], suggestions: ProfileSuggestion[], offers: Offer[]): Exchange[] {
   const out: (Exchange & { at: number })[] = [];
+  // When the last cue came, if no message has followed it yet; cards Eddy proposes in reply to it are homed from then.
+  let cueAt: number | null = null;
   for (const m of messages) {
-    if (m.role === "user" || out.length === 0)
-      out.push({ at: Date.parse(m.created_at), messages: [], commitments: [], goals: [], suggestions: [], offers: [] });
+    if (m.cue) {
+      cueAt = Date.parse(m.created_at);
+      continue;
+    }
+    if (m.role === "user" || cueAt !== null || out.length === 0)
+      out.push({
+        at: m.role === "user" ? Date.parse(m.created_at) : (cueAt ?? Date.parse(m.created_at)),
+        messages: [],
+        commitments: [],
+        goals: [],
+        suggestions: [],
+        offers: [],
+      });
+    cueAt = null;
     out[out.length - 1].messages.push(m);
   }
   const home = (createdAt: string) => {
