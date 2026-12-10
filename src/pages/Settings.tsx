@@ -20,6 +20,7 @@ export default function SettingsPage() {
       <DebriefOffers />
       <WebLookups />
       <Reminders />
+      <ActiveLimit />
       <GuidedSetup />
       <About />
     </div>
@@ -187,6 +188,35 @@ function Reminders() {
           (v) => update.mutate({ night_reminder: v }),
           (v) => update.mutate({ night_reminder_at: v }),
         )}
+      </Card>
+    </section>
+  );
+}
+
+/** The cap on active commitments; past it, a newly accepted one waits in Someday. */
+function ActiveLimit() {
+  const s = useSettings().data;
+  const update = useUpdateSettings();
+  if (!s) return null;
+  return (
+    <section className="space-y-2">
+      <SectionHead title="Commitments" />
+      <Card className="space-y-2">
+        <label className="flex items-center justify-between gap-3">
+          <span className="text-sm">Active at once</span>
+          <select
+            className={`${inputClass} w-20`}
+            value={s.max_active_commitments}
+            onChange={(e) => update.mutate({ max_active_commitments: Number(e.target.value) })}
+          >
+            {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="text-sm text-muted">Past this, one you accept waits in Someday until you finish, drop or park another.</p>
       </Card>
     </section>
   );

@@ -9,6 +9,7 @@ import { GoalDueBadge } from "../components/Due";
 import { byDue, dueState, inputClass, OVERDUE_EDGE } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { useNarrow } from "../lib/useMedia";
+import { useSettings } from "../lib/settings";
 
 /**
  * Goals and the commitments that serve them, in one place: suggestions waiting for a decision,
@@ -22,6 +23,8 @@ export default function TryingPage() {
   const goals = useGoals();
   const commitments = useCommitments();
   const [showClosed, setShowClosed] = useState(false);
+  const [showSomeday, setShowSomeday] = useState(false);
+  const limit = useSettings().data?.max_active_commitments;
   const [order, setOrder] = useState<Order>(() => (localStorage.getItem(orderKey) === "due" ? "due" : "goal"));
   const pickOrder = (o: Order) => {
     localStorage.setItem(orderKey, o);
@@ -34,6 +37,7 @@ export default function TryingPage() {
   const active = cs.filter((c) => c.status === "active").sort(byDue);
   const activeGoalIds = new Set(activeGoals.map((g) => g.id));
   const unlinked = active.filter((c) => !c.goal_id || !activeGoalIds.has(c.goal_id));
+  const someday = cs.filter((c) => c.status === "someday").sort(byDue);
   const closedGoals = gs.filter((g) => g.status === "achieved" || g.status === "dropped");
   const closedCommitments = cs.filter((c) => c.status === "done" || c.status === "dropped");
   const closedCount = closedGoals.length + closedCommitments.length;
@@ -49,6 +53,11 @@ export default function TryingPage() {
       {nothing && goals.data && <p className="text-muted">Goals and commitments you accept show up here. Ones Eddy suggests wait on Home until you decide.</p>}
 
       <AddBar />
+      {limit && active.length > 0 && (
+        <p className={`text-sm ${active.length >= limit ? "text-warn" : "text-muted"}`}>
+          {active.length} of {limit} active{active.length >= limit ? ": new ones wait in Someday" : ""}
+        </p>
+      )}
 
       {/* Without goals both orders are the same list. */}
       {activeGoals.length > 0 && active.length > 1 && (
@@ -103,6 +112,15 @@ export default function TryingPage() {
           {unlinked.map((c) => (
             <CommitmentCard key={c.id} commitment={c} />
           ))}
+        </section>
+      )}
+
+      {someday.length > 0 && (
+        <section className="space-y-3">
+          <ShowMore open={showSomeday} onToggle={() => setShowSomeday(!showSomeday)}>
+            {showSomeday ? "Hide" : "Show"} Someday ({someday.length})
+          </ShowMore>
+          {showSomeday && someday.map((c) => <CommitmentCard key={c.id} commitment={c} />)}
         </section>
       )}
 

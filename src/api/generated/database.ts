@@ -109,7 +109,11 @@ export const CommitmentStatusProposed = "proposed";
 export const CommitmentStatusActive = "active";
 export const CommitmentStatusDone = "done";
 export const CommitmentStatusDropped = "dropped";
-export type CommitmentStatus = typeof CommitmentStatusProposed | typeof CommitmentStatusActive | typeof CommitmentStatusDone | typeof CommitmentStatusDropped;
+/**
+ * CommitmentStatusSomeday is parked: not active, waiting for a free slot under the cap.
+ */
+export const CommitmentStatusSomeday = "someday";
+export type CommitmentStatus = typeof CommitmentStatusProposed | typeof CommitmentStatusActive | typeof CommitmentStatusDone | typeof CommitmentStatusDropped | typeof CommitmentStatusSomeday;
 export const GoalStatusProposed = "proposed";
 export const GoalStatusActive = "active";
 export const GoalStatusAchieved = "achieved";
@@ -456,7 +460,8 @@ export interface Mentions {
 /**
  * PersonFields are a person suggestion's proposed changes. For a new person they are
  * the whole profile. For an existing one, non-empty strings replace, lists are added
- * to, and Notes is appended as a paragraph.
+ * to, and Notes is appended as a paragraph, or replaces the notes when NotesMode is
+ * "replace".
  */
 export interface PersonFields {
   name: string;
@@ -467,6 +472,10 @@ export interface PersonFields {
   pronouns: string;
   gender_identity: string;
   notes: string;
+  /**
+   * NotesMode is "replace" when Notes is the whole rewritten notes; anything else adds.
+   */
+  notes_mode: string | null;
 }
 
 //////////
@@ -561,6 +570,10 @@ export interface Settings {
   morning_reminder_at: string;
   night_reminder: boolean;
   night_reminder_at: string;
+  /**
+   * MaxActiveCommitments caps active commitments; past it, an accepted one goes to Someday.
+   */
+  max_active_commitments: number /* int */;
 }
 /**
  * SettingsUpdate changes the fields that are set. VoiceMode can't go back to unchosen.
@@ -579,6 +592,7 @@ export interface SettingsUpdate {
   morning_reminder_at: string | null;
   night_reminder: boolean | null;
   night_reminder_at: string | null;
+  max_active_commitments: number /* int */ | null;
 }
 
 //////////

@@ -8,7 +8,7 @@ import { formatDay, inputClass, overdueEdge } from "../format";
 import { DueBadge } from "./Due";
 import { DateTimeInput } from "./DateTimeInput";
 
-import { deferDelete, offerUndo, useHidden } from "../lib/undo";
+import { deferDelete, notice, offerUndo, useHidden } from "../lib/undo";
 import { useTell } from "../lib/cardActions";
 import { useCardForm } from "../lib/openForm";
 
@@ -30,12 +30,23 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const [outcome, setOutcome] = useState(c.outcome_md ?? "");
   const [rating, setRating] = useState<number | null>(c.helpfulness);
 
-  const save = (extra: Parameters<typeof patch.mutate>[0]) => patch.mutate(extra, { onSuccess: () => setEditing(false) });
+  // Accepting or reviving past the cap on active commitments parks it in Someday; say so, since it lands elsewhere.
+  const parked = (r: Commitment) => r.status === "someday" && c.status !== "someday" && notice("At your limit of active ones, so it's in Someday");
+  const save = (extra: Parameters<typeof patch.mutate>[0]) =>
+    patch.mutate(extra, {
+      onSuccess: (r) => {
+        setEditing(false);
+        parked(r);
+      },
+    });
   const tell = useTell();
   // Deciding actions (not edits or undo) tell an open session, so Eddy replies to them.
   const decide = (extra: Parameters<typeof patch.mutate>[0]) =>
     tell(
-      patch.mutateAsync(extra).then(() => setEditing(false)),
+      patch.mutateAsync(extra).then((r) => {
+        setEditing(false);
+        parked(r);
+      }),
       { kind: "commitment", id: c.id },
     );
   const hidden = useHidden();
@@ -122,6 +133,19 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
           <Button variant="ghost" onClick={() => setForm("rep")}>
             Log a rep
           </Button>
+          <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
+          <Button variant="ghost" title="Park it in Someday, freeing a slot" onClick={() => decide({ id: c.id, status: "someday" })}>
+            Later
+          </Button>
+          <Button variant="ghost" onClick={() => drop("Dropped")}>
+            Drop
+          </Button>
+        </div>
+      )}
+
+      {c.status === "someday" && form === null && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button onClick={() => decide({ id: c.id, status: "active" })}>Start now</Button>
           <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
           <Button variant="ghost" onClick={() => drop("Dropped")}>
             Drop

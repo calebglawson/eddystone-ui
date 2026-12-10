@@ -12,9 +12,11 @@ export function UndoToast() {
       className="fixed left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-ink px-4 py-2 text-sm text-paper shadow-lg"
     >
       <span className="min-w-0 truncate">{e.label}</span>
-      <button type="button" className="min-h-10 shrink-0 font-semibold underline" onClick={() => undoEntry(e.id)}>
-        Undo
-      </button>
+      {(e.commit || e.revert) && (
+        <button type="button" className="min-h-10 shrink-0 font-semibold underline" onClick={() => undoEntry(e.id)}>
+          Undo
+        </button>
+      )}
       <button type="button" aria-label="Dismiss" className="min-h-10 shrink-0 px-1 opacity-70" onClick={() => dismissEntry(e.id)}>
         ✕
       </button>

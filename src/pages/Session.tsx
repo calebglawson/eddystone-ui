@@ -1223,7 +1223,7 @@ function exchanges(messages: Message[], commitments: Commitment[], goals: Goal[]
 }
 
 const commitmentLabel = (c: Commitment) =>
-  ({ active: "Commitment", done: "Done", dropped: "Dropped", proposed: "Suggested" })[c.status] +
+  ({ active: "Commitment", done: "Done", dropped: "Dropped", proposed: "Suggested", someday: "Someday" })[c.status] +
   `: ${c.description}` +
   (c.status === "active" && c.due_on ? ` (due ${formatDayTime(c.due_on, c.due_time)})` : "");
 

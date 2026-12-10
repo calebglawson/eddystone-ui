@@ -37,6 +37,9 @@ export const deferDelete = (label: string, hides: string[], commit: () => void) 
 /** For a change already made (a status flip): offers Undo, which runs revert. */
 export const offerUndo = (label: string, revert: () => void) => add(label, [], undefined, revert);
 
+/** A message with nothing to undo, in the same bar. */
+export const notice = (label: string) => add(label, []);
+
 export const undoEntry = (id: number) => settle(id, "revert");
 export const dismissEntry = (id: number) => settle(id, "commit");
 
