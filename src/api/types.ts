@@ -105,6 +105,9 @@ export type StreamEvent =
   | { type: "offer"; offer: Offer }
   | { type: "error"; text: string }
   | { type: "tool"; text: string }
+  // A talk-over joined the reply (text is what the user said); rewind takes back a cut-short round's text.
+  | { type: "joined"; text: string }
+  | { type: "rewind"; text: string }
   | { type: "usage"; context: number; window: number }
   | { type: "done" };
 

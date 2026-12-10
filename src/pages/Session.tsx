@@ -17,7 +17,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../components/icons";
 import { useNarrow, useWide } from "../lib/useMedia";
-import { Disconnected, discardReply, resumeStream, stopReply, streamGreeting, streamMessage, streamReaction } from "../api/client";
+import { Disconnected, discardReply, joinReply, resumeStream, streamGreeting, streamMessage, streamReaction } from "../api/client";
 import { CardActionsProvider, type CardEvent } from "../lib/cardActions";
 import { flash } from "../lib/focus";
 import { keys, useDeleteSession, useEndSession, usePeople, useProfile, useSession, useSkillTitle, useUploadDocuments } from "../api/queries";
@@ -39,6 +39,8 @@ type Pending = {
   offers: Offer[];
   // Tool lines, each at the length the reply had when the tool ran, so they show in order between its text.
   tools: { text: string; at: number }[];
+  // Words the user said mid-reply that joined it, each at the length the reply had then.
+  joins: { text: string; at: number }[];
   error?: string;
 };
 
@@ -51,9 +53,8 @@ const UNDO_MS = 5_000;
 const DIVIDER_GAP_MS = 10 * 60_000;
 
 const postDiscard = (id: number, text: string, undo: boolean) => discardReply(id, text, undo).catch(() => {});
-const postStop = (id: number) => stopReply(id).catch(() => {});
 
-const emptyPending = (user = ""): Pending => ({ user, reply: "", commitments: [], goals: [], suggestions: [], offers: [], tools: [] });
+const emptyPending = (user = ""): Pending => ({ user, reply: "", commitments: [], goals: [], suggestions: [], offers: [], tools: [], joins: [] });
 // Reattach attempts after a dropped connection, with a growing pause between them.
 const RESUME_TRIES = 5;
 
@@ -74,6 +75,13 @@ function apply(p: Pending, ev: StreamEvent): Pending {
       return { ...p, error: ev.text };
     case "tool":
       return { ...p, tools: [...p.tools, { text: ev.text, at: p.reply.length }] };
+    case "joined":
+      return { ...p, joins: [...p.joins, { text: ev.text, at: p.reply.length }] };
+    case "rewind": {
+      if (!p.reply.endsWith(ev.text)) return p;
+      const reply = p.reply.slice(0, p.reply.length - ev.text.length);
+      return { ...p, reply, tools: p.tools.map((t) => ({ ...t, at: Math.min(t.at, reply.length) })) };
+    }
     default:
       return p;
   }
@@ -199,23 +207,18 @@ export default function SessionPage() {
   lastUserTextRef.current = messages.filter((m) => m.role === "user" && !m.cue).at(-1)?.text ?? "";
   const micOn = handsFree && Boolean(voice.data?.dictation) && !ended;
 
-  // Talking over Eddy while a reply streams, or in its first seconds of being read aloud, discards
-  // that reply as if unsaid. Later in the read-aloud, talking only stops the audio (dictation does
-  // that) and the reply is kept, so an exclamation can't erase something already mostly heard.
+  // Talking over Eddy while a reply is still being written stops the audio (dictation does that) and
+  // the words join the reply (see onHeard), which answers them without starting over. Talking in the
+  // first seconds of a finished reply being read aloud discards it as if unsaid; later, talking only
+  // stops the audio and the reply is kept, so an exclamation can't erase something already mostly heard.
   useEffect(() => {
     const unsubscribe = interruptions.subscribe(() => {
-      const streaming = abortRef.current;
+      if (abortRef.current) return;
       const p = playerState.get();
       const reading = (p.phase === "loading" || p.phase === "playing") && p.key.startsWith("reply-");
-      if (!streaming && (!reading || playedMs() >= KEEP_REPLY_AFTER_MS)) return;
-      const text = streaming ? streaming.text : lastUserTextRef.current;
-      streaming?.ctrl.abort();
-      abortRef.current = null;
-      if (!text) {
-        // The greeting: nothing to discard, but the server would otherwise finish and keep it.
-        if (streaming) discardingRef.current = postStop(id);
-        return;
-      }
+      if (!reading || playedMs() >= KEEP_REPLY_AFTER_MS) return;
+      const text = lastUserTextRef.current;
+      if (!text) return;
       discardingRef.current = postDiscard(id, text, false).then(() => qc.invalidateQueries({ queryKey: keys.session(id) }));
     });
     return () => void unsubscribe();
@@ -322,11 +325,17 @@ export default function SessionPage() {
   // An effect event, so a spoken message uses the latest send() and the files attached since the mic turned on.
   const onHeard = useEffectEvent((t: string) => {
     if (!autoSend) appendToDraft(t);
-    // Speech long enough to transcribe has already interrupted the reply in flight; send it once
-    // that reply is cleared away (see send), rather than parking it in the draft.
-    else if (pendingRef.current) queuedRef.current = queuedRef.current ? `${queuedRef.current} ${t}` : t;
+    // Said while a reply is being written: it joins that reply.
+    else if (pendingRef.current) void joinOrQueue(t);
     else void send(insertAt(draftRef.current, t, null), true);
   });
+
+  // A reply that can't take the words (a greeting, or one just finishing) gets them as the next message.
+  async function joinOrQueue(t: string) {
+    if (await joinReply(id, t).catch(() => false)) return;
+    queuedRef.current = queuedRef.current ? `${queuedRef.current} ${t}` : t;
+    if (!pendingRef.current) sendQueued();
+  }
   useEffect(() => {
     if (!micOn) return;
     setHandsFree(true, "composer", (t) => onHeard(t));
@@ -428,6 +437,12 @@ export default function SessionPage() {
         for await (const ev of stream) {
           q = apply(q, ev);
           if (ev.type === "usage") setLiveContext({ tokens: ev.context, window: ev.window });
+          if (ev.type === "rewind") heard = Math.min(heard, q.reply.length);
+          // The words that joined stopped the audio; what Eddy says to them is read aloud afresh.
+          if (ev.type === "joined") {
+            speech.restart();
+            heard = q.reply.length;
+          }
           if (ev.type === "text" && q.reply.length > heard) {
             if (heard === 0) markFirstText();
             speech.text(q.reply.slice(heard));
@@ -463,7 +478,7 @@ export default function SessionPage() {
    * user isn't talking and hasn't interrupted (or undone the send) since asking.
    */
   function speechFor(interruptedAt: number) {
-    const key = `reply-${Date.now()}`;
+    let key = `reply-${Date.now()}`;
     let started = false;
     const start = () => {
       const talking = ["recording", "transcribing"].includes(dictationState.get().phase);
@@ -485,6 +500,13 @@ export default function SessionPage() {
       },
       cancel() {
         if (started) stopSpeakingReply(key);
+      },
+      /** Starts over with what comes next, as a new spoken reply. */
+      restart() {
+        if (started) stopSpeakingReply(key);
+        key = `reply-${Date.now()}`;
+        started = false;
+        interruptedAt = bargeIns.get();
       },
     };
   }
@@ -543,6 +565,7 @@ export default function SessionPage() {
     refreshCards();
     setPending(p.error && !c.signal.aborted ? { ...p, reply: "" } : null);
     pendingRef.current = false;
+    sendQueued();
   }
 
   /**
@@ -822,8 +845,16 @@ export default function SessionPage() {
               replyParts(pending).map((part, i, all) =>
                 part.tool ? (
                   <ToolLine key={i} text={part.text} />
+                ) : part.user ? (
+                  <Bubble key={i} role="user" text={part.text} />
                 ) : (
-                  <Bubble key={i} role="assistant" text={part.text} label={all.findIndex((x) => !x.tool) === i ? assistantName : undefined} streaming />
+                  <Bubble
+                    key={i}
+                    role="assistant"
+                    text={part.text}
+                    label={all.findIndex((x) => !x.tool && !x.user) === i ? assistantName : undefined}
+                    streaming
+                  />
                 ),
               )}
             {wide && pending && (
@@ -1146,13 +1177,15 @@ function ToolLine({ text }: { text: string }) {
 }
 
 /** The streaming reply cut at each tool line, in the order they came. */
-function replyParts(p: Pending): { text: string; tool?: boolean }[] {
-  const out: { text: string; tool?: boolean }[] = [];
+function replyParts(p: Pending): { text: string; tool?: boolean; user?: boolean }[] {
+  const out: { text: string; tool?: boolean; user?: boolean }[] = [];
   let from = 0;
-  for (const t of p.tools) {
+  // Tool lines and joined words in the order they came; a stable sort keeps that order at equal offsets.
+  const marks = [...p.tools.map((t) => ({ ...t, user: false })), ...p.joins.map((j) => ({ ...j, user: true }))].sort((a, b) => a.at - b.at);
+  for (const t of marks) {
     const before = p.reply.slice(from, t.at).trim();
     if (before) out.push({ text: before });
-    out.push({ text: t.text, tool: true });
+    out.push(t.user ? { text: t.text, user: true } : { text: t.text, tool: true });
     from = Math.max(from, t.at);
   }
   const rest = p.reply.slice(from).trim();

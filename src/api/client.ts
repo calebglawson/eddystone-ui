@@ -68,6 +68,18 @@ export const finishRecording = (docId: number) => api.post<Doc>(`/recordings/${d
 export const streamMessage = (sessionId: number, text: string, voice: boolean, signal?: AbortSignal, documentIds: number[] = []) =>
   streamPost(`/api/sessions/${sessionId}/messages`, { text, voice, document_ids: documentIds }, signal);
 
+/** Adds words said mid-reply to the reply running now; false when none is running to join (send them as a message). */
+export async function joinReply(sessionId: number, text: string): Promise<boolean> {
+  const res = await fetch(`/api/sessions/${sessionId}/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, join: true }),
+  });
+  if (res.status === 409) return false;
+  if (!res.ok) throw await toApiError(res);
+  return true;
+}
+
 /** Asks Eddy to reply to what the user just did on cards, with no message from them. */
 export const streamReaction = (sessionId: number, events: CardEvent[], voice: boolean, signal?: AbortSignal) =>
   streamPost(`/api/sessions/${sessionId}/react`, { events, voice }, signal);
