@@ -763,7 +763,9 @@ export default function SessionPage() {
                     attachments={detail.data?.attachments[m.id]}
                     tools={m.tool_notes}
                     // The name sits over the first of Eddy's replies with text in each exchange.
-                    label={m.role === "assistant" && m.text && !ex.messages.slice(0, j).some((x) => x.role === "assistant" && x.text) ? assistantName : undefined}
+                    label={
+                      m.role === "assistant" && m.text && !ex.messages.slice(0, j).some((x) => x.role === "assistant" && x.text) ? assistantName : undefined
+                    }
                     speakable={!ended && m.id === lastReplyId && !pending}
                   />
                 ))}
@@ -891,7 +893,7 @@ export default function SessionPage() {
                   </ul>
                 )}
                 {upload.error && <Status error={upload.error} />}
-                <div className="flex items-start gap-2">
+                <div className="flex items-end gap-2">
                   {!narrow && attachButton}
                   <div className="min-w-0 flex-1">
                     <DictatedTextarea
@@ -1131,7 +1133,9 @@ function Bubble({
           </div>
         </div>
       )}
-      {tools?.map((t, i) => <ToolLine key={i} text={t} />)}
+      {tools?.map((t, i) => (
+        <ToolLine key={i} text={t} />
+      ))}
     </>
   );
 }

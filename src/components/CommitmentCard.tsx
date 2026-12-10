@@ -10,6 +10,10 @@ import { DateTimeInput } from "./DateTimeInput";
 
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
 import { useTell } from "../lib/cardActions";
+import { useCardForm } from "../lib/openForm";
+
+/** The forms a commitment card can open; only one is open at a time, app-wide. */
+type Form = "edit" | "followup" | "rep" | "target";
 
 export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const patch = usePatchCommitment();
@@ -17,11 +21,12 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const goals = useGoals();
   const goal = goals.data?.find((g) => g.id === c.goal_id);
   const [goalId, setGoalId] = useState(c.goal_id ?? 0);
-  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useCardForm<Form>(`commitment-${c.id}`);
+  const editing = form === "edit";
+  const setEditing = (on: boolean) => setForm(on ? "edit" : null);
   const [description, setDescription] = useState(c.description);
   const [due, setDue] = useState(c.due_on ?? "");
   const [dueTime, setDueTime] = useState(c.due_time ?? "");
-  const [followUp, setFollowUp] = useState(false);
   const [outcome, setOutcome] = useState(c.outcome_md ?? "");
   const [rating, setRating] = useState<number | null>(c.helpfulness);
 
@@ -109,11 +114,14 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
         </div>
       )}
 
-      {c.status !== "proposed" && <Practice commitment={c} />}
+      {c.status !== "proposed" && <Practice commitment={c} form={form} setForm={setForm} />}
 
-      {c.status === "active" && !editing && !followUp && (
-        <div className="mt-3 flex gap-2">
-          <Button onClick={() => setFollowUp(true)}>Record how it went</Button>
+      {c.status === "active" && form === null && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button onClick={() => setForm("followup")}>Record how it went</Button>
+          <Button variant="ghost" onClick={() => setForm("rep")}>
+            Log a rep
+          </Button>
           <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
           <Button variant="ghost" onClick={() => drop("Dropped")}>
             Drop
@@ -121,7 +129,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
         </div>
       )}
 
-      {c.status === "active" && followUp && (
+      {c.status === "active" && form === "followup" && (
         <div className="mt-3 space-y-2">
           <DictatedTextarea owner={`outcome-${c.id}`} rows={3} placeholder="What happened when you tried it?" value={outcome} onValue={setOutcome} />
           <RatingPicker value={rating} onChange={setRating} />
@@ -131,6 +139,9 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
             </Button>
             <Button variant="ghost" onClick={() => drop("Dropped", outcome || null)}>
               Drop it
+            </Button>
+            <Button variant="ghost" onClick={() => setForm(null)}>
+              Cancel
             </Button>
           </div>
         </div>
@@ -156,22 +167,30 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
  * Practice reps on a commitment: how many so far (of the target, if it has one), each with what
  * happened. Eddy logs them in sessions; you can log one here, set the target, or delete one.
  */
-function Practice({ commitment: c }: { commitment: Commitment }) {
+function Practice({ commitment: c, form, setForm }: { commitment: Commitment; form: Form | null; setForm: (f: Form | null) => void }) {
   const reps = useReps();
   const add = useAddRep();
   const del = useDeleteRep();
   const setTarget = useSetTargetReps();
   const hidden = useHidden();
   const [open, setOpen] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const [target, setTargetDraft] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [target, setTargetDraft] = useState("");
   const mine = (reps.data ?? []).filter((r) => r.commitment_id === c.id && !hidden.has(`rep:${r.id}`));
   const active = c.status === "active";
-  // Closed commitments show their reps only if they had any.
-  if (!active && mine.length === 0) return null;
+  // Not every commitment is practiced: the section shows once there's a rep or a target, or while logging the first.
+  if (mine.length === 0 && !c.target_reps && form !== "rep") return null;
   const count = c.target_reps ? `${mine.length} of ${c.target_reps}` : `${mine.length}`;
+  const openTarget = () => {
+    setTargetDraft(c.target_reps ? String(c.target_reps) : "");
+    setForm("target");
+  };
+  const closeRep = () => {
+    setNote("");
+    setForm(null);
+  };
   return (
-    <div className="mt-3 space-y-2 border-t border-line pt-2 text-sm">
+    <div className="mt-3 space-y-2 rounded-lg bg-water-soft/50 p-3 text-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className={c.target_reps && mine.length >= c.target_reps ? "font-medium text-water" : ""}>
           Practice: {count} {c.target_reps ? "" : mine.length === 1 ? "rep" : "reps"}
@@ -181,18 +200,13 @@ function Practice({ commitment: c }: { commitment: Commitment }) {
             {open ? "Hide" : "Show"}
           </ShowMore>
         )}
-        {active && note === null && (
-          <button type="button" className="min-h-8 text-xs text-muted underline" onClick={() => setNote("")}>
-            Log a rep
-          </button>
-        )}
-        {active && target === null && (
-          <button type="button" className="min-h-8 text-xs text-muted underline" onClick={() => setTargetDraft(c.target_reps ? String(c.target_reps) : "")}>
+        {active && form === null && (mine.length > 0 || c.target_reps) && (
+          <button type="button" className="min-h-8 text-xs text-muted underline" onClick={openTarget}>
             {c.target_reps ? "Change target" : "Set a target"}
           </button>
         )}
       </div>
-      {target !== null && (
+      {form === "target" && (
         <div className="flex items-center gap-2">
           <label className="flex items-center gap-2">
             Reps to aim for
@@ -212,29 +226,25 @@ function Practice({ commitment: c }: { commitment: Commitment }) {
               const n = Number(target);
               setTarget.mutate(
                 { commitmentId: c.id, target_reps: target.trim() && n >= 1 ? Math.min(100, Math.round(n)) : null },
-                { onSuccess: () => setTargetDraft(null) },
+                { onSuccess: () => setForm(null) },
               );
             }}
           >
             Save
           </Button>
-          <Button variant="ghost" className="min-h-10" onClick={() => setTargetDraft(null)}>
+          <Button variant="ghost" className="min-h-10" onClick={() => setForm(null)}>
             Cancel
           </Button>
         </div>
       )}
-      {note !== null && (
+      {form === "rep" && (
         <div className="space-y-2">
           <DictatedTextarea owner={`rep-${c.id}`} rows={2} placeholder="What happened? (optional)" value={note} onValue={setNote} />
           <div className="flex gap-2">
-            <Button
-              className="min-h-10"
-              disabled={add.isPending}
-              onClick={() => add.mutate({ commitmentId: c.id, note_md: note }, { onSuccess: () => setNote(null) })}
-            >
+            <Button className="min-h-10" disabled={add.isPending} onClick={() => add.mutate({ commitmentId: c.id, note_md: note }, { onSuccess: closeRep })}>
               Log it
             </Button>
-            <Button variant="ghost" className="min-h-10" onClick={() => setNote(null)}>
+            <Button variant="ghost" className="min-h-10" onClick={closeRep}>
               Cancel
             </Button>
           </div>
