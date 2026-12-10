@@ -66,7 +66,11 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(FIELDS[kind].map(([k]) => [k, asText(s.fields[k])])));
   if (hidden.has(`suggestion:${s.id}`)) return null;
 
-  const current = s.person_id ? people.data?.find((p) => p.id === s.person_id)?.name : undefined;
+  const person = s.person_id ? people.data?.find((p) => p.id === s.person_id) : undefined;
+  const current = person?.name;
+  // A rewrite replaces the person's notes, so the card shows what goes along with what comes.
+  const replacing = kind === "person" && s.fields.notes_mode === "replace";
+  const label = (k: string, l: string) => (replacing && k === "notes" ? "New notes" : l);
   const heading =
     kind === "term"
       ? "Add to the glossary?"
@@ -104,16 +108,16 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
           : values[k].trim(),
       ]),
     );
-    resolveAndTell({ id: s.id, status: "accepted", fields });
+    resolveAndTell({ id: s.id, status: "accepted", fields: replacing ? { ...fields, notes_mode: "replace" } : fields });
   };
   return (
     <Card className="border-water bg-water-soft/40">
       <CardTitle>{heading}</CardTitle>
       {editing ? (
         <div className="grid gap-2 sm:grid-cols-2">
-          {FIELDS[kind].map(([k, label]) => (
+          {FIELDS[kind].map(([k, l]) => (
             <label key={k} className={`text-xs text-muted ${k === "notes" ? "sm:col-span-2" : ""}`}>
-              {label}
+              {label(k, l)}
               {k === "notes" ? (
                 <textarea
                   className={`${inputClass} mt-0.5 resize-y`}
@@ -129,12 +133,24 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
         </div>
       ) : (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-sm">
-          {shown.map(([k, label]) => (
+          {replacing && person?.notes_md && (
+            <>
+              <dt className="text-muted">Notes now</dt>
+              <dd className="whitespace-pre-line text-muted line-through">{person.notes_md}</dd>
+            </>
+          )}
+          {shown.map(([k, l]) => (
             <Fragment key={k}>
-              <dt className="text-muted">{label}</dt>
-              <dd>{values[k]}</dd>
+              <dt className="text-muted">{label(k, l)}</dt>
+              <dd className={k === "notes" ? "whitespace-pre-line" : ""}>{values[k]}</dd>
             </Fragment>
           ))}
+          {replacing && !values.notes && (
+            <>
+              <dt className="text-muted">New notes</dt>
+              <dd className="text-muted">(none: clears the notes)</dd>
+            </>
+          )}
         </dl>
       )}
       {s.reason && !editing && <p className="mt-1 text-xs text-muted">{s.reason}</p>}
