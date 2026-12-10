@@ -85,7 +85,7 @@ export function IconAction({
   className = "",
   ...aria
 }: {
-  icon: Extract<IconName, "pencil" | "trash" | "close" | "speaker" | "stop">;
+  icon: Extract<IconName, "pencil" | "trash" | "close" | "speaker" | "stop" | "more">;
   label: string;
   onClick: () => void;
   disabled?: boolean;

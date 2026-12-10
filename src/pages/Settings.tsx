@@ -205,7 +205,7 @@ function ActiveLimit() {
         <label className="flex items-center justify-between gap-3">
           <span className="text-sm">Active at once</span>
           <select
-            className={`${inputClass} w-20`}
+            className={`${inputClass} !w-20 shrink-0`}
             value={s.max_active_commitments}
             onChange={(e) => update.mutate({ max_active_commitments: Number(e.target.value) })}
           >

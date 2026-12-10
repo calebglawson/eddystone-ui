@@ -13,7 +13,7 @@ import { useTell } from "../lib/cardActions";
 import { useCardForm } from "../lib/openForm";
 
 /** The forms a commitment card can open; only one is open at a time, app-wide. */
-type Form = "edit" | "followup" | "rep" | "target";
+type Form = "edit" | "followup" | "rep" | "target" | "more";
 
 export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const patch = usePatchCommitment();
@@ -133,6 +133,13 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
           <Button variant="ghost" onClick={() => setForm("rep")}>
             Log a rep
           </Button>
+          <IconAction icon="more" boxed label="More: edit, later, drop" onClick={() => setForm("more")} />
+        </div>
+      )}
+
+      {/* The less frequent actions, kept off the main row so it fits on one line on a phone. */}
+      {c.status === "active" && form === "more" && (
+        <div className="mt-3 flex flex-wrap gap-2">
           <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
           <Button variant="ghost" title="Park it in Someday, freeing a slot" onClick={() => decide({ id: c.id, status: "someday" })}>
             Later
@@ -140,6 +147,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
           <Button variant="ghost" onClick={() => drop("Dropped")}>
             Drop
           </Button>
+          <IconAction icon="close" boxed label="Close" onClick={() => setForm(null)} />
         </div>
       )}
 
