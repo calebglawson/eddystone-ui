@@ -68,16 +68,19 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   if (hidden.has(`commitment:${c.id}`)) return null;
   return (
     <Card id={`c-${c.id}`} className={c.status === "proposed" ? "border-water bg-water-soft/40" : overdueEdge(c)}>
-      <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
-        <span className="whitespace-nowrap">{c.status === "proposed" ? "Suggested commitment" : c.status[0].toUpperCase() + c.status.slice(1)}</span>
+      {/* Fixed lines, so every card reads the same way: status and due, then the skill, then the goal. */}
+      <div className="mb-1 space-y-0.5 text-xs text-muted">
+        <div className="flex flex-wrap items-center gap-x-2">
+          <span className="whitespace-nowrap">{c.status === "proposed" ? "Suggested commitment" : c.status[0].toUpperCase() + c.status.slice(1)}</span>
+          <DueBadge c={c} />
+        </div>
         {c.skill_slug && (
-          <Link to={`/library/${c.skill_slug}`} className="text-water underline">
+          <Link to={`/library/${c.skill_slug}`} className="block text-water underline">
             {skillTitle(c.skill_slug)}
           </Link>
         )}
-        <DueBadge c={c} />
         {goal && (
-          <Link to="/trying" className="underline">
+          <Link to="/trying" className="block underline">
             goal: {goal.title}
           </Link>
         )}
