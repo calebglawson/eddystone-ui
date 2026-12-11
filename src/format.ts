@@ -114,3 +114,16 @@ const variantStyles: Record<Variant, string> = {
 export function buttonClass(variant: Variant = "primary", className = "") {
   return `inline-flex min-h-10 items-center justify-center text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${variantStyles[variant]} ${className}`;
 }
+
+/** A local date as YYYY-MM-DD. */
+export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** Today plus n days, as YYYY-MM-DD. */
+export function daysFromNow(n: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return isoDay(d);
+}
+
+/** Due within the next seven days (overdue included): what the API's this-week limit counts. */
+export const dueThisWeek = (c: { status: string; due_on: string | null }) => c.status === "active" && c.due_on !== null && c.due_on < daysFromNow(7);

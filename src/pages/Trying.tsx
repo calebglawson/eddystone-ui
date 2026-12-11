@@ -6,7 +6,7 @@ import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
 import { Button, Card, SectionHead, Segmented, ShowMore, Status } from "../components/ui";
 import { GoalDueBadge } from "../components/Due";
-import { byDue, dueState, inputClass, OVERDUE_EDGE } from "../format";
+import { byDue, dueState, dueThisWeek, inputClass, OVERDUE_EDGE } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { useNarrow } from "../lib/useMedia";
 import { useSettings } from "../lib/settings";
@@ -19,12 +19,52 @@ import { useSettings } from "../lib/settings";
 type Order = "goal" | "due";
 const orderKey = "eddystone.trying.order";
 
+/** "2 of 3 due this week · 4 of 5 active", warning at either limit. */
+function Counts({ active, limit, weekLimit }: { active: Commitment[]; limit: number; weekLimit: number }) {
+  const week = active.filter(dueThisWeek).length;
+  const part = (n: number, of: number, what: string) => <span className={n >= of ? "text-warn" : undefined}>{`${n} of ${of} ${what}`}</span>;
+  return (
+    <p className="text-sm text-muted">
+      {part(week, weekLimit, "due this week")} · {part(active.length, limit, "active")}
+      {active.length >= limit ? ": new ones wait in Someday" : ""}
+    </p>
+  );
+}
+
+/** Active commitments split into what's due in the next seven days and the rest. */
+function ByWeek({ list }: { list: Commitment[] }) {
+  const week = list.filter(dueThisWeek);
+  const later = list.filter((c) => !dueThisWeek(c));
+  return (
+    <>
+      {week.length > 0 && (
+        <section className="space-y-3">
+          <SectionHead title="This week" />
+          {week.map((c) => (
+            <CommitmentCard key={c.id} commitment={c} />
+          ))}
+        </section>
+      )}
+      {later.length > 0 && (
+        <section className="space-y-3">
+          <SectionHead title={week.length > 0 ? "Ongoing and later" : "Trying now"} />
+          {later.map((c) => (
+            <CommitmentCard key={c.id} commitment={c} />
+          ))}
+        </section>
+      )}
+    </>
+  );
+}
+
 export default function TryingPage() {
   const goals = useGoals();
   const commitments = useCommitments();
   const [showClosed, setShowClosed] = useState(false);
   const [showSomeday, setShowSomeday] = useState(false);
-  const limit = useSettings().data?.max_active_commitments;
+  const settings = useSettings().data;
+  const limit = settings?.max_active_commitments;
+  const weekLimit = settings?.max_this_week_commitments;
   const [order, setOrder] = useState<Order>(() => (localStorage.getItem(orderKey) === "due" ? "due" : "goal"));
   const pickOrder = (o: Order) => {
     localStorage.setItem(orderKey, o);
@@ -53,11 +93,7 @@ export default function TryingPage() {
       {nothing && goals.data && <p className="text-muted">Goals and commitments you accept show up here. Ones Eddy suggests wait on Home until you decide.</p>}
 
       <AddBar />
-      {limit && active.length > 0 && (
-        <p className={`text-sm ${active.length >= limit ? "text-warn" : "text-muted"}`}>
-          {active.length} of {limit} active{active.length >= limit ? ": new ones wait in Someday" : ""}
-        </p>
-      )}
+      {limit && weekLimit && active.length > 0 && <Counts active={active} limit={limit} weekLimit={weekLimit} />}
 
       {/* Without goals both orders are the same list. */}
       {activeGoals.length > 0 && active.length > 1 && (
@@ -74,14 +110,7 @@ export default function TryingPage() {
 
       {order === "due" && activeGoals.length > 0 ? (
         <>
-          {active.length > 0 && (
-            <section className="space-y-3">
-              <SectionHead title="Trying now" />
-              {active.map((c) => (
-                <CommitmentCard key={c.id} commitment={c} />
-              ))}
-            </section>
-          )}
+          {active.length > 0 && <ByWeek list={active} />}
           {/* Goals with nothing active stay visible, so switching order doesn't hide them. */}
           {activeGoals.some((g) => !active.some((c) => c.goal_id === g.id)) && (
             <section className="space-y-3">
@@ -106,14 +135,18 @@ export default function TryingPage() {
         ))
       )}
 
-      {order === "goal" && unlinked.length > 0 && (
-        <section className="space-y-3">
-          <SectionHead title={<>{activeGoals.length > 0 ? "Not tied to a goal" : "Trying now"}</>} />
-          {unlinked.map((c) => (
-            <CommitmentCard key={c.id} commitment={c} />
-          ))}
-        </section>
-      )}
+      {order === "goal" &&
+        unlinked.length > 0 &&
+        (activeGoals.length > 0 ? (
+          <section className="space-y-3">
+            <SectionHead title="Not tied to a goal" />
+            {unlinked.map((c) => (
+              <CommitmentCard key={c.id} commitment={c} />
+            ))}
+          </section>
+        ) : (
+          <ByWeek list={unlinked} />
+        ))}
 
       {someday.length > 0 && (
         <section className="space-y-3">

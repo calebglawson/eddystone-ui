@@ -4,7 +4,8 @@ import { Link } from "react-router-dom";
 import { useAddRep, useDeleteRep, useGoals, usePatchCommitment, useReps, useSetTargetReps, useSkillTitle } from "../api/queries";
 import type { Commitment } from "../api/types";
 import { Button, Card, IconAction, ShowMore, Status } from "./ui";
-import { formatDay, inputClass, overdueEdge } from "../format";
+import { ApiError } from "../api/client";
+import { daysFromNow, formatDay, inputClass, isoDay, overdueEdge } from "../format";
 import { DueBadge } from "./Due";
 import { DateTimeInput } from "./DateTimeInput";
 
@@ -60,6 +61,9 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
             .then(() => offerUndo(label, () => patch.mutate({ id: c.id, status: c.status }))),
           { kind: "commitment", id: c.id },
         );
+
+  // The API refuses one more due this week past its limit; offer the ways round it.
+  const weekFull = patch.error instanceof ApiError && (patch.error.body as { code?: string } | undefined)?.code === "week_full";
 
   if (hidden.has(`commitment:${c.id}`)) return null;
   return (
@@ -151,6 +155,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
         </div>
       )}
 
+      {c.status === "someday" && <LookAgain commitment={c} save={(on) => patch.mutate({ id: c.id, someday_review_on: on })} />}
       {c.status === "someday" && form === null && (
         <div className="mt-3 flex flex-wrap gap-2">
           <Button onClick={() => decide({ id: c.id, status: "active" })}>Start now</Button>
@@ -190,8 +195,37 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
           Reactivate
         </Button>
       )}
-      {patch.error && <p className="mt-2 text-sm text-danger">{patch.error.message}</p>}
+      {weekFull ? (
+        <div className="mt-2 space-y-2">
+          <p className="text-sm text-warn">This week is full. Give it a date next week, or park it in Someday.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => decide({ id: c.id, status: "active", due_on: daysFromNow(7), due_time: null })}>Next week</Button>
+            <Button variant="ghost" onClick={() => decide({ id: c.id, status: "someday" })}>
+              Someday
+            </Button>
+          </div>
+        </div>
+      ) : (
+        patch.error && <p className="mt-2 text-sm text-danger">{patch.error.message}</p>
+      )}
     </Card>
+  );
+}
+
+/** When to look at a Someday commitment again; the morning notification names it on that day. */
+function LookAgain({ commitment: c, save }: { commitment: Commitment; save: (on: string | null) => void }) {
+  const due = c.someday_review_on !== null && c.someday_review_on <= isoDay(new Date());
+  return (
+    <label className={`mt-2 flex flex-wrap items-center gap-2 text-sm ${due ? "text-warn" : "text-muted"}`}>
+      {due ? "Time to look at this again" : "Look at it again on"}
+      <input
+        type="date"
+        className={`${inputClass} !w-40`}
+        min={daysFromNow(1)}
+        value={c.someday_review_on ?? ""}
+        onChange={(e) => save(e.target.value || null)}
+      />
+    </label>
   );
 }
 

@@ -79,7 +79,7 @@ export type TherapyItemStatus = database.TherapyItemStatus;
 /** A feeling the user rated themselves during a session. */
 export type FeelingRating = database.FeelingRating;
 /** A PATCH: a key left out keeps the field, null clears it. */
-export type CommitmentPatch = Partial<Pick<Commitment, "description" | "due_on" | "due_time" | "status" | "outcome_md" | "helpfulness" | "goal_id">>;
+export type CommitmentPatch = Partial<Pick<Commitment, "description" | "due_on" | "due_time" | "status" | "outcome_md" | "helpfulness" | "goal_id" | "someday_review_on">>;
 
 export type GoalStatus = database.GoalStatus;
 export type Goal = database.Goal;

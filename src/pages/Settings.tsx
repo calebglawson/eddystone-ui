@@ -217,6 +217,23 @@ function ActiveLimit() {
           </select>
         </label>
         <p className="text-sm text-muted">Past this, one you accept waits in Someday until you finish, drop or park another.</p>
+        <label className="flex items-center justify-between gap-3">
+          <span className="text-sm">Due this week</span>
+          <select
+            className={`${inputClass} !w-20 shrink-0`}
+            value={s.max_this_week_commitments}
+            onChange={(e) => update.mutate({ max_this_week_commitments: Number(e.target.value) })}
+          >
+            {[1, 2, 3, 4, 5].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="text-sm text-muted">
+          How many can be due in the next seven days. A few concrete plans at a time tend to get done; the rest can wait for a later date.
+        </p>
       </Card>
     </section>
   );

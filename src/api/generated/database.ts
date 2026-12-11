@@ -577,6 +577,10 @@ export interface Settings {
    * MaxActiveCommitments caps active commitments; past it, an accepted one goes to Someday.
    */
   max_active_commitments: number /* int */;
+  /**
+   * MaxThisWeek caps active commitments due within the next seven days.
+   */
+  max_this_week_commitments: number /* int */;
 }
 /**
  * SettingsUpdate changes the fields that are set. VoiceMode can't go back to unchosen.
@@ -596,6 +600,7 @@ export interface SettingsUpdate {
   night_reminder: boolean | null;
   night_reminder_at: string | null;
   max_active_commitments: number /* int */ | null;
+  max_this_week_commitments: number /* int */ | null;
 }
 
 //////////
@@ -690,6 +695,10 @@ export interface Commitment {
    * TargetReps is how many practice reps it asks for, when it names a number.
    */
   target_reps: number /* int32 */ | null;
+  /**
+   * SomedayReviewOn is when to look at a Someday one again; the morning digest names it then.
+   */
+  someday_review_on: Day | null;
   created_at: string /* RFC 3339 */;
 }
 /**
@@ -719,6 +728,11 @@ export interface NoteWithSession {
   Session: Session;
   Note: Note;
 }
+/**
+ * WeekDays is how far ahead "this week" reaches: due today through six days from now
+ * (overdue ones count too, being still to do).
+ */
+export const WeekDays = 7;
 /**
  * CommitmentChange is a suggested change to an active commitment: closing it out
  * (done or dropped, with how it went) or editing it. Nil fields stay as they are.
