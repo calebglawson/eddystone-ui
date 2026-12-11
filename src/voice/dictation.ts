@@ -1,7 +1,7 @@
 import type { MicVAD } from "@ricky0123/vad-web";
 import { encodeWav } from "../lib/wav";
 import { transcribe } from "./api";
-import { playerState, stopSpeaking } from "./player";
+import { hold, playerState, stopSpeaking, unhold } from "./player";
 import { onHeadphones } from "./prefs";
 import { store } from "./store";
 import { markHeard, markTranscribed } from "./timing";
@@ -52,6 +52,7 @@ const clearTimers = () => {
 };
 
 async function shutdown() {
+  unhold(); // a speech start the mic never finished hearing mustn't leave Eddy paused
   clearTimers();
   const v = vad;
   vad = null;
@@ -114,6 +115,9 @@ async function open(mode: "once" | "handsfree", owner: string, onText: (text: st
       preSpeechPadMs: 300,
       submitUserSpeechOnPause: true,
       onSpeechStart: () => {
+        // On headphones, hold Eddy's voice the moment the user starts to speak: a real
+        // interruption stops it below, a false start lets it carry on.
+        if (onHeadphones()) hold();
         clearTimers();
         clearTimeout(noticeTimer);
         set({ phase: "recording", startedAt: Date.now(), notice: null });
@@ -126,6 +130,7 @@ async function open(mode: "once" | "handsfree", owner: string, onText: (text: st
         stopSpeaking();
       },
       onVADMisfire: () => {
+        unhold();
         clearTimers();
         set({ phase: "listening", startedAt: null });
       },

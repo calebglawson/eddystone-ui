@@ -20,6 +20,22 @@ let run: Run | null = null;
 let audio: HTMLAudioElement | null = null;
 let url: string | null = null;
 let playingSince: number | null = null;
+// While held (the user may be starting to talk), nothing new plays and the clip playing is paused.
+let held = false;
+
+/** Pauses what's being spoken, keeping its place, until unhold. */
+export function hold() {
+  held = true;
+  audio?.pause();
+}
+
+/** Carries on from where hold paused. */
+export function unhold() {
+  if (!held) return;
+  held = false;
+  if (audio) void audio.play().catch(() => {});
+  else if (run) pump(run);
+}
 
 /** How long the current reply has been audibly playing, in ms; 0 when nothing is playing. */
 export function playedMs() {
@@ -37,6 +53,7 @@ function dropClip() {
 }
 
 function release() {
+  held = false;
   playingSince = null;
   run?.ctrl.abort();
   run = null;
@@ -99,7 +116,7 @@ function pump(r: Run) {
   for (let i = r.next; i < Math.min(r.clips.length, r.next + AHEAD); i++) {
     r.clips[i].audio ??= speak(r.clips[i].text, r.voice, r.ctrl.signal);
   }
-  if (r.busy) return;
+  if (r.busy || held) return;
   if (r.next < r.clips.length) void playNext(r);
   else if (r.ended) stopSpeakingReply(r.key);
 }
@@ -109,6 +126,10 @@ async function playNext(r: Run) {
   try {
     const blob = await r.clips[r.next].audio!;
     if (run !== r) return;
+    if (held) {
+      r.busy = false; // unhold plays it
+      return;
+    }
     url = URL.createObjectURL(blob);
     audio = new Audio(url);
     audio.onended = () => {
