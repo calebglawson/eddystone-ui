@@ -1052,6 +1052,8 @@ const isNarrow = () => window.matchMedia("(max-width: 639px)").matches;
 /** The session note. foldOnMobile: on a phone, show only its first line until opened, so the conversation stays in view. */
 function NoteCard({ note, foldOnMobile = false }: { note: Note; foldOnMobile?: boolean }) {
   const skillTitle = useSkillTitle();
+  // Older notes could name techniques from outside the library; only slugs link to a skill.
+  const skills = note.skills_discussed.filter((s) => /^[a-z0-9-]+$/.test(s));
   const [folded, setFolded] = useState(() => foldOnMobile && isNarrow());
   if (folded)
     return (
@@ -1074,10 +1076,10 @@ function NoteCard({ note, foldOnMobile = false }: { note: Note; foldOnMobile?: b
           Feelings: {note.feelings.map((f) => `${f.name}${f.about ? ` about ${f.about}` : ""} (${f.rated ? "" : "~"}${f.intensity}/10)`).join(", ")}
         </p>
       )}
-      {note.skills_discussed.length > 0 && (
+      {skills.length > 0 && (
         <p className="text-sm text-muted">
           Skills:{" "}
-          {note.skills_discussed.map((s, i) => (
+          {skills.map((s, i) => (
             <span key={s}>
               {i > 0 && ", "}
               <Link className="underline" to={`/library/${s}`}>
