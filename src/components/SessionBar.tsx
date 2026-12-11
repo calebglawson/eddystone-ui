@@ -37,18 +37,14 @@ function IconButton({ icon, label, onClick, expanded }: { icon: IconName; label:
 /**
  * The session's bottom bar: what Eddy is doing right now (the main thing to see in a
  * hands-free session), quick voice controls, and the composer when typing.
- * Publishes how far its top sits above the viewport bottom (tab bar included) as --bottom-bar so floating buttons can sit above it. -mb-6 cancels main's extra
- * bottom padding, which would otherwise keep the sticky bar from reaching the tab bar.
+ * Publishes how far its top sits above the viewport bottom (tab bar included) as --bottom-bar so floating buttons can sit above it. mt-auto keeps it at the
+ * bottom of the screen under a short thread (Session fills the height); -mb-10 cancels the footer's top margin so the footer sits right under it.
  */
 export function SessionBar(props: {
   state: BarState | null;
-  speaking: boolean;
-  onStopSpeaking: () => void;
   /** Talk (the mic listens, what you say sends) or Type; null without dictation. */
   mode: VoiceMode | null;
   onMode: (m: VoiceMode) => void;
-  undo: boolean;
-  onUndo: () => void;
   composerOpen: boolean;
   /** The attach button, in the More panel. */
   attach: ReactNode;
@@ -63,7 +59,7 @@ export function SessionBar(props: {
 }) {
   const contextNote = contextNotice(props.context);
   // With nothing to say and no voice controls, the row would only push the composer up. The status stays mounted for aria-live.
-  const rowEmpty = !props.state && !contextNote && !props.undo && !props.speaking && !props.mode && !props.settings && !props.waiting;
+  const rowEmpty = !props.state && !contextNote && !props.mode && !props.settings && !props.waiting;
   const ref = useRef<HTMLDivElement>(null);
   // Attach and voice settings sit behind one More button, so the row fits a phone.
   const [moreOpen, setMoreOpen] = useState(false);
@@ -88,7 +84,7 @@ export function SessionBar(props: {
   }, []);
 
   return (
-    <div ref={ref} className="sticky bottom-[var(--tabbar-h,0px)] z-10 -mx-(--gutter) -mb-6 space-y-2 border-t border-line bg-paper px-(--gutter) pb-3 pt-2">
+    <div ref={ref} className="sticky bottom-[var(--tabbar-h,0px)] z-10 -mx-(--gutter) -mb-10 mt-auto space-y-2 border-t border-line bg-paper px-(--gutter) py-2.5">
       {moreOpen && more && (
         <div className="space-y-3 rounded-lg border border-line bg-card p-3 text-sm">
           {(!props.composerOpen || props.attachInMore) && (
@@ -116,11 +112,6 @@ export function SessionBar(props: {
             {contextNote.label}
           </span>
         )}
-        {props.undo && (
-          <button type="button" className={`${barButton} shrink-0 border-water font-medium text-water`} onClick={props.onUndo}>
-            Undo
-          </button>
-        )}
         {props.waiting && (
           <button
             type="button"
@@ -131,8 +122,7 @@ export function SessionBar(props: {
             {props.waiting.count} waiting
           </button>
         )}
-        {props.speaking && <IconButton icon="stop" label="Stop speaking" onClick={props.onStopSpeaking} />}
-        {/* The one way to switch between talking and typing. Icons only, to fit beside Stop and More; Talk's talking head keeps it apart from Dictate's mic. */}
+        {/* The one way to switch between talking and typing. Icons only, to fit beside More; Talk's talking head keeps it apart from Dictate's mic. */}
         {props.mode && (
           <Segmented
             label="Talk or type"

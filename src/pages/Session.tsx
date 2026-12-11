@@ -47,8 +47,6 @@ type Pending = {
 // Read-aloud time after which talking over a reply stops the audio but keeps the reply.
 const KEEP_REPLY_AFTER_MS = 10_000;
 const WARM_EVERY_MS = 5 * 60_000;
-// How long "Sent · Undo" stays up after a hands-free auto-send.
-const UNDO_MS = 5_000;
 // A pause this long between exchanges gets a time divider in the transcript.
 const DIVIDER_GAP_MS = 10 * 60_000;
 
@@ -169,8 +167,8 @@ export default function SessionPage() {
   const handsFree = mode === "talk";
   const autoSend = mode === "talk";
   const readAloud = prefs.readAloud;
-  // The text of the last auto-sent message while it can still be undone.
-  const [undo, setUndo] = useState<string | null>(null);
+  // Undo hides the messages it takes back (from this id on) until the session reloads without them.
+  const [hiddenFrom, setHiddenFrom] = useState<number | null>(null);
   // Hands-free calls send() from a long-lived callback; refs keep it reading current values.
   const readAloudRef = useRef(readAloud);
   readAloudRef.current = readAloud;
@@ -229,11 +227,15 @@ export default function SessionPage() {
     else localStorage.removeItem(draftKey(id));
   }, [id, draft]);
 
-  useEffect(() => {
-    if (!undo) return;
-    const t = setTimeout(() => setUndo(null), UNDO_MS);
-    return () => clearTimeout(t);
-  }, [undo]);
+  // Leaving the session (or switching to another) stops Eddy's voice. The reply goes on being written on the server and is there on return.
+  useEffect(
+    () => () => {
+      stopSpeaking();
+      abortRef.current?.ctrl.abort();
+      abortRef.current = null;
+    },
+    [id],
+  );
 
   // Opening a live session picks up a reply still being written (the page was reloaded or the phone
   // dropped it); otherwise a fresh session opens with Eddy's greeting.
@@ -327,7 +329,7 @@ export default function SessionPage() {
     if (!autoSend) appendToDraft(t);
     // Said while a reply is being written: it joins that reply.
     else if (pendingRef.current) void joinOrQueue(t);
-    else void send(insertAt(draftRef.current, t, null), true);
+    else void send(insertAt(draftRef.current, t, null));
   });
 
   // A reply that can't take the words (a greeting, or one just finishing) gets them as the next message.
@@ -358,7 +360,7 @@ export default function SessionPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [voice.data, micOn, ended]);
 
-  async function send(override?: string, auto = false) {
+  async function send(override?: string) {
     let text = (override ?? draft).trim();
     const files = attached;
     if ((!text && files.length === 0) || pendingRef.current) return;
@@ -384,7 +386,6 @@ export default function SessionPage() {
       setAttached([]);
     }
     setDraft("");
-    if (auto) setUndo(text);
     const interruptedAt = bargeIns.get();
     setPending(emptyPending(text));
     await discardingRef.current;
@@ -418,7 +419,7 @@ export default function SessionPage() {
   function sendQueued() {
     const q = queuedRef.current;
     queuedRef.current = "";
-    if (q) void send(insertAt(draftRef.current, q, null), true);
+    if (q) void send(insertAt(draftRef.current, q, null));
   }
 
   /**
@@ -569,30 +570,41 @@ export default function SessionPage() {
   }
 
   /**
-   * Takes back an auto-sent message: stops its reply and removes both. In Talk mode the words are
-   * dropped and listening goes on; after switching to typing they go back in the draft.
+   * Takes back the user's latest run of messages (texts; latest is the newest, which the server checks)
+   * and Eddy's reply to them. In Talk mode listening goes on and the next thing said gets a fresh reply;
+   * in Type mode the words go back in the draft to rework. from: the first stored message taken back.
    */
-  function undoSend() {
-    const text = undo;
-    if (!text) return;
-    setUndo(null);
+  function undoGroup(texts: string[], latest: string, from: number | null) {
     bargeIns.set(bargeIns.get() + 1); // keeps a reply that is about to finish from being read aloud
     stopSpeaking();
     abortRef.current?.ctrl.abort();
     abortRef.current = null;
-    discardingRef.current = postDiscard(id, text, true).then(() => qc.invalidateQueries({ queryKey: keys.session(id) }));
+    if (from !== null) setHiddenFrom(from);
+    discardingRef.current = postDiscard(id, latest, true)
+      .then(() => qc.invalidateQueries({ queryKey: keys.session(id) }))
+      .finally(() => setHiddenFrom(null));
     if (autoSend) return;
-    appendToDraft(text);
+    appendToDraft(texts.join(" "));
     setFocusBox(true);
   }
 
   if (detail.isLoading || detail.error) return <Status loading={detail.isLoading} error={detail.error} />;
   const { session, note, commitments, goals, suggestions } = detail.data!;
   const offers = detail.data!.offers ?? [];
-  const exs = exchanges(messages, commitments, goals, suggestions, offers);
+  const shown = hiddenFrom === null ? messages : messages.filter((m) => m.id < hiddenFrom);
+  const exs = exchanges(shown, commitments, goals, suggestions, offers);
   const personName = (id: number) => people.data?.find((p) => p.id === id)?.name;
   const lastReplyId = messages.filter((m) => m.role === "assistant" && m.text).at(-1)?.id;
-  const speaking = player.phase === "loading" || player.phase === "playing";
+  // Messages shown as bubbles. A time sits under the last of each run from the same side.
+  const said = shown.filter((m) => m.text && !m.cue);
+  const timed = new Set(said.filter((m, i) => said[i + 1]?.role !== m.role).map((m) => m.id));
+  // Undo sits on the newest thing the user said and takes back their whole latest run, Eddy's reply with it.
+  const storedRun = !pending || said.at(-1)?.role === "user" ? lastRun(said) : [];
+  const pendingSaid = pending ? [pending.user, ...pending.joins.map((j) => j.text)].filter(Boolean) : [];
+  const runTexts = [...storedRun.map((m) => m.text), ...pendingSaid];
+  const canUndo = !ended && !closing && hiddenFrom === null && runTexts.length > 0;
+  const undoRun = () => undoGroup(runTexts, runTexts.at(-1)!, storedRun[0]?.id ?? null);
+  const lastJoin = pending?.joins.at(-1)?.text;
   const hasVoice = Boolean(voice.data && (voice.data.dictation || voice.data.speech));
   // Cards still waiting for a decision, for the bar's "N waiting" on a phone or tablet. Offers (voice,
   // rating, questionnaire) have no decided state, so they'd never leave the count; they're left out.
@@ -683,10 +695,12 @@ export default function SessionPage() {
 
   return (
     <CardActionsProvider value={tellCard}>
-      <div ref={column} className="flex flex-col gap-4">
+      {/* Live, the column fills the screen so the bar sits at its bottom (97px: the footer's margin, height and main's padding below it),
+          and the header sits flush at the top (-mt-6 cancels main's top padding; on phones the brand bar hides, see index.css). */}
+      <div ref={column} className={`flex flex-col gap-4 ${ended ? "" : "-mt-6 min-h-[calc(100dvh-var(--topbar-h)-97px)]"}`}>
         <header
           ref={head}
-          className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-(--gutter) py-2"
+          className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-(--gutter) pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:pt-2"
         >
           <button
             type="button"
@@ -766,8 +780,8 @@ export default function SessionPage() {
         </header>
         <Status error={end.error} />
         {detail.data?.note_error && !closing && !ended && <p className="text-sm text-danger">{detail.data.note_error}</p>}
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8">
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+        <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem] lg:gap-8">
+          <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4">
             {note && !justEnded && !wide && <NoteCard note={note} foldOnMobile />}
 
             {messages.length === 0 && !pending && (
@@ -790,6 +804,8 @@ export default function SessionPage() {
                       m.role === "assistant" && m.text && !ex.messages.slice(0, j).some((x) => x.role === "assistant" && x.text) ? assistantName : undefined
                     }
                     speakable={!ended && m.id === lastReplyId && !pending}
+                    time={timed.has(m.id) ? clock(m.created_at) : undefined}
+                    onUndo={canUndo && pendingSaid.length === 0 && m.id === storedRun.at(-1)?.id ? undoRun : undefined}
                   />
                 ))}
                 {/* Cards Eddy proposed line up under Eddy's replies, part of the same turn. */}
@@ -839,20 +855,21 @@ export default function SessionPage() {
                 </div>
               </Fragment>
             ))}
-            {pending?.user && <Bubble role="user" text={pending.user} />}
+            {pending?.user && <Bubble role="user" text={pending.user} onUndo={canUndo && !lastJoin ? undoRun : undefined} />}
             {pending && <div ref={replyTop} />}
             {pending &&
               replyParts(pending).map((part, i, all) =>
                 part.tool ? (
                   <ToolLine key={i} text={part.text} />
                 ) : part.user ? (
-                  <Bubble key={i} role="user" text={part.text} />
+                  <Bubble key={i} role="user" text={part.text} onUndo={canUndo && part.text === lastJoin ? undoRun : undefined} />
                 ) : (
                   <Bubble
                     key={i}
                     role="assistant"
                     text={part.text}
                     label={all.findIndex((x) => !x.tool && !x.user) === i ? assistantName : undefined}
+                    speakable={!ended && !all.slice(i + 1).some((x) => !x.tool && !x.user)}
                     streaming
                   />
                 ),
@@ -889,13 +906,9 @@ export default function SessionPage() {
             {!ended && !closing && (
               <SessionBar
                 state={barState(dictation, player, pending)}
-                speaking={speaking}
-                onStopSpeaking={stopSpeaking}
                 // In Talk the mic listens; in Type, Dictate in the box is the one mic button.
                 mode={voice.data?.dictation ? mode : null}
                 onMode={setMode}
-                undo={undo !== null}
-                onUndo={undoSend}
                 composerOpen={composerOpen}
                 attach={attachButton}
                 attachInMore={narrow}
@@ -967,7 +980,7 @@ export default function SessionPage() {
             )}
           </div>
           {wide && (
-            <aside ref={rail} className="sticky space-y-4 overflow-y-auto pb-4">
+            <aside ref={rail} className="sticky space-y-4 self-start overflow-y-auto pb-4">
               {note && <NoteCard note={note} />}
               {railWaiting.length > 0 && (
                 <section className="space-y-3">
@@ -1038,6 +1051,18 @@ function barState(d: DictationState, p: PlayerState, pending: Pending | null): B
   if (composerMic && d.phase === "starting") return { label: "Starting mic…", tone: "busy" };
   if (composerMic && d.phase === "listening") return { label: "Listening", tone: "idle" };
   return null;
+}
+
+/** "6:52 PM". */
+const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+
+/** The user's latest run of messages: everything they said since Eddy's reply before it. */
+function lastRun(said: Message[]): Message[] {
+  let end = said.length - 1;
+  while (end >= 0 && said[end].role !== "user") end--;
+  let start = end;
+  while (start > 0 && said[start - 1].role === "user") start--;
+  return end < 0 ? [] : said.slice(start, end + 1);
 }
 
 /** "Dec 4 · 6:52 PM", with the year only when it isn't this year, so it fits a phone's header on one line. */
@@ -1123,6 +1148,8 @@ function Bubble({
   attachments,
   streaming,
   tools,
+  time,
+  onUndo,
 }: {
   id?: number;
   role: "user" | "assistant";
@@ -1132,6 +1159,10 @@ function Bubble({
   attachments?: Attachment[];
   streaming?: boolean;
   tools?: string[];
+  /** When it was said, shown under the bubble. */
+  time?: string;
+  /** Takes back the user's latest run of messages; shown under the newest one. */
+  onUndo?: () => void;
 }) {
   if (role === "user") {
     const only = attachments?.length && /^\(Attached: .*\)$/.test(text);
@@ -1147,6 +1178,16 @@ function Bubble({
           </Link>
         ))}
         {!only && <div className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-water px-4 py-2 text-on-water">{text}</div>}
+        {(time || onUndo) && (
+          <div className="flex items-center gap-1 text-xs text-muted">
+            {onUndo && (
+              <button type="button" onClick={onUndo} className="inline-flex min-h-9 items-center rounded-lg px-2 font-medium text-water hover:bg-water-soft">
+                Undo
+              </button>
+            )}
+            {time && <span className="px-1">{time}</span>}
+          </div>
+        )}
       </div>
     );
   }
@@ -1157,13 +1198,14 @@ function Bubble({
           {label && <p className="mb-1 pl-1 text-xs font-medium text-muted">{label}</p>}
           <div className="rounded-2xl rounded-bl-md border border-line bg-card px-4 py-1 [&_.prose-eddystone>:first-child]:mt-2 [&_.prose-eddystone>:last-child]:mb-2">
             {streaming ? <StreamingText text={text} /> : <Markdown>{text}</Markdown>}
-            {speakable && id !== undefined && (
-              <div className="-mt-1 mb-1 flex justify-end">
-                {/* Read-aloud of the latest reply runs as reply-…, so that run is this bubble's too. */}
-                <SpeakButton id={`m${id}`} text={text} alsoPrefix="reply-" />
+            {speakable && (id !== undefined || streaming) && (
+              <div className="-mt-1 mb-1 flex justify-end empty:hidden">
+                {/* Read-aloud of the latest reply runs as reply-…, so that run is this bubble's too. A reply still arriving only offers Stop. */}
+                <SpeakButton id={streaming ? "reply-arriving" : `m${id}`} text={text} alsoPrefix="reply-" stopOnly={streaming} />
               </div>
             )}
           </div>
+          {time && <p className="mt-1 pl-1 text-xs text-muted">{time}</p>}
         </div>
       )}
       {tools?.map((t, i) => (

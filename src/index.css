@@ -62,6 +62,12 @@ html[data-immersive] {
 html[data-immersive] .tabbar {
   display: none;
 }
+/* And on a phone the brand bar too: the session header, with its back button, is the top bar. */
+@media (max-width: 47.99rem) {
+  html[data-immersive] .brandbar {
+    display: none;
+  }
+}
 
 .prose-eddystone p {
   margin: 0.5em 0;
