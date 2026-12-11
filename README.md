@@ -45,7 +45,7 @@ By hand: put `EDDYSTONE_DEV_API_TOKEN=<api_token from Eddystone's config>` in `.
 
 ## Security
 
-You're responsible for securing your deployment. Keep it on a private network (a VPN or your LAN), never on the public internet, behind Caddy's basic auth and HTTPS. See [Security](https://github.com/calebglawson/eddystone#security) in the API README for the full list of suggestions.
+You're responsible for securing your deployment. Keep it on a private network (a VPN or your LAN), never on the public internet, with HTTPS, and create Eddystone's login before anyone else can reach it. See [Security](https://github.com/calebglawson/eddystone#security) in the API README for the full list of suggestions.
 
 ## License
 

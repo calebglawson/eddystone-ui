@@ -11,8 +11,12 @@ export class ApiError extends Error {
   }
 }
 
+/** Dispatched on window for every 401: the sign-in may have ended. SignInGate listens. */
+export const SIGNED_OUT = "eddystone:signed-out";
+
 /** The error for a failed response: the API's {"error": "..."} message when it sent one. */
 export async function toApiError(res: Response): Promise<ApiError> {
+  if (res.status === 401) window.dispatchEvent(new Event(SIGNED_OUT));
   const text = await res.text().catch(() => "");
   let body: unknown;
   try {

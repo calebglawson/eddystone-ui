@@ -6,6 +6,19 @@ import type * as instruments from "./instruments";
 //////////
 // source: responses.go
 
+/**
+ * AuthState says whether a login exists and whether this request is signed in. It's
+ * served signed out, so it carries the crisis resources for the Safety page too.
+ */
+export interface AuthState {
+  configured: boolean;
+  signed_in: boolean;
+  /**
+   * CanSignOut: signed in with this browser's cookie, not only through the API token.
+   */
+  can_sign_out: boolean;
+  crisis_resources: string;
+}
 export interface AppInfo {
   notice_version: string;
   acknowledged: boolean;

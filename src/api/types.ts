@@ -79,7 +79,9 @@ export type TherapyItemStatus = database.TherapyItemStatus;
 /** A feeling the user rated themselves during a session. */
 export type FeelingRating = database.FeelingRating;
 /** A PATCH: a key left out keeps the field, null clears it. */
-export type CommitmentPatch = Partial<Pick<Commitment, "description" | "due_on" | "due_time" | "status" | "outcome_md" | "helpfulness" | "goal_id" | "someday_review_on">>;
+export type CommitmentPatch = Partial<
+  Pick<Commitment, "description" | "due_on" | "due_time" | "status" | "outcome_md" | "helpfulness" | "goal_id" | "someday_review_on">
+>;
 
 export type GoalStatus = database.GoalStatus;
 export type Goal = database.Goal;
@@ -123,6 +125,8 @@ export type PageRange = { first_page: number; last_page: number; page_offset: nu
 export type Estimate = handlers.Estimate;
 
 export type AppInfo = handlers.AppInfo;
+/** Whether a login exists and this request is signed in; served signed out. */
+export type AuthState = handlers.AuthState;
 export type VoiceStatus = handlers.VoiceStatus;
 export type DiscardResult = handlers.DiscardResult;
 export type Explanation = handlers.Explanation;

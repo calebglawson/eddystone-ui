@@ -19,9 +19,8 @@ const rawVadAssets = (): Plugin => ({
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  // eddystone-api requires a bearer token on every /api/* route. In production Caddy
-  // injects it (see eddystone/deploy/Caddyfile); here the dev proxy has to do the same,
-  // read from .env.local so the real token never lands in a committed file.
+  // With EDDYSTONE_DEV_API_TOKEN in .env.local the dev proxy sends eddystone-api's bearer
+  // token, so dev skips the sign-in page; leave it out to sign in like production does.
   const apiToken = loadEnv(mode, process.cwd(), "").EDDYSTONE_DEV_API_TOKEN;
 
   // Shown under Settings → About. EDDYSTONE_VERSION wins (for builds without .git, like Docker).

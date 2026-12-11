@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useApp, useCreateSession, useSessions } from "../api/queries";
 import { VoiceControls } from "../components/VoiceControls";
 import { Glossary } from "../components/Glossary";
+import { SignInSettings } from "../components/SignIn";
 import { Button, Card, SectionHead, Segmented, Status, SwitchRow } from "../components/ui";
 import { deviceTimeZone, usePrefs, useSettings, useUpdateSettings } from "../lib/settings";
 import { inputClass } from "../format";
@@ -21,6 +22,7 @@ export default function SettingsPage() {
       <WebLookups />
       <Reminders />
       <ActiveLimit />
+      <SignInSettings />
       <GuidedSetup />
       <About />
     </div>

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { useAcknowledge, useApp } from "../api/queries";
+import { useAcknowledge, useApp, useAuth } from "../api/queries";
 import { Button, Card, Checkbox, PageTitle, Status } from "./ui";
 
 /** What Eddystone is and isn't. Shown before first use and on the Safety page. */
@@ -23,11 +23,12 @@ export function NoticeText() {
 }
 
 export function CrisisCard({ children }: { children?: ReactNode }) {
-  const app = useApp();
+  // From /auth, which answers signed out too, so the Safety page shows the configured lines before sign-in.
+  const auth = useAuth();
   return (
     <Card className="space-y-1 border-l-4 border-l-danger">
       {children ?? <p className="font-medium">If you're thinking about hurting yourself, or you're in danger</p>}
-      <p className="text-sm">{app.data?.crisis_resources ?? "Contact your local emergency number or a crisis line now."}</p>
+      <p className="text-sm">{auth.data?.crisis_resources ?? "Contact your local emergency number or a crisis line now."}</p>
     </Card>
   );
 }

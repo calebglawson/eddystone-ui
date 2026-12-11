@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, finishRecording } from "./client";
 import type {
   AppInfo,
+  AuthState,
   GlossaryTerm,
   TermFields,
   Book,
@@ -53,6 +54,7 @@ import type {
 
 export const keys = {
   app: ["app"],
+  auth: ["auth"],
   settings: ["settings"],
   profile: ["profile"],
   people: ["people"],
@@ -86,6 +88,8 @@ export const keys = {
   voices: ["voices"],
 };
 
+/** Whether a login exists and this browser is signed in; checked again whenever the tab comes back. */
+export const useAuth = () => useQuery({ queryKey: keys.auth, queryFn: () => api.get<AuthState>("/auth"), staleTime: 0, refetchOnWindowFocus: true });
 export const useApp = () => useQuery({ queryKey: keys.app, queryFn: () => api.get<AppInfo>("/app"), staleTime: Infinity });
 export const useAcknowledge = () => {
   const qc = useQueryClient();

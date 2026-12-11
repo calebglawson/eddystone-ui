@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import "./index.css";
 import App from "./App";
+import { SignInGate } from "./components/SignIn";
 
 // The app was renamed from eddy: carry saved preferences and drafts over to the new key prefix once.
 for (const key of Object.keys(localStorage)) {
@@ -21,7 +22,9 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <App />
+        <SignInGate>
+          <App />
+        </SignInGate>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,
