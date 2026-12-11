@@ -24,6 +24,7 @@ const FIELDS: Record<"identity" | "person" | "term", [key: string, label: string
   term: [
     ["term", "Term"],
     ["say_as", "Said like"],
+    ["heard_as", "Fix when misheard as", true],
   ],
   identity: [
     ["name", "Name"],

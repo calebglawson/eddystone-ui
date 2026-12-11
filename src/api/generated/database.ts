@@ -167,13 +167,15 @@ export interface FamilyCount {
 // source: glossary.go
 
 /**
- * GlossaryTerm is how the voice should say a term ("QA" said as "Q A"). Matching is
- * case-sensitive, so an acronym doesn't rewrite a word spelled the same in lowercase.
+ * GlossaryTerm is how the voice should say a term ("QA" said as "Q A"), and how dictation
+ * mishears it ("Seafaces" for "C-FACIS"). Saying is case-sensitive, so an acronym doesn't
+ * rewrite a word spelled the same in lowercase. SayAs is empty when the voice says it right.
  */
 export interface GlossaryTerm {
   id: number /* int64 */;
   term: string;
   say_as: string;
+  heard_as: string[];
 }
 /**
  * TermFields are a term suggestion's proposed values.
@@ -181,6 +183,7 @@ export interface GlossaryTerm {
 export interface TermFields {
   term: string;
   say_as: string;
+  heard_as: string[];
 }
 
 //////////
