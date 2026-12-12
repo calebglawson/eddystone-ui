@@ -183,7 +183,8 @@ export const useOverlaps = () => useQuery({ queryKey: keys.overlaps, queryFn: ()
 export function useFindOverlaps() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post<MergeSuggestion[]>("/library/overlaps"),
+    // slugs limits the search to groups containing one of those skills.
+    mutationFn: (slugs?: string[]) => api.post<MergeSuggestion[]>("/library/overlaps", slugs ? { slugs } : {}),
     onSuccess: (data) => qc.setQueryData(keys.overlaps, data),
   });
 }

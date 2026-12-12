@@ -288,16 +288,19 @@ export function Drafts() {
   async function each(action: "approve" | "discard", slugs: string[]) {
     setBulk({ busy: true, errors: [] });
     const errors: string[] = [];
+    const added: string[] = [];
     for (const slug of slugs) {
       try {
         await (action === "approve" ? approve : discard).mutateAsync(slug);
+        if (action === "approve" && !list.find((d) => d.slug === slug)?.replaces?.length) added.push(slug);
       } catch (e) {
         errors.push(`${slug}: ${e instanceof Error ? e.message : "failed"}`);
       }
     }
     setBulk({ busy: false, errors });
-    // New skills may overlap old ones: look again in the background.
-    if (action === "approve" && errors.length < slugs.length) findOverlaps.mutate();
+    // Skills new from a book may duplicate older ones: look for those in the background.
+    // A merge only combines skills already reviewed, so approving one doesn't start a search.
+    if (added.length) findOverlaps.mutate(added);
   }
   function run(action: "approve" | "discard") {
     const slugs = chosen;
