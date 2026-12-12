@@ -20,6 +20,7 @@ import { useNarrow, useWide } from "../lib/useMedia";
 import { Disconnected, discardReply, joinReply, resumeStream, streamGreeting, streamMessage, streamReaction } from "../api/client";
 import { CardActionsProvider, type CardEvent } from "../lib/cardActions";
 import { flash } from "../lib/focus";
+import { outOfView, useAnyOutOfView } from "../lib/useOutOfView";
 import { keys, useDeleteSession, useEndSession, usePeople, useProfile, useSession, useSkillTitle, useUploadDocuments } from "../api/queries";
 import { deferDelete } from "../lib/undo";
 import type { Attachment, Commitment, ContextUse, Goal, Message, Offer, ProfileSuggestion, Note, SessionDetail, StreamEvent } from "../api/types";
@@ -178,6 +179,11 @@ export default function SessionPage() {
   // Interrupting a reply aborts it and asks the server to forget it; the next send waits for that.
   const abortRef = useRef<{ ctrl: AbortController; text: string } | null>(null);
   const discardingRef = useRef<Promise<unknown> | null>(null);
+  // The last finished reply to a message: if the user talked over it before a word was read, their next
+  // spoken words discard it (see dropUnheard).
+  const unheardRef = useRef<{ text: string; unheard: () => boolean } | null>(null);
+  // Counts replies set up to be spoken, so a late start can't take the voice from a newer one.
+  const speechGen = useRef(0);
   // Card actions wait a moment, so several taps get one reply, and for any reply in progress.
   const cardQueue = useRef<CardEvent[]>([]);
   const cardTimer = useRef<number | undefined>(undefined);
@@ -206,9 +212,11 @@ export default function SessionPage() {
   const micOn = handsFree && Boolean(voice.data?.dictation) && !ended;
 
   // Talking over Eddy while a reply is still being written stops the audio (dictation does that) and
-  // the words join the reply (see onHeard), which answers them without starting over. Talking in the
-  // first seconds of a finished reply being read aloud discards it as if unsaid; later, talking only
-  // stops the audio and the reply is kept, so an exclamation can't erase something already mostly heard.
+  // the words join the reply (see onHeard), which answers them without starting over; a reply not yet
+  // heard is then read from its start. Talking in the first seconds of a finished reply being read aloud
+  // discards it as if unsaid; later, talking only stops the audio and the reply is kept, so an exclamation
+  // can't erase something already mostly heard. A reply that finished unheard because the user was talking
+  // is discarded when their words go out (see dropUnheard), so Eddy answers everything they said at once.
   useEffect(() => {
     const unsubscribe = interruptions.subscribe(() => {
       if (abortRef.current) return;
@@ -233,6 +241,7 @@ export default function SessionPage() {
       stopSpeaking();
       abortRef.current?.ctrl.abort();
       abortRef.current = null;
+      unheardRef.current = null;
     },
     [id],
   );
@@ -329,8 +338,18 @@ export default function SessionPage() {
     if (!autoSend) appendToDraft(t);
     // Said while a reply is being written: it joins that reply.
     else if (pendingRef.current) void joinOrQueue(t);
-    else void send(insertAt(draftRef.current, t, null));
+    else {
+      dropUnheard();
+      void send(insertAt(draftRef.current, t, null));
+    }
   });
+
+  /** Spoken words are going out: the reply they cut off before it was heard goes, as if unsaid. */
+  function dropUnheard() {
+    const last = unheardRef.current;
+    unheardRef.current = null;
+    if (last?.unheard()) discardingRef.current = postDiscard(id, last.text, false);
+  }
 
   // A reply that can't take the words (a greeting, or one just finishing) gets them as the next message.
   async function joinOrQueue(t: string) {
@@ -365,6 +384,7 @@ export default function SessionPage() {
     const files = attached;
     if ((!text && files.length === 0) || pendingRef.current) return;
     pendingRef.current = true;
+    unheardRef.current = null; // typed, so the reply was read on screen: it stays
     // A message carries the card changes with it: Eddy sees them in context.
     cardQueue.current = [];
     clearTimeout(cardTimer.current);
@@ -405,7 +425,10 @@ export default function SessionPage() {
       return;
     }
     if (p.error) speech.cancel();
-    else speech.finish();
+    else {
+      speech.finish();
+      unheardRef.current = { text, unheard: speech.unheard };
+    }
     await qc.invalidateQueries({ queryKey: keys.session(id) });
     refreshCards();
     // A message that never reached the server goes back in the draft instead of vanishing.
@@ -419,7 +442,9 @@ export default function SessionPage() {
   function sendQueued() {
     const q = queuedRef.current;
     queuedRef.current = "";
-    if (q) void send(insertAt(draftRef.current, q, null));
+    if (!q) return;
+    dropUnheard();
+    void send(insertAt(draftRef.current, q, null));
   }
 
   /**
@@ -438,7 +463,10 @@ export default function SessionPage() {
         for await (const ev of stream) {
           q = apply(q, ev);
           if (ev.type === "usage") setLiveContext({ tokens: ev.context, window: ev.window });
-          if (ev.type === "rewind") heard = Math.min(heard, q.reply.length);
+          if (ev.type === "rewind") {
+            speech.rewind(heard - Math.min(heard, q.reply.length));
+            heard = Math.min(heard, q.reply.length);
+          }
           // The words that joined stopped the audio; what Eddy says to them is read aloud afresh.
           if (ev.type === "joined") {
             speech.restart();
@@ -476,37 +504,72 @@ export default function SessionPage() {
 
   /**
    * Speaks a reply sentence by sentence as it streams in. It starts only if read-aloud is on and the
-   * user isn't talking and hasn't interrupted (or undone the send) since asking.
+   * user isn't talking and hasn't interrupted (or undone the send) since asking. Text that arrives while
+   * the user is talking is kept, so a reply that starts late is read from its beginning.
    */
   function speechFor(interruptedAt: number) {
+    const gen = ++speechGen.current;
     let key = `reply-${Date.now()}`;
     let started = false;
+    let said = "";
+    let waiting: (() => void) | null = null;
+    const talking = () => ["recording", "transcribing"].includes(dictationState.get().phase);
     const start = () => {
-      const talking = ["recording", "transcribing"].includes(dictationState.get().phase);
-      if (!started && spoken() && !talking && bargeIns.get() === interruptedAt) {
+      if (!started && spoken() && !talking() && bargeIns.get() === interruptedAt) {
         begin(key, readAloudVoice(voice.data!.default_voice));
         started = true;
+        if (said) push(key, said);
       }
+    };
+    const stopWaiting = () => {
+      waiting?.();
+      waiting = null;
     };
     return {
       text(t: string) {
-        start();
+        said += t;
         if (started) push(key, t);
+        else start();
       },
       flush() {
         if (started) flushSpeech(key);
       },
+      /** The reply was taken back by n characters; what wasn't read yet is dropped. */
+      rewind(n: number) {
+        if (!started && n > 0) said = said.slice(0, Math.max(0, said.length - n));
+      },
+      /** Ends the spoken reply. If the user was only making a sound (no interruption), it's read once they stop. */
       finish() {
-        if (started) endSpeech(key);
+        start();
+        if (started) return endSpeech(key);
+        if (!spoken() || bargeIns.get() !== interruptedAt || !said) return;
+        waiting = dictationState.subscribe(() => {
+          if (talking()) return;
+          stopWaiting();
+          if (gen !== speechGen.current) return; // a newer reply has the voice
+          start();
+          if (started) endSpeech(key);
+        });
       },
       cancel() {
+        stopWaiting();
         if (started) stopSpeakingReply(key);
       },
-      /** Starts over with what comes next, as a new spoken reply. */
+      /** Whether the reply finished without a word read aloud because the user talked over it. */
+      unheard() {
+        return !started && spoken() && bargeIns.get() !== interruptedAt && said.trim() !== "";
+      },
+      /**
+       * Words joined the reply. Once some of it was heard, what comes next is a new spoken reply;
+       * before that, the whole reply (which now answers the joined words too) is read from the start.
+       */
       restart() {
-        if (started) stopSpeakingReply(key);
-        key = `reply-${Date.now()}`;
-        started = false;
+        if (started) {
+          stopSpeakingReply(key);
+          key = `reply-${Date.now()}`;
+          started = false;
+          said = "";
+        }
         interruptedAt = bargeIns.get();
       },
     };
@@ -576,6 +639,7 @@ export default function SessionPage() {
    */
   function undoGroup(texts: string[], latest: string, from: number | null) {
     bargeIns.set(bargeIns.get() + 1); // keeps a reply that is about to finish from being read aloud
+    unheardRef.current = null;
     stopSpeaking();
     abortRef.current?.ctrl.abort();
     abortRef.current = null;
@@ -588,6 +652,8 @@ export default function SessionPage() {
     setFocusBox(true);
   }
 
+  // The bar's "N waiting" shows only while a waiting card is scrolled out of sight; ones on screen need no pointer.
+  const waitingHidden = useAnyOutOfView("[data-waiting]", !wide);
   if (detail.isLoading || detail.error) return <Status loading={detail.isLoading} error={detail.error} />;
   const { session, note, commitments, goals, suggestions } = detail.data!;
   const offers = detail.data!.offers ?? [];
@@ -700,6 +766,7 @@ export default function SessionPage() {
       <div ref={column} className={`flex flex-col gap-4 ${ended ? "" : "-mt-6 min-h-[calc(100dvh-var(--topbar-h)-97px)]"}`}>
         <header
           ref={head}
+          data-session-head
           className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-(--gutter) pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:pt-2"
         >
           <button
@@ -856,7 +923,8 @@ export default function SessionPage() {
               </Fragment>
             ))}
             {pending?.user && <Bubble role="user" text={pending.user} onUndo={canUndo && !lastJoin ? undoRun : undefined} />}
-            {pending && <div ref={replyTop} />}
+            {/* Pulled up by the column's gap, so the marker adds no space between two of the user's bubbles. */}
+            {pending && <div ref={replyTop} className="-mt-4" />}
             {pending &&
               replyParts(pending).map((part, i, all) =>
                 part.tool ? (
@@ -913,7 +981,7 @@ export default function SessionPage() {
                 attach={attachButton}
                 attachInMore={narrow}
                 context={ended ? null : (liveContext ?? detail.data?.context ?? null)}
-                waiting={!wide && waitingCount > 0 ? { count: waitingCount, onReview: reviewNext } : null}
+                waiting={!wide && waitingCount > 0 ? { count: waitingCount, onReview: reviewNext, show: waitingHidden } : null}
                 settings={hasVoice && voice.data ? <VoiceControls status={voice.data} showMode={false} /> : null}
               >
                 {attached.length > 0 && (
@@ -1322,10 +1390,11 @@ const suggestionLabel = (sg: ProfileSuggestion, personName: (id: number) => stri
   }
 };
 
-/** Scrolls to the next waiting card below the middle of the screen, or back to the first. */
+/** Scrolls to the next waiting card out of sight below the middle of the screen, else the first out of sight. */
 function reviewNext() {
   const all = [...document.querySelectorAll<HTMLElement>("[data-waiting]")];
-  const next = all.find((el) => el.getBoundingClientRect().top > window.innerHeight / 2) ?? all[0];
+  const hidden = all.filter(outOfView);
+  const next = hidden.find((el) => el.getBoundingClientRect().top > window.innerHeight / 2) ?? hidden[0] ?? all[0];
   if (next) flash(next);
 }
 

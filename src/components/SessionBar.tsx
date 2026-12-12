@@ -53,8 +53,11 @@ export function SessionBar(props: {
   /** Voice settings, in the More panel. */
   settings: ReactNode | null;
   context: ContextUse | null;
-  /** Cards waiting for a decision (phone and tablet, where they sit in the transcript); onReview scrolls to the next. */
-  waiting?: { count: number; onReview: () => void } | null;
+  /**
+   * Cards waiting for a decision (phone and tablet, where they sit in the transcript); onReview scrolls to the next.
+   * The button shows only while one is out of sight; the row stays meanwhile, so the bar doesn't change height as you scroll.
+   */
+  waiting?: { count: number; onReview: () => void; show: boolean } | null;
   children: ReactNode;
 }) {
   const contextNote = contextNotice(props.context);
@@ -84,7 +87,11 @@ export function SessionBar(props: {
   }, []);
 
   return (
-    <div ref={ref} className="sticky bottom-[var(--tabbar-h,0px)] z-10 -mx-(--gutter) -mb-10 mt-auto space-y-2 border-t border-line bg-paper px-(--gutter) py-2.5">
+    <div
+      ref={ref}
+      data-session-bar
+      className="sticky bottom-[var(--tabbar-h,0px)] z-10 -mx-(--gutter) -mb-10 mt-auto space-y-2 border-t border-line bg-paper px-(--gutter) py-2.5"
+    >
       {moreOpen && more && (
         <div className="space-y-3 rounded-lg border border-line bg-card p-3 text-sm">
           {(!props.composerOpen || props.attachInMore) && (
@@ -112,7 +119,7 @@ export function SessionBar(props: {
             {contextNote.label}
           </span>
         )}
-        {props.waiting && (
+        {props.waiting?.show && (
           <button
             type="button"
             className={`${barButton} shrink-0 border-water text-water`}
