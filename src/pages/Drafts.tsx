@@ -1,4 +1,5 @@
-import { Books, Drafts } from "../components/Authoring";
+import { Books } from "../components/Books";
+import { Drafts } from "../components/Drafts";
 import { BackLink, PageTitle } from "../components/ui";
 import { Overlaps, TidyTags } from "../components/Upkeep";
 
