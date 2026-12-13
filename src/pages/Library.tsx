@@ -15,19 +15,27 @@ import {
 import type { Patterns, Skill } from "../api/types";
 import { parseDraft } from "../lib/drafts";
 import { BackLink, Button, Card, Chip, Markdown, PageTitle, Status, SubHead } from "../components/ui";
-import { buttonClass, formatDateTime, formatDay, inputClass, linkClass, textLinkClass } from "../format";
+import { buttonClass, formatDateTime, formatDay, inputClass, textLinkClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 
 // Tags shown as chips before "More tags"; the rest are still searchable.
 const TOP_TAGS = 10;
 
-/** One label per framework, so book drafts that spell it out ("Nonviolent Communication (NVC)") group with the seed entries. */
-function frameworkLabel(f: string) {
+/** One label per approach, so book drafts that spell it out ("Nonviolent Communication (NVC)") group with the seed entries. */
+function approachLabel(f: string) {
   const l = f.toLowerCase();
   if (l === "nvc" || l.includes("nonviolent communication")) return "NVC";
   if (l === "act" || l.includes("acceptance and commitment")) return "ACT";
   if (l === "dbt" || l.includes("dialectical behavior")) return "DBT";
   return f;
+}
+
+/** The approaches a skill belongs to: a book draft can name several ("DBT / Schema Therapy"), and it lists under each. */
+function approaches(framework: string) {
+  return framework
+    .split(" / ")
+    .map((f) => approachLabel(f.trim()))
+    .filter(Boolean);
 }
 
 /** Draft skills waiting for review, as a card that shows only when there are some. */
@@ -58,14 +66,14 @@ export default function LibraryPage() {
   const tried = new Map((patterns?.skills ?? []).map((t) => [t.slug, t]));
   const used = new Map((patterns?.skill_use.skills ?? []).map((u) => [u.slug, u]));
   const skills = (lib.data ?? []).filter((s) => !hidden.has(`skill:${s.slug}`));
-  const frameworks = [...new Set(skills.map((s) => frameworkLabel(s.framework)))].sort();
+  const frameworks = [...new Set(skills.flatMap((s) => approaches(s.framework)))].sort();
   const tagCounts = new Map<string, number>();
   skills.forEach((s) => s.tags.forEach((t) => tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1)));
   const tags = [...tagCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t);
   const q = query.trim().toLowerCase();
   const shown = skills.filter(
     (s) =>
-      (!framework || frameworkLabel(s.framework) === framework) &&
+      (!framework || approaches(s.framework).includes(framework)) &&
       (!tag || s.tags.includes(tag)) &&
       (list !== "tried" || tried.has(s.slug)) &&
       (list !== "used" || used.has(s.slug)) &&
@@ -79,7 +87,7 @@ export default function LibraryPage() {
   };
   const byUse = (a: Skill, b: Skill) => used.get(b.slug)!.sessions - used.get(a.slug)!.sessions || used.get(b.slug)!.reads - used.get(a.slug)!.reads;
   const toggle = (l: "tried" | "used") => () => setList(list === l ? null : l);
-  const groups = frameworks.map((f) => [f, shown.filter((s) => frameworkLabel(s.framework) === f)] as const).filter(([, list]) => list.length > 0);
+  const groups = frameworks.map((f) => [f, shown.filter((s) => approaches(s.framework).includes(f))] as const).filter(([, list]) => list.length > 0);
 
   const chip = (label: string, active: boolean, onClick: () => void) => (
     <Chip key={label} active={active} onClick={onClick}>
@@ -93,6 +101,9 @@ export default function LibraryPage() {
         Library
       </PageTitle>
       <DraftsWaiting />
+      <Link to="/library/drafts" className={buttonClass("ghost")}>
+        Add a book
+      </Link>
       <input
         aria-label="Search skills"
         type="search"
@@ -144,9 +155,6 @@ export default function LibraryPage() {
           </details>
         ))
       )}
-      <Link to="/library/drafts" className={`${linkClass} text-sm`}>
-        Add a book or tidy the library
-      </Link>
     </div>
   );
 }
