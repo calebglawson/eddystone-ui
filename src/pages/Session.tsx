@@ -1,194 +1,52 @@
-import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
-import { DictatedTextarea, DictationButton } from "../components/Dictation";
-import { insertAt } from "../lib/text";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useSmoothText } from "../lib/useSmoothText";
 import { SpeakButton } from "../components/SpeakButton";
 import { SessionBar, type BarState } from "../components/SessionBar";
 import { VoiceControls } from "../components/VoiceControls";
-import { defaultVoiceMode, readAloudVoice, type VoiceMode } from "../voice/prefs";
-import { usePrefs, useUpdateSettings } from "../lib/settings";
-import { warm } from "../voice/api";
-import { bargeIns, cancel, dictationState, interruptions, setHandsFree, startOnce, type DictationState } from "../voice/dictation";
-import { useWakeLock } from "../voice/wakeLock";
-import { useDictation, usePlayer, useVoiceStatus } from "../voice/hooks";
-import { begin, end as endSpeech, flush as flushSpeech, playedMs, playerState, push, stopSpeaking, stopSpeakingReply, type PlayerState } from "../voice/player";
-import { markFirstText } from "../voice/timing";
-import { useQueryClient } from "@tanstack/react-query";
+import { type DictationState } from "../voice/dictation";
+import { useDictation, usePlayer } from "../voice/hooks";
+import { type PlayerState } from "../voice/player";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../components/icons";
 import { useNarrow, useWide } from "../lib/useMedia";
-import { Disconnected, discardReply, joinReply, resumeStream, streamGreeting, streamMessage, streamReaction } from "../api/client";
 import { CardActionsProvider, type CardEvent } from "../lib/cardActions";
 import { flash } from "../lib/focus";
 import { outOfView, useAnyOutOfView } from "../lib/useOutOfView";
-import { keys, useDeleteSession, useEndSession, usePeople, useProfile, useSession, useSkillTitle, useUploadDocuments } from "../api/queries";
+import { useDeleteSession, useEndSession, usePeople, useProfile, useSession, useSkillTitle } from "../api/queries";
 import { deferDelete } from "../lib/undo";
-import type { Attachment, Commitment, ContextUse, Goal, Message, Offer, ProfileSuggestion, Note, SessionDetail, StreamEvent } from "../api/types";
+import type { Attachment, Commitment, Goal, Message, Offer, ProfileSuggestion, Note } from "../api/types";
 import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
 import { OfferCard } from "../components/OfferCard";
 import { SuggestionCard } from "../components/SuggestionCard";
 import { Button, Card, IconAction, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
-import { firstSentence, formatDate, formatDayTime, localToday, textLinkClass } from "../format";
+import { firstSentence, formatDate, formatDayTime, textLinkClass } from "../format";
+import { AttachButton, SessionComposer } from "../session/SessionComposer";
+import { useComposer } from "../session/useComposer";
+import { useSessionStream, type Pending } from "../session/useSessionStream";
+import { useSessionVoice } from "../session/useSessionVoice";
 
-type Pending = {
-  user: string;
-  reply: string;
-  commitments: Commitment[];
-  goals: Goal[];
-  suggestions: ProfileSuggestion[];
-  offers: Offer[];
-  // Tool lines, each at the length the reply had when the tool ran, so they show in order between its text.
-  tools: { text: string; at: number }[];
-  // Words the user said mid-reply that joined it, each at the length the reply had then.
-  joins: { text: string; at: number }[];
-  error?: string;
-};
-
-// Read-aloud time after which talking over a reply stops the audio but keeps the reply.
-const KEEP_REPLY_AFTER_MS = 10_000;
-const WARM_EVERY_MS = 5 * 60_000;
 // A pause this long between exchanges gets a time divider in the transcript.
 const DIVIDER_GAP_MS = 10 * 60_000;
 
-const postDiscard = (id: number, text: string, undo: boolean) => discardReply(id, text, undo).catch(() => {});
-
-const emptyPending = (user = ""): Pending => ({ user, reply: "", commitments: [], goals: [], suggestions: [], offers: [], tools: [], joins: [] });
-// Reattach attempts after a dropped connection, with a growing pause between them.
-const RESUME_TRIES = 5;
-
-/** Folds one reply event into what's shown while the reply comes in. */
-function apply(p: Pending, ev: StreamEvent): Pending {
-  switch (ev.type) {
-    case "text":
-      return { ...p, reply: p.reply + ev.text };
-    case "commitment":
-      return { ...p, commitments: [...p.commitments, ev.commitment] };
-    case "goal":
-      return { ...p, goals: [...p.goals, ev.goal] };
-    case "suggestion":
-      return { ...p, suggestions: [...p.suggestions, ev.suggestion] };
-    case "offer":
-      return { ...p, offers: [...p.offers, ev.offer] };
-    case "error":
-      return { ...p, error: ev.text };
-    case "tool":
-      return { ...p, tools: [...p.tools, { text: ev.text, at: p.reply.length }] };
-    case "joined":
-      return { ...p, joins: [...p.joins, { text: ev.text, at: p.reply.length }] };
-    case "rewind": {
-      if (!p.reply.endsWith(ev.text)) return p;
-      const reply = p.reply.slice(0, p.reply.length - ev.text.length);
-      return { ...p, reply, tools: p.tools.map((t) => ({ ...t, at: Math.min(t.at, reply.length) })) };
-    }
-    default:
-      return p;
-  }
-}
-
-/** Resolves once the page is visible and online again (a locked phone, a dropped network), or the signal aborts. */
-function backInView(signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const check = () => {
-      if (signal.aborted || (!document.hidden && navigator.onLine)) {
-        document.removeEventListener("visibilitychange", check);
-        window.removeEventListener("online", check);
-        signal.removeEventListener("abort", check);
-        resolve();
-      }
-    };
-    document.addEventListener("visibilitychange", check);
-    window.addEventListener("online", check);
-    signal.addEventListener("abort", check);
-    check();
-  });
-}
-
-const isNetworkError = (e: unknown) => e instanceof Disconnected || e instanceof TypeError;
-const draftKey = (id: number) => `eddystone.draft.${id}`;
-// With a mouse and keyboard, Enter sends (Shift+Enter for a new line); on touch, Enter is a new line.
-const enterSends = () => window.matchMedia("(pointer: fine)").matches;
-
 export default function SessionPage() {
   const id = Number(useParams().id);
-  const qc = useQueryClient();
-  // Eddy can decide cards and change settings when asked, so after a reply the lists those live in may have changed.
-  const refreshCards = () => {
-    for (const key of [
-      keys.goals,
-      keys.commitments,
-      keys.suggestions,
-      keys.practices,
-      keys.ratings(id),
-      keys.settings,
-      keys.people,
-      keys.glossary,
-      keys.profile,
-      keys.timeline,
-    ])
-      void qc.invalidateQueries({ queryKey: key });
-  };
   const detail = useSession(id);
   const end = useEndSession(id);
   const navigate = useNavigate();
   // Desktop: cards waiting for a decision, and the note, sit in a side rail beside the conversation.
   const wide = useWide();
   const narrow = useNarrow();
-  // The draft survives a reload or leaving the page, per session.
-  const [draft, setDraft] = useState(() => localStorage.getItem(draftKey(id)) ?? "");
-  // Files picked with + for the next message.
-  const [attached, setAttached] = useState<File[]>([]);
-  const upload = useUploadDocuments();
-  const [pending, setPending] = useState<Pending | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
   // Marks the top of the reply being streamed, so a long reply can't scroll its own start away.
   const replyTop = useRef<HTMLDivElement>(null);
   // Desktop's side rail, kept fitted below the session header.
-  const { rail, head } = useFitRail(wide && Boolean(detail.data));
-  const draftRef = useRef(draft);
-  draftRef.current = draft;
-  const voice = useVoiceStatus();
+  const { rail, head } = useFitRail(wide && Boolean(detail.data), detail.data?.note?.summary_md);
   const assistantName = useProfile().data?.assistant_name || "Eddy";
   const people = usePeople();
   const dictation = useDictation();
   const player = usePlayer();
-  const prefs = usePrefs();
-  const chosenMode = prefs.voiceMode;
-  const mode = chosenMode ?? defaultVoiceMode(voice.data);
-  const updateSettings = useUpdateSettings();
-  // The bar's Talk | Type switch saves the mode, so the next session starts the way this one was left.
-  // Typing after switching focuses the box; a session that opens in Type doesn't pop up a phone keyboard.
-  const [focusBox, setFocusBox] = useState(false);
-  const setMode = (m: VoiceMode) => {
-    updateSettings.mutate({ voice_mode: m });
-    setFocusBox(m === "type");
-  };
-  // Talk: the mic listens and what you say sends when you stop. Type: Dictate fills the draft instead.
-  const handsFree = mode === "talk";
-  const autoSend = mode === "talk";
-  const readAloud = prefs.readAloud;
-  // Undo hides the messages it takes back (from this id on) until the session reloads without them.
-  const [hiddenFrom, setHiddenFrom] = useState<number | null>(null);
-  // Hands-free calls send() from a long-lived callback; refs keep it reading current values.
-  const readAloudRef = useRef(readAloud);
-  readAloudRef.current = readAloud;
-  const pendingRef = useRef(false);
-  // What was said over a reply in flight, sent when that send finishes.
-  const queuedRef = useRef("");
-  // Interrupting a reply aborts it and asks the server to forget it; the next send waits for that.
-  const abortRef = useRef<{ ctrl: AbortController; text: string } | null>(null);
-  const discardingRef = useRef<Promise<unknown> | null>(null);
-  // The last finished reply to a message: if the user talked over it before a word was read, their next
-  // spoken words discard it (see dropUnheard).
-  const unheardRef = useRef<{ text: string; unheard: () => boolean } | null>(null);
-  // Counts replies set up to be spoken, so a late start can't take the voice from a newer one.
-  const speechGen = useRef(0);
-  // Card actions wait a moment, so several taps get one reply, and for any reply in progress.
-  const cardQueue = useRef<CardEvent[]>([]);
-  const cardTimer = useRef<number | undefined>(undefined);
-  const lastUserTextRef = useRef("");
-  const greetedRef = useRef(false);
   // Ended while on the page: the note goes after the conversation, where the user is looking.
   const [justEnded, setJustEnded] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -199,67 +57,24 @@ export default function SessionPage() {
   // The note is being written in the background; the conversation is closed meanwhile.
   const closing = !ended && (end.isPending || Boolean(detail.data?.note_pending));
 
+  const composer = useComposer(id);
+  const stream = useSessionStream(id, detail.data, composer);
+  const { pending, hiddenFrom, liveContext } = stream;
+  const voice = useSessionVoice({ ended, onSpoken: stream.heard, onDictated: composer.append });
+
   // A live session takes the whole phone screen: the tab bar hides (see index.css) and the header has a back button.
   useEffect(() => {
     if (ended) return;
     document.documentElement.dataset.immersive = "";
     return () => void delete document.documentElement.dataset.immersive;
   }, [ended]);
-  // The latest reply's context size; the server's copy covers a reload.
-  const [liveContext, setLiveContext] = useState<ContextUse | null>(null);
-  lastUserTextRef.current = messages.filter((m) => m.role === "user" && !m.cue).at(-1)?.text ?? "";
-  const micOn = handsFree && Boolean(voice.data?.dictation) && !ended;
-
-  // Talking over Eddy while a reply is still being written stops the audio (dictation does that) and
-  // the words join the reply (see onHeard), which answers them without starting over; a reply not yet
-  // heard is then read from its start. Talking in the first seconds of a finished reply being read aloud
-  // discards it as if unsaid; later, talking only stops the audio and the reply is kept, so an exclamation
-  // can't erase something already mostly heard. A reply that finished unheard because the user was talking
-  // is discarded when their words go out (see dropUnheard), so Eddy answers everything they said at once.
-  useEffect(() => {
-    const unsubscribe = interruptions.subscribe(() => {
-      if (abortRef.current) return;
-      const p = playerState.get();
-      const reading = (p.phase === "loading" || p.phase === "playing") && p.key.startsWith("reply-");
-      if (!reading || playedMs() >= KEEP_REPLY_AFTER_MS) return;
-      const text = lastUserTextRef.current;
-      if (!text) return;
-      discardingRef.current = postDiscard(id, text, false).then(() => qc.invalidateQueries({ queryKey: keys.session(id) }));
-    });
-    return () => void unsubscribe();
-  }, [id, qc]);
-
-  useEffect(() => {
-    if (draft) localStorage.setItem(draftKey(id), draft);
-    else localStorage.removeItem(draftKey(id));
-  }, [id, draft]);
-
-  // Leaving the session (or switching to another) stops Eddy's voice. The reply goes on being written on the server and is there on return.
-  useEffect(
-    () => () => {
-      stopSpeaking();
-      abortRef.current?.ctrl.abort();
-      abortRef.current = null;
-      unheardRef.current = null;
-    },
-    [id],
-  );
-
-  // Opening a live session picks up a reply still being written (the page was reloaded or the phone
-  // dropped it); otherwise a fresh session opens with Eddy's greeting.
-  useEffect(() => {
-    if (!detail.data || ended || detail.data.note_pending || greetedRef.current) return;
-    greetedRef.current = true;
-    void reattachOrGreet(detail.data);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detail.data, ended]);
 
   // Back from a questionnaire Eddy offered: reply to it once, then forget it so a reload doesn't repeat it.
   const location = useLocation();
   useEffect(() => {
     const action = (location.state as { cardAction?: CardEvent } | null)?.cardAction;
     if (!action) return;
-    tellCard(action);
+    stream.tellCard(action);
     navigate(location.pathname, { replace: true, state: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state]);
@@ -311,344 +126,15 @@ export default function SessionPage() {
     // isLoading: the column only mounts once the session has loaded.
   }, [ended, justEnded, head, detail.isLoading]);
 
-  // The note goes in above whatever the rail was scrolled to; start it at its first line.
-  useEffect(() => {
-    if (noteText && rail.current) rail.current.scrollTop = 0;
-  }, [noteText, rail]);
-
-  // Wake the on-demand speech services while the user reads or types, and keep them up while
-  // replies are read aloud or the mic is on: the containers stop after 30 idle minutes and take seconds to start.
-  useEffect(() => {
-    if (ended || (!voice.data?.dictation && !voice.data?.speech)) return;
-    warm();
-    if (!(readAloud && voice.data.speech) && !micOn) return;
-    const t = setInterval(warm, WARM_EVERY_MS);
-    return () => clearInterval(t);
-  }, [voice.data, readAloud, micOn, ended]);
-
-  const appendToDraft = (t: string) => setDraft((d) => insertAt(d, t, null));
-
-  // A hands-free session keeps the screen on while the mic listens.
-  useWakeLock(micOn);
-
-  // Hands-free: the mic stays open; each utterance goes into the draft, or is sent.
-  // An effect event, so a spoken message uses the latest send() and the files attached since the mic turned on.
-  const onHeard = useEffectEvent((t: string) => {
-    if (!autoSend) appendToDraft(t);
-    // Said while a reply is being written: it joins that reply.
-    else if (pendingRef.current) void joinOrQueue(t);
-    else {
-      dropUnheard();
-      void send(insertAt(draftRef.current, t, null));
-    }
-  });
-
-  /** Spoken words are going out: the reply they cut off before it was heard goes, as if unsaid. */
-  function dropUnheard() {
-    const last = unheardRef.current;
-    unheardRef.current = null;
-    if (last?.unheard()) discardingRef.current = postDiscard(id, last.text, false);
-  }
-
-  // A reply that can't take the words (a greeting, or one just finishing) gets them as the next message.
-  async function joinOrQueue(t: string) {
-    if (await joinReply(id, t).catch(() => false)) return;
-    queuedRef.current = queuedRef.current ? `${queuedRef.current} ${t}` : t;
-    if (!pendingRef.current) sendQueued();
-  }
-  useEffect(() => {
-    if (!micOn) return;
-    setHandsFree(true, "composer", (t) => onHeard(t));
-    return () => cancel();
-  }, [micOn, autoSend]);
-
-  // Space starts dictation when no text field has focus; Esc cancels.
-  useEffect(() => {
-    if (ended) return;
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement;
-      const inField = el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(el.tagName);
-      if (e.key === "Escape") cancel();
-      else if (e.key === " " && !e.repeat && !inField && voice.data?.dictation && !micOn) {
-        e.preventDefault();
-        startOnce("composer", appendToDraft);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [voice.data, micOn, ended]);
-
-  async function send(override?: string) {
-    let text = (override ?? draft).trim();
-    const files = attached;
-    if ((!text && files.length === 0) || pendingRef.current) return;
-    pendingRef.current = true;
-    unheardRef.current = null; // typed, so the reply was read on screen: it stays
-    // A message carries the card changes with it: Eddy sees them in context.
-    cardQueue.current = [];
-    clearTimeout(cardTimer.current);
-    // Attachments are saved as notes first, then sent with the message by id.
-    let documentIds: number[] = [];
-    if (files.length > 0) {
-      const form = new FormData();
-      form.append("kind", "personal_note");
-      form.append("occurred_on", localToday());
-      files.forEach((f) => form.append("files", f));
-      try {
-        const docs = await upload.mutateAsync(form);
-        documentIds = docs.map((d) => d.id);
-        if (!text) text = `(Attached: ${docs.map((d) => d.title).join(", ")})`;
-      } catch {
-        pendingRef.current = false;
-        return; // the upload's error shows by the composer; the draft and files stay
-      }
-      setAttached([]);
-    }
-    setDraft("");
-    const interruptedAt = bargeIns.get();
-    setPending(emptyPending(text));
-    await discardingRef.current;
-    const ctrl = new AbortController();
-    abortRef.current = { ctrl, text };
-    const speech = speechFor(interruptedAt);
-    const p = await follow(() => streamMessage(id, text, spoken(), ctrl.signal, documentIds), emptyPending(text), ctrl, speech);
-    if (abortRef.current?.ctrl === ctrl) abortRef.current = null;
-    if (ctrl.signal.aborted) {
-      // Interrupted or undone: the reply is gone. Refresh once the server has forgotten it.
-      speech.cancel();
-      await discardingRef.current;
-      await qc.invalidateQueries({ queryKey: keys.session(id) });
-      setPending(null);
-      pendingRef.current = false;
-      sendQueued();
-      return;
-    }
-    if (p.error) speech.cancel();
-    else {
-      speech.finish();
-      unheardRef.current = { text, unheard: speech.unheard };
-    }
-    await qc.invalidateQueries({ queryKey: keys.session(id) });
-    refreshCards();
-    // A message that never reached the server goes back in the draft instead of vanishing.
-    const stored = qc.getQueryData<SessionDetail>(keys.session(id))?.messages.some((m) => m.role === "user" && m.text === text);
-    if (p.error && !stored) setDraft((d) => insertAt(d, text, null));
-    setPending(p.error ? { ...p, user: "", reply: "", error: stored ? p.error : `${p.error} Your message is back in the box.` } : null);
-    pendingRef.current = false;
-    sendQueued();
-  }
-
-  function sendQueued() {
-    const q = queuedRef.current;
-    queuedRef.current = "";
-    if (!q) return;
-    dropUnheard();
-    void send(insertAt(draftRef.current, q, null));
-  }
-
   /**
-   * Shows a reply as it streams in. If the connection drops (a locked phone, a network change), the
-   * reply carries on server-side: wait until the page is back, then replay it from the start, speaking
-   * only what hasn't been spoken yet. Returns what was shown last.
-   */
-  async function follow(open: () => AsyncGenerator<StreamEvent>, base: Pending, ctrl: AbortController, speech: ReturnType<typeof speechFor>): Promise<Pending> {
-    let p = base;
-    let heard = 0;
-    let stream: AsyncGenerator<StreamEvent> | null = open();
-    for (let attempt = 0; ; attempt++) {
-      if (!stream) return p; // nothing to resume: the reply finished a while ago and is stored
-      let q = base;
-      try {
-        for await (const ev of stream) {
-          q = apply(q, ev);
-          if (ev.type === "usage") setLiveContext({ tokens: ev.context, window: ev.window });
-          if (ev.type === "rewind") {
-            speech.rewind(heard - Math.min(heard, q.reply.length));
-            heard = Math.min(heard, q.reply.length);
-          }
-          // The words that joined stopped the audio; what Eddy says to them is read aloud afresh.
-          if (ev.type === "joined") {
-            speech.restart();
-            heard = q.reply.length;
-          }
-          if (ev.type === "text" && q.reply.length > heard) {
-            if (heard === 0) markFirstText();
-            speech.text(q.reply.slice(heard));
-            heard = q.reply.length;
-          }
-          // The text so far is complete (a tool may run next): speak its last sentence now.
-          if (ev.type === "text_end") speech.flush();
-          p = q;
-          setPending(p);
-          if (ctrl.signal.aborted) return p;
-        }
-        return p;
-      } catch (e) {
-        if (ctrl.signal.aborted) return p;
-        if (!isNetworkError(e) || attempt >= RESUME_TRIES) {
-          const lost = isNetworkError(e) || !(e instanceof Error);
-          p = { ...p, error: lost ? "Connection lost. Reload to see whether the reply finished." : (e as Error).message };
-          setPending(p);
-          return p;
-        }
-        setPending({ ...p, tools: [...p.tools, { text: "Reconnecting…", at: p.reply.length }] });
-        await backInView(ctrl.signal);
-        await new Promise((r) => setTimeout(r, attempt * 1000));
-        if (ctrl.signal.aborted) return p;
-        stream = await resumeStream(id, ctrl.signal).catch(() => null);
-        if (stream) setPending(p);
-      }
-    }
-  }
-
-  /**
-   * Speaks a reply sentence by sentence as it streams in. It starts only if read-aloud is on and the
-   * user isn't talking and hasn't interrupted (or undone the send) since asking. Text that arrives while
-   * the user is talking is kept, so a reply that starts late is read from its beginning.
-   */
-  function speechFor(interruptedAt: number) {
-    const gen = ++speechGen.current;
-    let key = `reply-${Date.now()}`;
-    let started = false;
-    let said = "";
-    let waiting: (() => void) | null = null;
-    const talking = () => ["recording", "transcribing"].includes(dictationState.get().phase);
-    const start = () => {
-      if (!started && spoken() && !talking() && bargeIns.get() === interruptedAt) {
-        begin(key, readAloudVoice(voice.data!.default_voice));
-        started = true;
-        if (said) push(key, said);
-      }
-    };
-    const stopWaiting = () => {
-      waiting?.();
-      waiting = null;
-    };
-    return {
-      text(t: string) {
-        said += t;
-        if (started) push(key, t);
-        else start();
-      },
-      flush() {
-        if (started) flushSpeech(key);
-      },
-      /** The reply was taken back by n characters; what wasn't read yet is dropped. */
-      rewind(n: number) {
-        if (!started && n > 0) said = said.slice(0, Math.max(0, said.length - n));
-      },
-      /** Ends the spoken reply. If the user was only making a sound (no interruption), it's read once they stop. */
-      finish() {
-        start();
-        if (started) return endSpeech(key);
-        if (!spoken() || bargeIns.get() !== interruptedAt || !said) return;
-        waiting = dictationState.subscribe(() => {
-          if (talking()) return;
-          stopWaiting();
-          if (gen !== speechGen.current) return; // a newer reply has the voice
-          start();
-          if (started) endSpeech(key);
-        });
-      },
-      cancel() {
-        stopWaiting();
-        if (started) stopSpeakingReply(key);
-      },
-      /** Whether the reply finished without a word read aloud because the user talked over it. */
-      unheard() {
-        return !started && spoken() && bargeIns.get() !== interruptedAt && said.trim() !== "";
-      },
-      /**
-       * Words joined the reply. Once some of it was heard, what comes next is a new spoken reply;
-       * before that, the whole reply (which now answers the joined words too) is read from the start.
-       */
-      restart() {
-        if (started) {
-          stopSpeakingReply(key);
-          key = `reply-${Date.now()}`;
-          started = false;
-          said = "";
-        }
-        interruptedAt = bargeIns.get();
-      },
-    };
-  }
-
-  /** Whether replies will be read aloud, so the server asks for plain spoken sentences. */
-  const spoken = () => readAloudRef.current && Boolean(voice.data?.speech);
-
-  async function greet() {
-    const c = new AbortController();
-    await run(() => streamGreeting(id, spoken(), c.signal), c);
-  }
-
-  /** Queues a card action for Eddy to reply to (see CardActionsProvider). */
-  function tellCard(e: CardEvent) {
-    if (ended) return;
-    cardQueue.current.push(e);
-    clearTimeout(cardTimer.current);
-    cardTimer.current = window.setTimeout(replyToCards, 1500);
-  }
-
-  async function replyToCards() {
-    if (cardQueue.current.length === 0) return;
-    if (pendingRef.current) {
-      cardTimer.current = window.setTimeout(replyToCards, 500); // after the reply in progress
-      return;
-    }
-    const events = cardQueue.current;
-    cardQueue.current = [];
-    const c = new AbortController();
-    await run(() => streamReaction(id, events, spoken(), c.signal), c);
-  }
-
-  /** Picks up a reply the server is still writing; greets a session that has nothing yet. */
-  async function reattachOrGreet(d: SessionDetail) {
-    const c = new AbortController();
-    const stream = await resumeStream(id, c.signal).catch(() => null);
-    if (stream) await run(() => stream, c);
-    else if (d.messages.length === 0) await greet();
-  }
-
-  /** Shows a reply that has no user message to go with it: the greeting, or one picked up after a reload. */
-  async function run(open: () => AsyncGenerator<StreamEvent>, c: AbortController) {
-    if (pendingRef.current) return;
-    pendingRef.current = true;
-    const interruptedAt = bargeIns.get();
-    setPending(emptyPending());
-    // No user text: interrupting just stops it, and nothing was stored to discard.
-    abortRef.current = { ctrl: c, text: "" };
-    const speech = speechFor(interruptedAt);
-    const p = await follow(open, emptyPending(), c, speech);
-    if (abortRef.current?.ctrl === c) abortRef.current = null;
-    if (c.signal.aborted || p.error) speech.cancel();
-    else speech.finish();
-    await discardingRef.current;
-    await qc.invalidateQueries({ queryKey: keys.session(id) });
-    refreshCards();
-    setPending(p.error && !c.signal.aborted ? { ...p, reply: "" } : null);
-    pendingRef.current = false;
-    sendQueued();
-  }
-
-  /**
-   * Takes back the user's latest run of messages (texts; latest is the newest, which the server checks)
-   * and Eddy's reply to them. In Talk mode listening goes on and the next thing said gets a fresh reply;
-   * in Type mode the words go back in the draft to rework. from: the first stored message taken back.
+   * Undo takes back the user's latest run of messages and Eddy's reply to them. In Talk mode listening
+   * goes on and the next thing said gets a fresh reply; in Type mode the words go back in the draft to rework.
    */
   function undoGroup(texts: string[], latest: string, from: number | null) {
-    bargeIns.set(bargeIns.get() + 1); // keeps a reply that is about to finish from being read aloud
-    unheardRef.current = null;
-    stopSpeaking();
-    abortRef.current?.ctrl.abort();
-    abortRef.current = null;
-    if (from !== null) setHiddenFrom(from);
-    discardingRef.current = postDiscard(id, latest, true)
-      .then(() => qc.invalidateQueries({ queryKey: keys.session(id) }))
-      .finally(() => setHiddenFrom(null));
-    if (autoSend) return;
-    appendToDraft(texts.join(" "));
-    setFocusBox(true);
+    stream.undo(latest, from);
+    if (voice.talk) return;
+    composer.append(texts.join(" "));
+    voice.setFocusBox(true);
   }
 
   // The bar's "N waiting" shows only while a waiting card is scrolled out of sight; ones on screen need no pointer.
@@ -670,7 +156,6 @@ export default function SessionPage() {
   const canUndo = !ended && !closing && hiddenFrom === null && runTexts.length > 0;
   const undoRun = () => undoGroup(runTexts, runTexts.at(-1)!, storedRun[0]?.id ?? null);
   const lastJoin = pending?.joins.at(-1)?.text;
-  const hasVoice = Boolean(voice.data && (voice.data.dictation || voice.data.speech));
   // Cards still waiting for a decision, for the bar's "N waiting" on a phone or tablet. Offers (voice,
   // rating, questionnaire) have no decided state, so they'd never leave the count; they're left out.
   const stored = proposals(commitments, goals, suggestions);
@@ -692,33 +177,9 @@ export default function SessionPage() {
   ];
   const waiting = <>{railWaiting}</>;
   // In Talk the box is tucked away, unless there's text or a file waiting to send.
-  const composerOpen = !micOn || draft !== "" || attached.length > 0;
-  // In the composer, and in the bar while it's tucked away, so a picture can go with a spoken message.
-  const attachButton = (
-    <label
-      title="Attach a note or picture"
-      className={`inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line text-muted hover:border-water hover:text-water focus-within:ring-2 focus-within:ring-water ${attached.length >= MAX_ATTACHMENTS ? "pointer-events-none opacity-40" : ""}`}
-    >
-      <Icon name="plus" />
-      <span className="sr-only">Attach a note or picture</span>
-      <input
-        type="file"
-        className="sr-only"
-        multiple
-        accept=".md,.txt,image/*"
-        disabled={attached.length >= MAX_ATTACHMENTS}
-        onChange={(e) => {
-          const picked = Array.from(e.target.files ?? []);
-          upload.reset();
-          setAttached([...attached, ...picked].slice(0, MAX_ATTACHMENTS));
-          e.target.value = "";
-        }}
-      />
-    </label>
-  );
-
+  const composerOpen = !voice.micOn || composer.draft !== "" || composer.attached.length > 0;
   return (
-    <CardActionsProvider value={tellCard}>
+    <CardActionsProvider value={stream.tellCard}>
       {/* Live, the column fills the screen so the bar sits at its bottom (97px: the footer's margin, height and main's padding below it),
           and the header sits flush at the top (-mt-6 cancels main's top padding; on phones the brand bar hides, see index.css). */}
       <div ref={column} className={`flex flex-col gap-4 ${ended ? "" : "-mt-6 min-h-[calc(100dvh-var(--topbar-h)-97px)]"}`}>
@@ -882,76 +343,24 @@ export default function SessionPage() {
               <SessionBar
                 state={barState(dictation, player, pending)}
                 // In Talk the mic listens; in Type, Dictate in the box is the one mic button.
-                mode={voice.data?.dictation ? mode : null}
-                onMode={setMode}
+                mode={voice.status?.dictation ? voice.mode : null}
+                onMode={voice.setMode}
                 composerOpen={composerOpen}
-                attach={attachButton}
+                attach={<AttachButton composer={composer} />}
                 attachInMore={narrow}
                 context={ended ? null : (liveContext ?? detail.data?.context ?? null)}
                 waiting={!wide && waitingCount > 0 ? { count: waitingCount, onReview: reviewNext, show: waitingHidden } : null}
-                settings={hasVoice && voice.data ? <VoiceControls status={voice.data} showMode={false} /> : null}
+                settings={voice.hasVoice && voice.status ? <VoiceControls status={voice.status} showMode={false} /> : null}
               >
-                {attached.length > 0 && (
-                  <ul className="mb-2 flex flex-wrap gap-2" aria-label="Attached">
-                    {attached.map((f, i) => (
-                      <li
-                        key={`${f.name}-${i}`}
-                        className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-line bg-card pl-3 text-sm"
-                      >
-                        <span className="truncate">{f.name}</span>
-                        <button
-                          type="button"
-                          aria-label={`Remove ${f.name}`}
-                          onClick={() => setAttached(attached.filter((_, j) => j !== i))}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted hover:text-ink"
-                        >
-                          <Icon name="close" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {upload.error && <Status error={upload.error} />}
-                <div className="flex items-end gap-2">
-                  {!narrow && attachButton}
-                  <div className="min-w-0 flex-1">
-                    <DictatedTextarea
-                      aria-label="Message to Eddy"
-                      owner="composer"
-                      noDictation
-                      rows={narrow ? 2 : 1}
-                      autoGrow
-                      autoFocus={focusBox}
-                      className="resize-none"
-                      placeholder={
-                        (voice.data?.dictation && !micOn && !narrow ? "Write or dictate (Space when not typing)" : "Write here") +
-                        (enterSends() ? ". Enter to send, Shift+Enter for a new line." : "")
-                      }
-                      value={draft}
-                      onValue={setDraft}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && (e.ctrlKey || e.metaKey || (enterSends() && !e.shiftKey && !e.nativeEvent.isComposing))) {
-                          e.preventDefault();
-                          void send();
-                        }
-                      }}
-                    />
-                  </div>
-                  {/* On a phone, dictate and Send stack beside the box so it gets the width. */}
-                  <div className={narrow ? "flex flex-col gap-2" : "contents"}>
-                    {!micOn && voice.data?.dictation && <DictationButton compact owner="composer" onText={appendToDraft} />}
-                    <button
-                      type="button"
-                      aria-label="Send"
-                      title="Send"
-                      disabled={(!draft.trim() && attached.length === 0) || Boolean(pending) || upload.isPending}
-                      onClick={() => void send()}
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-water text-on-water hover:opacity-90 disabled:opacity-40"
-                    >
-                      <Icon name="send" />
-                    </button>
-                  </div>
-                </div>
+                <SessionComposer
+                  composer={composer}
+                  narrow={narrow}
+                  micOn={voice.micOn}
+                  dictation={Boolean(voice.status?.dictation)}
+                  focusBox={voice.focusBox}
+                  busy={Boolean(pending)}
+                  onSend={() => void stream.send()}
+                />
               </SessionBar>
             )}
           </div>
@@ -983,9 +392,13 @@ export default function SessionPage() {
  * comes first. Taller, and sticky slides it up under the header as the footer
  * scrolls into view, hiding the top of the note.
  */
-function useFitRail(on: boolean) {
+function useFitRail(on: boolean, note: string | undefined) {
   const rail = useRef<HTMLElement>(null);
   const head = useRef<HTMLElement>(null);
+  // The note goes in above whatever the rail was scrolled to; start it at its first line.
+  useEffect(() => {
+    if (note && rail.current) rail.current.scrollTop = 0;
+  }, [note]);
   useEffect(() => {
     const el = rail.current;
     const header = head.current;
@@ -1230,7 +643,6 @@ function StreamingText({ text }: { text: string }) {
 }
 
 // Notes and pictures one message can carry (the API's limit).
-const MAX_ATTACHMENTS = 4;
 
 type Exchange = { messages: Message[]; commitments: Commitment[]; goals: Goal[]; suggestions: ProfileSuggestion[]; offers: Offer[] };
 
