@@ -48,7 +48,16 @@ export function Clamped({ children }: { children: ReactNode }) {
 /** The one style for showing and hiding more of something: finished items, a table, a long list. */
 export function ShowMore({ open, onToggle, className = "", children }: { open: boolean; onToggle: () => void; className?: string; children: ReactNode }) {
   return (
-    <button type="button" className={`min-h-11 text-sm text-muted hover:underline ${className}`} aria-expanded={open} onClick={onToggle}>
+    <button
+      type="button"
+      className={`inline-flex min-h-11 items-center gap-2 text-sm text-muted hover:underline ${className}`}
+      aria-expanded={open}
+      onClick={onToggle}
+    >
+      {/* The Library groups' chevron, so every disclosure reads as one on a phone, where there's no hover. */}
+      <span aria-hidden className={`transition ${open ? "rotate-90" : ""}`}>
+        ›
+      </span>
       {children}
     </button>
   );
