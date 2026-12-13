@@ -6,7 +6,7 @@ import { useAddPractice, useDeletePractice, useGoals, usePatchCommitment, usePra
 import type { Commitment } from "../api/types";
 import { Button, Card, IconAction, ShowMore, Status } from "./ui";
 import { ApiError } from "../api/client";
-import { daysFromNow, formatDay, inputClass, isoDay, overdueEdge, linkClass } from "../format";
+import { daysFromNow, formatDay, inputClass, isoDay, overdueEdge, linkClass, textLinkClass } from "../format";
 import { DueBadge } from "./Due";
 import { DateTimeInput } from "./DateTimeInput";
 
@@ -69,12 +69,13 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
 
   if (hidden.has(`commitment:${c.id}`)) return null;
   return (
-    <Card id={`c-${c.id}`} waiting={c.status === "proposed"} className={c.status === "proposed" ? "" : overdueEdge(c)}>
+    <Card id={`c-${c.id}`} waiting={c.status === "proposed"} className={c.status === "proposed" || c.status === "later" ? "" : overdueEdge(c)}>
       {/* Fixed lines, so every card reads the same way: status and due, then the skill, then the goal. */}
       <div className="mb-1 space-y-0.5 text-xs text-muted">
         <div className="flex flex-wrap items-center gap-x-2">
           <span className="whitespace-nowrap">{c.status === "proposed" ? "Suggested commitment" : c.status[0].toUpperCase() + c.status.slice(1)}</span>
-          <DueBadge c={c} />
+          {/* A Later one isn't on the schedule; its date is the look-again one below. */}
+          {c.status !== "later" && <DueBadge c={c} />}
         </div>
         {c.skill_slug && (
           <Link to={`/library/${c.skill_slug}`} className={linkClass}>
@@ -164,6 +165,9 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
       {c.status === "later" && form === null && (
         <div className="mt-3 flex flex-wrap gap-2">
           <Button onClick={() => decide({ id: c.id, status: "active" })}>Start now</Button>
+          <Button variant="ghost" onClick={() => setForm("followup")}>
+            Mark done
+          </Button>
           <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
           <Button variant="ghost" onClick={() => drop("Dropped")}>
             Drop
@@ -171,7 +175,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
         </div>
       )}
 
-      {c.status === "active" && form === "followup" && (
+      {(c.status === "active" || c.status === "later") && form === "followup" && (
         <div className="mt-3 space-y-2">
           <DictatedTextarea
             aria-label="What happened when you tried it?"
@@ -277,7 +281,7 @@ function Practice({ commitment: c, form, setForm }: { commitment: Commitment; fo
           </ShowMore>
         )}
         {active && form === null && (mine.length > 0 || c.target_times) && (
-          <button type="button" className="min-h-11 text-sm text-muted underline" onClick={openTarget}>
+          <button type="button" className={`min-h-11 text-sm ${textLinkClass}`} onClick={openTarget}>
             {c.target_times ? "Change target" : "Set a target"}
           </button>
         )}
