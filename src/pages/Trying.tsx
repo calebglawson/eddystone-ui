@@ -4,7 +4,7 @@ import { useCommitments, useCreateCommitment, useGoals, useLibrary, useSaveGoal 
 import type { Commitment, Goal } from "../api/types";
 import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
-import { Button, Card, SectionHead, Segmented, ShowMore, Status } from "../components/ui";
+import { Button, Card, SectionHead, ShowMore, Status } from "../components/ui";
 import { GoalDueBadge } from "../components/Due";
 import { byDue, dueState, dueThisWeek, inputClass, OVERDUE_EDGE } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
@@ -16,8 +16,6 @@ import { useSettings } from "../lib/settings";
  * then each active goal with its active commitments, then commitments tied to no active goal.
  * Finished and dropped items are collapsed so the page stays about what's current.
  */
-type Order = "goal" | "due";
-const orderKey = "eddystone.trying.order";
 
 /** "2 of 3 due this week · 4 of 5 active", warning at either limit. */
 function Counts({ active, limit, weekLimit }: { active: Commitment[]; limit: number; weekLimit: number }) {
@@ -65,11 +63,6 @@ export default function TryingPage() {
   const settings = useSettings().data;
   const limit = settings?.max_active_commitments;
   const weekLimit = settings?.max_this_week_commitments;
-  const [order, setOrder] = useState<Order>(() => (localStorage.getItem(orderKey) === "due" ? "due" : "goal"));
-  const pickOrder = (o: Order) => {
-    localStorage.setItem(orderKey, o);
-    setOrder(o);
-  };
   const gs = goals.data ?? [];
   const cs = commitments.data ?? [];
 
@@ -95,48 +88,17 @@ export default function TryingPage() {
       <AddBar />
       {limit && weekLimit && active.length > 0 && <Counts active={active} limit={limit} weekLimit={weekLimit} />}
 
-      {/* Without goals both orders are the same list. */}
-      {activeGoals.length > 0 && active.length > 1 && (
-        <Segmented<Order>
-          label="Order"
-          value={order}
-          options={[
-            ["goal", "By goal"],
-            ["due", "By due date"],
-          ]}
-          onChange={pickOrder}
+      {activeGoals.map((g) => (
+        <GoalSection
+          key={g.id}
+          goal={g}
+          focused={focused}
+          active={active.filter((c) => c.goal_id === g.id)}
+          closed={closedCommitments.filter((c) => c.goal_id === g.id)}
         />
-      )}
+      ))}
 
-      {order === "due" && activeGoals.length > 0 ? (
-        <>
-          {active.length > 0 && <ByWeek list={active} />}
-          {/* Goals with nothing active stay visible, so switching order doesn't hide them. */}
-          {activeGoals.some((g) => !active.some((c) => c.goal_id === g.id)) && (
-            <section className="space-y-3">
-              <SectionHead title="Goals with nothing active" />
-              {activeGoals
-                .filter((g) => !active.some((c) => c.goal_id === g.id))
-                .map((g) => (
-                  <GoalSection key={g.id} goal={g} focused={focused} active={[]} closed={closedCommitments.filter((c) => c.goal_id === g.id)} />
-                ))}
-            </section>
-          )}
-        </>
-      ) : (
-        activeGoals.map((g) => (
-          <GoalSection
-            key={g.id}
-            goal={g}
-            focused={focused}
-            active={active.filter((c) => c.goal_id === g.id)}
-            closed={closedCommitments.filter((c) => c.goal_id === g.id)}
-          />
-        ))
-      )}
-
-      {order === "goal" &&
-        unlinked.length > 0 &&
+      {unlinked.length > 0 &&
         (activeGoals.length > 0 ? (
           <section className="space-y-3">
             <SectionHead title="Not tied to a goal" />
