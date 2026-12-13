@@ -52,7 +52,7 @@ function QuestionnaireChoices({ all, titled }: { all: QuestionnaireSummary[]; ti
             <div className="min-w-0 flex-1 sm:flex sm:items-start sm:gap-3">
               {i.about ? (
                 <details className={`min-w-0 sm:flex-1 ${i.active ? "" : "text-muted"}`}>
-                  <summary className="cursor-pointer" title="What it measures">
+                  <summary className="flex min-h-11 cursor-pointer items-center" title="What it measures">
                     {i.name}
                   </summary>
                   <p className="mt-1 text-xs text-muted">
@@ -67,10 +67,7 @@ function QuestionnaireChoices({ all, titled }: { all: QuestionnaireSummary[]; ti
                   {i.cadence_days ? `every ${i.cadence_days} days` : "any time"}
                   {i.last_completed && ` · last ${formatDay(i.last_completed)}`}
                 </span>
-                <Link
-                  to={`/questionnaires/${i.code}?take=1`}
-                  className={`${linkClass} inline-flex min-h-10 shrink-0 items-center px-1 text-xs sm:-my-2 sm:min-h-0`}
-                >
+                <Link to={`/questionnaires/${i.code}?take=1`} className={`${linkClass} inline-flex min-h-11 shrink-0 items-center px-1 text-sm`}>
                   Take ›
                 </Link>
               </div>
@@ -138,7 +135,7 @@ function CheckIn({ questionnaire: i }: { questionnaire: QuestionnaireSummary }) 
           {(i.due || !latest) && (
             <Link
               to={`/questionnaires/${i.code}?take=1`}
-              className="inline-flex min-h-10 items-center rounded-lg bg-water px-3 text-sm font-medium text-on-water"
+              className="inline-flex min-h-11 items-center rounded-lg bg-water px-3 text-sm font-medium text-on-water"
             >
               Take now
             </Link>

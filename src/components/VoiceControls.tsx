@@ -55,7 +55,7 @@ function VoicePicker({ voices, value, onChange }: { voices: string[]; value: str
   const key = `preview-${value}`;
   const playing = p.phase !== "idle" && p.phase !== "error" && p.key === key;
   return (
-    <div className="flex min-h-10 flex-wrap items-center gap-3">
+    <div className="flex min-h-11 flex-wrap items-center gap-3">
       <label className="flex items-center gap-3">
         Voice
         <select

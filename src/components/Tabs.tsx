@@ -10,7 +10,7 @@ export function Tabs({ items }: { items: { to: string; label: string; end?: bool
           to={t.to}
           end={t.end}
           className={({ isActive }) =>
-            `-mb-px flex min-h-10 items-center whitespace-nowrap border-b-2 px-3 text-sm ${isActive ? "border-water font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`
+            `-mb-px flex min-h-11 items-center whitespace-nowrap border-b-2 px-3 text-sm ${isActive ? "border-water font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`
           }
         >
           {t.label}

@@ -8,7 +8,7 @@ import { readAloudVoice } from "../voice/prefs";
 import { VOICE_SAMPLE, voiceLabel } from "../voice/labels";
 import { useUpdateSettings } from "../lib/settings";
 import { useTell } from "../lib/cardActions";
-import { inputClass } from "../format";
+import { inputClass, linkClass } from "../format";
 import { Button, Card, CardTitle, Status } from "./ui";
 
 /** A card Eddy showed: choose a read-aloud voice, open a questionnaire, or rate a feeling. */
@@ -70,7 +70,7 @@ function QuestionnaireOffer({ code, sessionId }: { code: string; sessionId: numb
     <Card className="border-water bg-water-soft/40">
       <CardTitle>Questionnaire</CardTitle>
       <p className="text-sm font-medium">{def.data?.name ?? code}</p>
-      <Link to={`/questionnaires/${code}?take=1&session=${sessionId}`} className="mt-2 inline-flex min-h-10 items-center text-sm text-water underline">
+      <Link to={`/questionnaires/${code}?take=1&session=${sessionId}`} className={`${linkClass} mt-2 text-sm`}>
         Take it now ›
       </Link>
     </Card>
@@ -96,12 +96,12 @@ function RatingOffer({ offer, sessionId }: { offer: Offer; sessionId: number }) 
       : undefined);
   if (saved)
     return (
-      <p className="flex min-h-10 items-center gap-2 text-sm text-muted">
+      <p className="flex min-h-11 items-center gap-2 text-sm text-muted">
         <span className="min-w-0 flex-1">
           Rated {saved.name}
           {saved.about && ` about ${saved.about}`} <span className="font-medium tabular-nums text-ink">{saved.intensity}</span>
         </span>
-        <button type="button" className="min-h-8 text-xs underline" onClick={() => del.mutate(saved.id, { onSuccess: () => setSavedId(-1) })}>
+        <button type="button" className="min-h-11 text-sm underline" onClick={() => del.mutate(saved.id, { onSuccess: () => setSavedId(-1) })}>
           Remove
         </button>
       </p>
@@ -123,7 +123,7 @@ function RatingOffer({ offer, sessionId }: { offer: Offer; sessionId: number }) 
         <p className="font-medium">
           How strong is the {name}
           {about && ` about ${about}`} right now?{" "}
-          <button type="button" className="text-xs font-normal text-muted underline" onClick={() => setEditing(true)}>
+          <button type="button" className="inline-flex min-h-11 items-center text-sm font-normal text-muted underline" onClick={() => setEditing(true)}>
             Change
           </button>
         </p>
@@ -147,7 +147,6 @@ function RatingOffer({ offer, sessionId }: { offer: Offer; sessionId: number }) 
         <span className="text-right">10 as strong as it gets</span>
       </p>
       <Button
-        className="min-h-10"
         disabled={!name.trim() || add.isPending}
         onClick={() =>
           tell(

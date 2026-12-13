@@ -48,7 +48,7 @@ export function Clamped({ children }: { children: ReactNode }) {
 /** The one style for showing and hiding more of something: finished items, a table, a long list. */
 export function ShowMore({ open, onToggle, className = "", children }: { open: boolean; onToggle: () => void; className?: string; children: ReactNode }) {
   return (
-    <button type="button" className={`min-h-10 text-sm text-muted hover:underline ${className}`} aria-expanded={open} onClick={onToggle}>
+    <button type="button" className={`min-h-11 text-sm text-muted hover:underline ${className}`} aria-expanded={open} onClick={onToggle}>
       {children}
     </button>
   );
@@ -102,7 +102,7 @@ export function IconAction({
       disabled={disabled}
       onClick={onClick}
       {...aria}
-      className={`inline-flex shrink-0 items-center justify-center rounded-lg text-muted hover:bg-water-soft hover:text-ink disabled:opacity-40 ${small ? "h-8 w-8" : "h-10 w-10"} ${boxed ? "border border-line" : ""} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-lg text-muted hover:bg-water-soft hover:text-ink disabled:opacity-40 h-11 w-11 ${boxed ? "border border-line" : ""} ${className}`}
     >
       <Icon name={icon} className={small ? "h-4 w-4" : "h-5 w-5"} />
     </button>
@@ -125,7 +125,7 @@ export function FileButton({
 }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <label className="inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-water px-3 py-1.5 text-sm font-medium text-water hover:bg-water-soft focus-within:ring-2 focus-within:ring-water">
+      <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-water px-3 py-1.5 text-sm font-medium text-water hover:bg-water-soft focus-within:ring-2 focus-within:ring-water">
         {label}
         <input type="file" className="sr-only" multiple={multiple} accept={accept} onChange={(e) => onFiles(e.target.files)} />
       </label>
@@ -166,7 +166,7 @@ export function SubHead({ children, className = "" }: { children: ReactNode; cla
 
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="inline-flex min-h-10 items-center text-sm text-muted hover:text-ink">
+    <Link to={to} className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink">
       ← {children}
     </Link>
   );
@@ -179,7 +179,7 @@ export function Chip({ active, onClick, children }: { active: boolean; onClick: 
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`min-h-8 shrink-0 whitespace-nowrap rounded-full border px-3 text-xs ${active ? "border-water bg-water text-on-water" : "border-line hover:bg-water-soft"}`}
+      className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3 text-xs ${active ? "border-water bg-water text-on-water" : "border-line hover:bg-water-soft"}`}
     >
       {children}
     </button>
@@ -210,7 +210,7 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={value === v}
           onClick={() => onChange(v)}
-          className={`min-h-9 rounded-md text-sm ${compact ? "inline-flex min-w-11 items-center justify-center px-2" : "px-3"} ${value === v ? "bg-water text-on-water" : "text-muted hover:bg-water-soft"}`}
+          className={`min-h-11 rounded-md text-sm ${compact ? "inline-flex min-w-11 items-center justify-center px-2" : "px-3"} ${value === v ? "bg-water text-on-water" : "text-muted hover:bg-water-soft"}`}
         >
           {text}
         </button>

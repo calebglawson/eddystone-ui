@@ -4,7 +4,7 @@ import { useExplain, useQuestionnaire, useQuestionnaireResponses, useSubmitRespo
 import type { QuestionnaireDefinition, QuestionnaireResponse, ScoreMeta, Scored } from "../api/types";
 import { LineChart } from "../components/LineChart";
 import { BackLink, Button, Card, Markdown, PageTitle, SectionHead, Status, SwitchRow } from "../components/ui";
-import { formatDateTime } from "../format";
+import { formatDateTime, textLinkClass } from "../format";
 import { CrisisCard } from "../components/Notice";
 
 const PAGE_SIZE = 10;
@@ -54,7 +54,7 @@ function About({ def }: { def: QuestionnaireDefinition }) {
       <p>{def.citation}</p>
       <p className="mt-1">
         Use: {def.license_note}{" "}
-        <a className="underline" href={def.source_url} target="_blank" rel="noreferrer">
+        <a className={textLinkClass} href={def.source_url} target="_blank" rel="noreferrer">
           Source
         </a>
       </p>
@@ -158,7 +158,7 @@ function Questionnaire({ def, onDone }: { def: QuestionnaireDefinition; onDone: 
                   type="button"
                   aria-pressed={answers[it.id] === o.value}
                   onClick={() => answer(it.id, o.value)}
-                  className={`min-h-10 rounded-lg border px-1 py-1.5 text-xs max-sm:text-sm ${sparse ? "" : "max-sm:px-3 max-sm:text-left"} ${answers[it.id] === o.value ? "border-water bg-water text-on-water" : "border-line"}`}
+                  className={`min-h-11 rounded-lg border px-1 py-1.5 text-xs max-sm:text-sm ${sparse ? "" : "max-sm:px-3 max-sm:text-left"} ${answers[it.id] === o.value ? "border-water bg-water text-on-water" : "border-line"}`}
                 >
                   {sparse ? o.value : o.label}
                 </button>
@@ -301,7 +301,7 @@ function Interpretation({ score: s, meta }: { score: Scored; meta: ScoreMeta }) 
         <p className="text-xs text-muted">
           Reference: {ref.citation}{" "}
           {ref.source_url && (
-            <a className="underline" href={ref.source_url} target="_blank" rel="noreferrer">
+            <a className={textLinkClass} href={ref.source_url} target="_blank" rel="noreferrer">
               Source
             </a>
           )}

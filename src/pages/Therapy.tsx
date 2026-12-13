@@ -7,7 +7,7 @@ import { DictatedTextarea, DictationButton } from "../components/Dictation";
 import { insertAt } from "../lib/text";
 import { Button, Card, IconAction, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
 import { canRecord } from "../lib/record";
-import { buttonClass, dayOf, firstSentence, formatDay, inputClass, localToday } from "../format";
+import { buttonClass, dayOf, firstSentence, formatDay, inputClass, localToday, textLinkClass } from "../format";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
 import { useHashTarget } from "../lib/focus";
 
@@ -76,7 +76,7 @@ function AddItem() {
           />
         </div>
         <DictationButton compact owner="therapy-add" onText={(t) => setText((v) => insertAt(v, t, null))} />
-        <Button className="min-h-10 shrink-0" disabled={!text.trim() || add.isPending} onClick={submit}>
+        <Button className="shrink-0" disabled={!text.trim() || add.isPending} onClick={submit}>
           Add
         </Button>
       </div>
@@ -129,12 +129,12 @@ function Item({ item: t }: { item: TherapyItem }) {
             {t.status === "dropped" ? "Dropped · " : t.status === "brought" ? "Brought · " : ""}added {formatDay(t.created_at)}
           </span>
           {t.session_id && (
-            <Link to={`/sessions/${t.session_id}`} className="underline">
+            <Link to={`/sessions/${t.session_id}`} className={textLinkClass}>
               from a session
             </Link>
           )}
           {isOpen && (
-            <button type="button" className="min-h-8 underline" onClick={() => setStatus("dropped", "Dropped")}>
+            <button type="button" className="min-h-11 underline" onClick={() => setStatus("dropped", "Dropped")}>
               Drop
             </button>
           )}
@@ -219,7 +219,7 @@ function Summary() {
     <section className="space-y-3 rounded-xl border border-line bg-card p-4">
       <button
         type="button"
-        className="flex min-h-10 w-full items-center justify-between text-left font-semibold"
+        className="flex min-h-11 w-full items-center justify-between text-left font-semibold"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -242,7 +242,7 @@ function Summary() {
           <fieldset className="space-y-1">
             <legend className="sr-only">What to include</legend>
             {PARTS.map(([k, label]) => (
-              <label key={k} className="flex min-h-9 items-center gap-2 text-sm">
+              <label key={k} className="flex min-h-11 items-center gap-2 text-sm">
                 <input type="checkbox" className="h-4 w-4 accent-[var(--color-water)]" checked={parts.has(k)} onChange={() => toggle(k)} />
                 {label}
               </label>
@@ -256,11 +256,11 @@ function Summary() {
             ) : (
               <Button disabled>Download</Button>
             )}
-            <Button variant="ghost" className="min-h-10" disabled={!ready} onClick={show}>
+            <Button variant="ghost" disabled={!ready} onClick={show}>
               Preview
             </Button>
             {preview !== null && (
-              <Button variant="ghost" className="min-h-10" onClick={() => window.print()}>
+              <Button variant="ghost" onClick={() => window.print()}>
                 Print or save as PDF
               </Button>
             )}

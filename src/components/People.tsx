@@ -22,7 +22,7 @@ function HearName({ id, name, save }: { id: string; name: string; save: () => Pr
   return (
     <Button
       variant="ghost"
-      className="min-h-10 shrink-0"
+      className="min-h-11 shrink-0"
       disabled={busy}
       title="Save and hear how Eddy says it"
       onClick={async () => {

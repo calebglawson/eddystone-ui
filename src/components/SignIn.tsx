@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, SIGNED_OUT } from "../api/client";
 import { keys, useAuth } from "../api/queries";
-import { inputClass } from "../format";
+import { inputClass, linkClass } from "../format";
 import { SafetyPage } from "./Notice";
 import { Button, Card, PageTitle, SectionHead, Status } from "./ui";
 
@@ -49,7 +49,7 @@ function SignInPage({ configured }: { configured: boolean }) {
       <Card>
         <LoginForm mode={configured ? "sign-in" : "setup"} onDone={() => location.reload()} />
       </Card>
-      <Link to="/safety" className="text-sm text-muted underline">
+      <Link to="/safety" className={`${linkClass} text-sm`}>
         Not medical care · Crisis help
       </Link>
     </div>

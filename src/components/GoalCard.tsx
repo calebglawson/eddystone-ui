@@ -83,7 +83,7 @@ export function GoalCard({ goal: g, active = [], children }: { goal: Goal; activ
         <fieldset className="mt-3">
           <legend className="text-xs text-muted">Also link these commitments to it</legend>
           {offered.map((c) => (
-            <label key={c.id} className="flex min-h-10 items-start gap-2 py-1 text-sm">
+            <label key={c.id} className="flex min-h-11 items-start gap-2 py-1 text-sm">
               <input
                 type="checkbox"
                 className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-water)]"

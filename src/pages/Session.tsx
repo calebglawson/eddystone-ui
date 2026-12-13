@@ -29,7 +29,7 @@ import { GoalCard } from "../components/GoalCard";
 import { OfferCard } from "../components/OfferCard";
 import { SuggestionCard } from "../components/SuggestionCard";
 import { Button, Card, IconAction, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
-import { firstSentence, formatDate, formatDayTime, localToday } from "../format";
+import { firstSentence, formatDate, formatDayTime, localToday, textLinkClass } from "../format";
 
 type Pending = {
   user: string;
@@ -192,7 +192,6 @@ export default function SessionPage() {
   // Ended while on the page: the note goes after the conversation, where the user is looking.
   const [justEnded, setJustEnded] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const del = useDeleteSession();
 
   const messages = detail.data?.messages ?? [];
@@ -785,7 +784,7 @@ export default function SessionPage() {
               {detail.data!.debrief && (
                 <>
                   {" · "}
-                  <Link to={`/history/${detail.data!.debrief.id}`} className="underline">
+                  <Link to={`/history/${detail.data!.debrief.id}`} className={textLinkClass}>
                     Debrief: {detail.data!.debrief.title}
                   </Link>
                 </>
@@ -795,51 +794,32 @@ export default function SessionPage() {
           {!ended ? (
             <Button
               variant="ghost"
-              className="min-h-10 shrink-0"
+              className="shrink-0"
               disabled={Boolean(pending) || closing || !messages.some((m) => m.role === "user")}
               aria-expanded={confirmEnd}
               onClick={() => setConfirmEnd(!confirmEnd)}
             >
-              {closing ? "Writing note…" : "End session"}
+              {closing ? "Writing note…" : "End"}
             </Button>
           ) : null}
-          {/* An icon, so End session reads as the main action; it still asks before deleting. */}
+          {/* An icon, so End reads as the main action; deleting offers undo instead of asking first. */}
           <IconAction
             icon="trash"
             boxed
             label="Delete session"
             disabled={closing}
-            aria-expanded={confirmDelete}
-            onClick={() => setConfirmDelete(!confirmDelete)}
+            onClick={() => {
+              deferDelete(`Deleted "${session.title || "Session"}"`, [`session:${id}`], () => del.mutate(id));
+              navigate("/sessions");
+            }}
           />
           {confirmEnd && !closing && !ended && (
             <Card className="basis-full space-y-2">
               <p className="text-sm">End this session? Eddy will write the session note, and you can't add to it afterwards.</p>
               <div className="flex flex-wrap gap-2">
-                <Button className="min-h-10" onClick={() => end.mutate(undefined, { onSuccess: () => (setJustEnded(true), setConfirmEnd(false)) })}>
-                  End and write the note
-                </Button>
-                <Button variant="ghost" className="min-h-10" onClick={() => setConfirmEnd(false)}>
+                <Button onClick={() => end.mutate(undefined, { onSuccess: () => (setJustEnded(true), setConfirmEnd(false)) })}>End and write the note</Button>
+                <Button variant="ghost" onClick={() => setConfirmEnd(false)}>
                   Keep talking
-                </Button>
-              </div>
-            </Card>
-          )}
-          {confirmDelete && (
-            <Card className="basis-full space-y-2">
-              <p className="text-sm">Delete this session for good? Its messages, note and commitments go, and Eddy's notes are rebuilt without it.</p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  className="min-h-10"
-                  onClick={() => {
-                    deferDelete(`Deleted "${session.title || "Session"}"`, [`session:${id}`], () => del.mutate(id));
-                    navigate("/sessions");
-                  }}
-                >
-                  Delete session
-                </Button>
-                <Button variant="ghost" className="min-h-10" onClick={() => setConfirmDelete(false)}>
-                  Keep it
                 </Button>
               </div>
             </Card>
@@ -989,14 +969,14 @@ export default function SessionPage() {
                     {attached.map((f, i) => (
                       <li
                         key={`${f.name}-${i}`}
-                        className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-full border border-line bg-card pl-3 text-sm"
+                        className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-line bg-card pl-3 text-sm"
                       >
                         <span className="truncate">{f.name}</span>
                         <button
                           type="button"
                           aria-label={`Remove ${f.name}`}
                           onClick={() => setAttached(attached.filter((_, j) => j !== i))}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:text-ink"
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted hover:text-ink"
                         >
                           <Icon name="close" />
                         </button>
@@ -1175,7 +1155,7 @@ function NoteCard({ note, foldOnMobile = false }: { note: Note; foldOnMobile?: b
           {skills.map((s, i) => (
             <span key={s}>
               {i > 0 && ", "}
-              <Link className="underline" to={`/library/${s}`}>
+              <Link className={textLinkClass} to={`/library/${s}`}>
                 {skillTitle(s)}
               </Link>
             </span>
@@ -1249,7 +1229,7 @@ function Bubble({
         {(time || onUndo) && (
           <div className="flex items-center gap-1 text-xs text-muted">
             {onUndo && (
-              <button type="button" onClick={onUndo} className="inline-flex min-h-9 items-center rounded-lg px-2 font-medium text-water hover:bg-water-soft">
+              <button type="button" onClick={onUndo} className="inline-flex min-h-11 items-center rounded-lg px-2 font-medium text-water hover:bg-water-soft">
                 Undo
               </button>
             )}
@@ -1405,7 +1385,7 @@ function CardMarker({ target, label }: { target: string; label: string }) {
     if (el) flash(el);
   }
   return (
-    <button type="button" onClick={show} className="min-h-8 self-start pl-1 text-left text-xs text-muted hover:underline">
+    <button type="button" onClick={show} className="min-h-11 self-start pl-1 text-left text-sm text-muted hover:underline">
       {label} · <span className="text-water">Review →</span>
     </button>
   );
@@ -1427,12 +1407,12 @@ function Folded({ label, children }: { label: string; children: React.ReactNode 
   return open ? (
     <div className="space-y-1">
       {children}
-      <button type="button" className="min-h-10 text-sm text-muted hover:underline" onClick={() => setOpen(false)}>
+      <button type="button" className="min-h-11 text-sm text-muted hover:underline" onClick={() => setOpen(false)}>
         Hide
       </button>
     </div>
   ) : (
-    <button type="button" className="min-h-10 self-start text-left text-sm text-muted hover:underline" onClick={() => setOpen(true)}>
+    <button type="button" className="min-h-11 self-start text-left text-sm text-muted hover:underline" onClick={() => setOpen(true)}>
       ✓ {label}
     </button>
   );

@@ -14,7 +14,7 @@ import {
   useUploadBook,
 } from "../api/queries";
 import type { Book, DraftJob, PageRange, SkillDraft } from "../api/types";
-import { inputClass } from "../format";
+import { inputClass, linkClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 import { Button, Card, Checkbox, FileButton, IconAction, Markdown, SectionHead, Status, SubHead } from "./ui";
 import { parseDraft } from "../lib/drafts";
@@ -66,7 +66,7 @@ export function Books() {
           {working.length > 0 && <div className="divide-y divide-line rounded-xl border border-line bg-card">{working.map(row)}</div>}
           {finished.length > 0 && (
             <details className="group">
-              <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 text-sm text-muted">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-muted">
                 <span className="transition group-open:rotate-90">›</span>
                 Fully drafted ({finished.length})
               </summary>
@@ -318,15 +318,15 @@ export function Drafts() {
       <SectionHead title={<>Drafts to review ({list.length})</>} className="mb-1" />
       <p className="mb-3 text-sm text-muted">Check each against the book, edit as needed, then approve it into the library.</p>
       <div className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) mb-3 flex flex-wrap items-center gap-2 border-b border-line bg-paper px-(--gutter) py-2 text-sm">
-        <label className="flex min-h-10 items-center gap-2">
+        <label className="flex min-h-11 items-center gap-2">
           <Checkbox checked={chosen.length === list.length} onChange={(on) => setSelected(on ? new Set(list.map((d) => d.slug)) : new Set())} />
           {chosen.length ? `${chosen.length} selected` : "Select all"}
         </label>
         <span className="flex-1" />
-        <Button className="min-h-10" disabled={!chosen.length || bulk.busy} onClick={() => run("approve")}>
+        <Button disabled={!chosen.length || bulk.busy} onClick={() => run("approve")}>
           Approve selected
         </Button>
-        <Button variant="ghost" className="min-h-10" disabled={!chosen.length || bulk.busy} onClick={() => run("discard")}>
+        <Button variant="ghost" disabled={!chosen.length || bulk.busy} onClick={() => run("discard")}>
           Discard selected
         </Button>
       </div>
@@ -376,11 +376,11 @@ function DraftEditor({ draft, selected, onToggle }: { draft: SkillDraft; selecte
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" className="min-h-10" onClick={() => setEditing(!editing)}>
+            <Button variant="ghost" onClick={() => setEditing(!editing)}>
               {editing ? "Close editor" : "Edit"}
             </Button>
             {dirty && (
-              <Button variant="ghost" className="min-h-10" disabled={save.isPending} onClick={() => save.mutate({ slug: draft.slug, markdown: text })}>
+              <Button variant="ghost" disabled={save.isPending} onClick={() => save.mutate({ slug: draft.slug, markdown: text })}>
                 Save edits
               </Button>
             )}
@@ -388,17 +388,11 @@ function DraftEditor({ draft, selected, onToggle }: { draft: SkillDraft; selecte
         </div>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button
-          className="min-h-10"
-          disabled={dirty || approve.isPending}
-          title={dirty ? "Save your edits first" : ""}
-          onClick={() => approve.mutate(draft.slug)}
-        >
+        <Button disabled={dirty || approve.isPending} title={dirty ? "Save your edits first" : ""} onClick={() => approve.mutate(draft.slug)}>
           Approve
         </Button>
         <Button
           variant="ghost"
-          className="min-h-10"
           onClick={() => deferDelete(`Discarded "${parsed.title || draft.slug}"`, [`draft:${draft.slug}`], () => discard.mutate(draft.slug))}
         >
           Discard
@@ -418,7 +412,7 @@ function Replaces({ slugs }: { slugs: string[] }) {
     <div className="mt-2 text-sm">
       <p className="text-muted">
         Replaces {slugs.map(title).join(", ")}.{" "}
-        <button type="button" className="text-water underline underline-offset-2" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" className={linkClass} aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Hide" : "Compare"}
         </button>
       </p>
@@ -429,7 +423,7 @@ function Replaces({ slugs }: { slugs: string[] }) {
             const sk = lib.data?.find((s) => s.slug === slug);
             return (
               <details key={slug}>
-                <summary className="min-h-8 cursor-pointer">{title(slug)}</summary>
+                <summary className="flex min-h-11 cursor-pointer items-center">{title(slug)}</summary>
                 {sk && (
                   <div className="mt-1 border-l-2 border-line pl-3">
                     <Markdown>{sk.body}</Markdown>

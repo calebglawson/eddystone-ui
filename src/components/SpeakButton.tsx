@@ -15,7 +15,7 @@ export function SpeakButton({ id, text, alsoPrefix, stopOnly }: { id: string; te
   if (mine && (p.phase === "playing" || p.phase === "loading"))
     return <IconAction small icon="stop" label="Stop" onClick={stopSpeaking} className={`text-water! ${p.phase === "loading" ? "animate-pulse" : ""}`} />;
   // Holds the button's place while a reply arrives, so the bubble doesn't grow when Stop appears.
-  if (stopOnly) return <span className="inline-block h-8 w-8" aria-hidden />;
+  if (stopOnly) return <span className="inline-block h-11 w-11" aria-hidden />;
   const voice = localStorage.getItem(VOICE_KEY) || status.data.default_voice;
   return (
     <span className="inline-flex items-center text-xs">

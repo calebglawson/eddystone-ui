@@ -203,7 +203,7 @@ function GoalSection({ goal, active, closed, focused }: { goal: Goal; active: Co
   return (
     <section className="space-y-3">
       {narrow && (
-        <button type="button" aria-expanded className="min-h-10 text-sm text-muted hover:underline" onClick={() => setOpen(false)}>
+        <button type="button" aria-expanded className="min-h-11 text-sm text-muted hover:underline" onClick={() => setOpen(false)}>
           ‹ Collapse
         </button>
       )}
@@ -235,10 +235,10 @@ function AddBar() {
   if (open === "commitment") return <CommitmentForm onClose={() => setOpen(null)} />;
   return (
     <div className="flex flex-wrap gap-2">
-      <Button variant="ghost" className="min-h-10" onClick={() => setOpen("commitment")}>
+      <Button variant="ghost" onClick={() => setOpen("commitment")}>
         Add something to try
       </Button>
-      <Button variant="ghost" className="min-h-10" onClick={() => setOpen("goal")}>
+      <Button variant="ghost" onClick={() => setOpen("goal")}>
         Add a goal
       </Button>
     </div>
@@ -250,7 +250,7 @@ function AddCommitment({ goalId, label }: { goalId: number; label: string }) {
   const [open, setOpen] = useState(false);
   if (open) return <CommitmentForm goalId={goalId} onClose={() => setOpen(false)} />;
   return (
-    <button type="button" className="min-h-10 text-left text-sm text-water hover:underline" onClick={() => setOpen(true)}>
+    <button type="button" className="min-h-11 text-left text-sm text-water hover:underline" onClick={() => setOpen(true)}>
       + {label}
     </button>
   );

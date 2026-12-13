@@ -14,7 +14,7 @@ import {
 import type { Patterns, Skill } from "../api/types";
 import { parseDraft } from "../lib/drafts";
 import { BackLink, Button, Card, Chip, Markdown, PageTitle, Status, SubHead } from "../components/ui";
-import { buttonClass, formatDateTime, formatDay, inputClass } from "../format";
+import { buttonClass, formatDateTime, formatDay, inputClass, textLinkClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 
 // Tags shown as chips before "More tags"; the rest are still searchable.
@@ -111,7 +111,7 @@ export default function LibraryPage() {
         groups.map(([f, group]) => (
           // Closed until filtering, so the page opens as a short list of frameworks.
           <details key={`${f}-${!q && !tag && !framework}`} open={Boolean(q || tag || framework)} className="group">
-            <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-semibold">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold">
               <span className="text-muted transition group-open:rotate-90">›</span>
               {f} <span className="text-sm font-normal text-muted">({group.length})</span>
             </summary>
@@ -189,17 +189,16 @@ export function SkillPage() {
       </PageTitle>
       {used && <p className="mb-3 text-sm text-muted">{usedLine(used)}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button variant="ghost" className="min-h-10" onClick={() => setEditing(true)}>
+        <Button variant="ghost" onClick={() => setEditing(true)}>
           Edit
         </Button>
         {skill.edited && (
-          <Button variant="ghost" className="min-h-10" disabled={restore.isPending} onClick={() => restore.mutate(skill.slug)}>
+          <Button variant="ghost" disabled={restore.isPending} onClick={() => restore.mutate(skill.slug)}>
             Restore original
           </Button>
         )}
         <Button
           variant="ghost"
-          className="min-h-10"
           onClick={() => {
             deferDelete(`Removed "${skill.title}"`, [`skill:${skill.slug}`], () => retire.mutate(skill.slug));
             navigate("/library");
@@ -268,7 +267,7 @@ function MissingSkill({ slug, loading, error }: { slug: string; loading: boolean
         retired.data.mergedInto ? (
           <p>
             This skill was merged into{" "}
-            <Link to={`/library/${retired.data.mergedInto}`} className="text-water underline">
+            <Link to={`/library/${retired.data.mergedInto}`} className={textLinkClass}>
               {skillTitle(retired.data.mergedInto)}
             </Link>
             .
@@ -304,14 +303,10 @@ function SkillEditor({ skill, onDone }: { skill: Skill; onDone: () => void }) {
         </div>
       </div>
       <div className="flex gap-2">
-        <Button
-          className="min-h-10"
-          disabled={text === null || save.isPending}
-          onClick={() => save.mutate({ slug: skill.slug, markdown: value }, { onSuccess: onDone })}
-        >
+        <Button disabled={text === null || save.isPending} onClick={() => save.mutate({ slug: skill.slug, markdown: value }, { onSuccess: onDone })}>
           Save
         </Button>
-        <Button variant="ghost" className="min-h-10" onClick={onDone}>
+        <Button variant="ghost" onClick={onDone}>
           Cancel
         </Button>
       </div>

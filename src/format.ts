@@ -1,6 +1,8 @@
-export const inputClass = "w-full rounded-lg border border-line bg-card px-3 py-2 text-base focus:outline-2 focus:outline-water sm:text-sm";
+export const inputClass = "w-full rounded-lg border border-line bg-card px-3 py-2 text-base focus:outline-2 focus:outline-water";
 /** An inline text link: always underlined (touch has no hover) and tall enough to tap. */
-export const linkClass = "inline-flex min-h-10 items-center text-water underline underline-offset-2";
+export const linkClass = "inline-flex min-h-11 items-center text-water underline underline-offset-2";
+/** A link inside a sentence, where the line around it gives the height. */
+export const textLinkClass = "text-water underline underline-offset-2";
 
 export function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -103,16 +105,18 @@ export function contextNotice(use: { tokens: number; window: number } | null | u
   };
 }
 
-export type Variant = "primary" | "ghost" | "link";
+export type Variant = "primary" | "ghost" | "link" | "danger";
 const variantStyles: Record<Variant, string> = {
   primary: "rounded-lg bg-water px-3 py-1.5 text-on-water hover:opacity-90",
   ghost: "rounded-lg border border-line px-3 py-1.5 text-ink hover:bg-water-soft",
   link: "px-1 text-muted underline hover:text-ink",
+  /** Deletes or ends something for good. */
+  danger: "rounded-lg bg-danger px-3 py-1.5 text-on-water hover:opacity-90",
 };
 
 /** Button styling for a link or anchor that acts as a button. */
 export function buttonClass(variant: Variant = "primary", className = "") {
-  return `inline-flex min-h-10 items-center justify-center text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${variantStyles[variant]} ${className}`;
+  return `inline-flex min-h-11 items-center justify-center text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${variantStyles[variant]} ${className}`;
 }
 
 /** A local date as YYYY-MM-DD. */

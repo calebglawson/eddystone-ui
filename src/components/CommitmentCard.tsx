@@ -5,7 +5,7 @@ import { useAddRep, useDeleteRep, useGoals, usePatchCommitment, useReps, useSetT
 import type { Commitment } from "../api/types";
 import { Button, Card, IconAction, ShowMore, Status } from "./ui";
 import { ApiError } from "../api/client";
-import { daysFromNow, formatDay, inputClass, isoDay, overdueEdge } from "../format";
+import { daysFromNow, formatDay, inputClass, isoDay, overdueEdge, linkClass } from "../format";
 import { DueBadge } from "./Due";
 import { DateTimeInput } from "./DateTimeInput";
 
@@ -75,12 +75,12 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
           <DueBadge c={c} />
         </div>
         {c.skill_slug && (
-          <Link to={`/library/${c.skill_slug}`} className="block text-water underline">
+          <Link to={`/library/${c.skill_slug}`} className={linkClass}>
             {skillTitle(c.skill_slug)}
           </Link>
         )}
         {goal && (
-          <Link to="/trying" className="block underline">
+          <Link to="/trying" className={linkClass}>
             goal: {goal.title}
           </Link>
         )}
@@ -270,7 +270,7 @@ function Practice({ commitment: c, form, setForm }: { commitment: Commitment; fo
           </ShowMore>
         )}
         {active && form === null && (mine.length > 0 || c.target_reps) && (
-          <button type="button" className="min-h-8 text-xs text-muted underline" onClick={openTarget}>
+          <button type="button" className="min-h-11 text-sm text-muted underline" onClick={openTarget}>
             {c.target_reps ? "Change target" : "Set a target"}
           </button>
         )}
@@ -290,7 +290,6 @@ function Practice({ commitment: c, form, setForm }: { commitment: Commitment; fo
             />
           </label>
           <Button
-            className="min-h-10"
             onClick={() => {
               const n = Number(target);
               setTarget.mutate(
@@ -301,7 +300,7 @@ function Practice({ commitment: c, form, setForm }: { commitment: Commitment; fo
           >
             Save
           </Button>
-          <Button variant="ghost" className="min-h-10" onClick={() => setForm(null)}>
+          <Button variant="ghost" onClick={() => setForm(null)}>
             Cancel
           </Button>
         </div>
@@ -310,10 +309,10 @@ function Practice({ commitment: c, form, setForm }: { commitment: Commitment; fo
         <div className="space-y-2">
           <DictatedTextarea owner={`rep-${c.id}`} rows={2} placeholder="What happened? (optional)" value={note} onValue={setNote} />
           <div className="flex gap-2">
-            <Button className="min-h-10" disabled={add.isPending} onClick={() => add.mutate({ commitmentId: c.id, note_md: note }, { onSuccess: closeRep })}>
+            <Button disabled={add.isPending} onClick={() => add.mutate({ commitmentId: c.id, note_md: note }, { onSuccess: closeRep })}>
               Log it
             </Button>
-            <Button variant="ghost" className="min-h-10" onClick={closeRep}>
+            <Button variant="ghost" onClick={closeRep}>
               Cancel
             </Button>
           </div>

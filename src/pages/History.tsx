@@ -4,7 +4,7 @@ import { useDeleteDocument, useDocuments, useFinishRecording, useResummarize, us
 import { ConsentCheckbox } from "../components/Consent";
 import { useRecorder } from "../voice/hooks";
 import { Button, Card, Checkbox, Chip, FileButton, IconAction, SectionHead, Status } from "../components/ui";
-import { buttonClass, formatDayTime, formatMonth, inputClass } from "../format";
+import { buttonClass, formatDayTime, formatMonth, inputClass, textLinkClass } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { deferDelete, useHidden } from "../lib/undo";
 import type { Doc } from "../api/types";
@@ -98,7 +98,7 @@ export default function HistoryPage() {
                   {/* No wrapping: Delete stays on the right however long the themes run. */}
                   <Card className="flex items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <Link to={`/history/${d.id}`} className="font-medium hover:underline">
+                      <Link to={`/history/${d.id}`} className={`${textLinkClass} font-medium`}>
                         {d.title}
                       </Link>
                       <p className="text-xs text-muted">
@@ -252,7 +252,7 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
           <SectionHead title="Import a transcript" />
           <p className="text-xs text-muted">
             Zoom, Teams or Google Meet captions (.vtt), a{" "}
-            <a href="https://github.com/thewh1teagle/vibe" target="_blank" rel="noreferrer" className="underline">
+            <a href="https://github.com/thewh1teagle/vibe" target="_blank" rel="noreferrer" className={textLinkClass}>
               Vibe
             </a>{" "}
             export (.json, or text with speakers), or lines like "Name: what they said" (.txt, .md). Works in any browser.
@@ -271,7 +271,7 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
         <fieldset className="space-y-1">
           <legend className="text-sm">Which speaker is you?</legend>
           {speakers.data.speakers.map((s) => (
-            <label key={s} className="flex min-h-10 items-center gap-3 text-sm">
+            <label key={s} className="flex min-h-11 items-center gap-3 text-sm">
               <input type="radio" name="self" className="h-5 w-5 accent-[var(--color-water)]" checked={self === s} onChange={() => setSelf(s)} />
               {s}
             </label>

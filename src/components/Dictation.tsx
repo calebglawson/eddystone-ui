@@ -57,7 +57,7 @@ export function DictationButton({ owner, onText, compact = false }: { owner: str
         aria-label={busy ? "Stop dictation" : "Start dictation"}
         title={busy ? "Click to finish now (Esc cancels)" : "Dictate (stops by itself when you pause)"}
         onClick={() => (busy ? finishNow() : startOnce(owner, onText))}
-        className={`inline-flex items-center gap-1.5 min-h-10 rounded-full border px-3 py-1 ${busy ? "border-water bg-water-soft" : "border-line hover:bg-water-soft"}`}
+        className={`inline-flex items-center gap-1.5 min-h-11 rounded-full border px-3 py-1 ${busy ? "border-water bg-water-soft" : "border-line hover:bg-water-soft"}`}
       >
         <span className={`h-2 w-2 rounded-full ${mine && d.phase === "recording" ? "animate-pulse bg-red-600" : "bg-water"}`} />
         {label}

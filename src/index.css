@@ -55,6 +55,12 @@ body {
   background: var(--color-paper);
   color: var(--color-ink);
 }
+/* One visible focus ring for keyboard use on everything tappable; inputs keep their own outline. */
+:where(a, button, summary, [role="radio"], [tabindex]):focus-visible {
+  outline: 2px solid var(--color-water);
+  outline-offset: 2px;
+  border-radius: 0.375rem;
+}
 /* A live session hides the phone tab bar (Session.tsx sets data-immersive). */
 html[data-immersive] {
   --tabbar-h: 0px;
@@ -73,7 +79,7 @@ html[data-immersive] .tabbar {
   margin: 0.5em 0;
 }
 .prose-eddystone ul {
-  list-style: decimal;
+  list-style: disc;
   padding-left: 1.25em;
   margin: 0.5em 0;
 }

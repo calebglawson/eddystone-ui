@@ -13,11 +13,16 @@ export function UndoToast() {
     >
       <span className="min-w-0 truncate">{e.label}</span>
       {(e.commit || e.revert) && (
-        <button type="button" className="min-h-10 shrink-0 font-semibold underline" onClick={() => undoEntry(e.id)}>
+        <button type="button" className="min-h-11 shrink-0 font-semibold underline" onClick={() => undoEntry(e.id)}>
           Undo
         </button>
       )}
-      <button type="button" aria-label="Dismiss" className="min-h-10 shrink-0 px-1 opacity-70" onClick={() => dismissEntry(e.id)}>
+      <button
+        type="button"
+        aria-label="Dismiss"
+        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center opacity-70"
+        onClick={() => dismissEntry(e.id)}
+      >
         ✕
       </button>
     </div>

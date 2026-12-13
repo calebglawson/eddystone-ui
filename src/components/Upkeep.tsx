@@ -28,7 +28,7 @@ export function Overlaps() {
       <SectionHead title={<>Overlapping skills{list.length > 0 && ` (${list.length})`}</>} />
       <p className="text-sm text-muted">Skills that cover the same ground. Merging writes one combined draft above; nothing changes until you approve it.</p>
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="ghost" className="min-h-10" disabled={find.isPending} onClick={() => find.mutate()}>
+        <Button variant="ghost" disabled={find.isPending} onClick={() => find.mutate()}>
           {find.isPending ? "Looking…" : list.length ? "Look again" : "Find"}
         </Button>
         {find.data && list.length === 0 && <span className="text-sm text-muted">No overlaps found.</span>}
@@ -50,7 +50,7 @@ function OverlapRow({ group: g }: { group: MergeSuggestion }) {
     <Card className="space-y-2">
       <div className="flex flex-wrap gap-1.5">
         {g.slugs.map((s) => (
-          <Link key={s} to={`/library/${s}`} className="inline-flex min-h-10 items-center rounded-full border border-line px-3 text-sm hover:bg-water-soft">
+          <Link key={s} to={`/library/${s}`} className="inline-flex min-h-11 items-center rounded-full border border-line px-3 text-sm hover:bg-water-soft">
             {skillTitle(s)}
           </Link>
         ))}
@@ -60,10 +60,10 @@ function OverlapRow({ group: g }: { group: MergeSuggestion }) {
       </p>
       {comparing && <Compare slugs={g.slugs} />}
       <div className="flex items-center gap-4">
-        <Button variant="ghost" className="min-h-9 px-3 text-sm" aria-expanded={comparing} onClick={() => setComparing(!comparing)}>
+        <Button variant="ghost" aria-expanded={comparing} onClick={() => setComparing(!comparing)}>
           {comparing ? "Hide comparison" : "Compare"}
         </Button>
-        <Button className="min-h-9 px-3 text-sm" disabled={merge.isPending} onClick={() => merge.mutate(g.slugs)}>
+        <Button disabled={merge.isPending} onClick={() => merge.mutate(g.slugs)}>
           {merge.isPending ? "Merging…" : "Merge"}
         </Button>
         <IconAction
@@ -123,7 +123,6 @@ export function TidyThemes() {
         <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="ghost"
-            className="min-h-10"
             disabled={preview.isPending}
             onClick={() => {
               apply.reset();
@@ -160,7 +159,7 @@ export function TidyThemes() {
               ))}
           </ul>
           <div className="flex items-center gap-4">
-            <Button className="min-h-10" disabled={apply.isPending} onClick={() => apply.mutate(data.aliases, { onSuccess: () => setShown(false) })}>
+            <Button disabled={apply.isPending} onClick={() => apply.mutate(data.aliases, { onSuccess: () => setShown(false) })}>
               {apply.isPending ? "Saving…" : "Apply"}
             </Button>
             <Button variant="link" className="text-sm" disabled={apply.isPending} onClick={() => setShown(false)}>
@@ -187,7 +186,6 @@ export function TidyTags() {
       {!data && (
         <Button
           variant="ghost"
-          className="min-h-10"
           disabled={preview.isPending}
           onClick={() => {
             apply.reset();
@@ -213,7 +211,7 @@ export function TidyTags() {
           <Renames title="Frameworks" map={data.map.frameworks} />
           <Renames title="Tags" map={data.map.tags} />
           <details>
-            <summary className="min-h-8 cursor-pointer text-sm">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm">
               {data.changes.length} skill{data.changes.length === 1 ? "" : "s"} change
             </summary>
             <ul className="mt-1 space-y-1 text-sm">
@@ -223,7 +221,7 @@ export function TidyTags() {
             </ul>
           </details>
           <div className="flex items-center gap-4">
-            <Button className="min-h-10" disabled={apply.isPending} onClick={() => apply.mutate(data.map, { onSuccess: () => setShown(false) })}>
+            <Button disabled={apply.isPending} onClick={() => apply.mutate(data.map, { onSuccess: () => setShown(false) })}>
               {apply.isPending ? "Saving…" : "Apply"}
             </Button>
             <Button variant="link" className="text-sm" disabled={apply.isPending} onClick={() => setShown(false)}>

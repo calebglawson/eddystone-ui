@@ -1,3 +1,4 @@
+import { linkClass } from "../format";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAcknowledge, useApp, useAuth } from "../api/queries";
@@ -66,7 +67,7 @@ export function SafetyPage() {
       <Card className="space-y-3">
         <NoticeText />
       </Card>
-      <Link to="/" className="text-sm text-water underline">
+      <Link to="/" className={`${linkClass} text-sm`}>
         Back to Eddystone
       </Link>
     </div>

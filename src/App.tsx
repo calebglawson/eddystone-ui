@@ -1,3 +1,4 @@
+import { linkClass } from "./format";
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { SettingsSync } from "./lib/settings";
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
@@ -65,7 +66,7 @@ export default function App() {
           <img src="/icon.svg" alt="" className="size-7 rounded-md" />
           Eddystone
         </NavLink>
-        <nav className="hidden gap-5 md:flex">{nav.map((n) => link(n, "text-sm"))}</nav>
+        <nav className="hidden gap-5 md:flex">{nav.map((n) => link(n, "inline-flex min-h-11 items-center text-sm"))}</nav>
       </header>
       <main className="flex-1 pb-[calc(var(--tabbar-h)+1.5rem)] pt-6">
         <ContractBanner />
@@ -115,7 +116,7 @@ export default function App() {
           </Suspense>
         </PageErrors>
         <footer className="-mx-(--gutter) mt-10 border-t border-line px-(--gutter) pt-4 text-xs text-muted">
-          <NavLink to="/safety" className="underline">
+          <NavLink to="/safety" className="inline-flex min-h-11 items-center underline">
             Not medical care · Crisis help
           </NavLink>
         </footer>
@@ -225,7 +226,7 @@ function BackToTop() {
       aria-label="Back to top"
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
       style={{ bottom: "calc(var(--bottom-bar, var(--tabbar-h, 0px)) + 1rem)" }}
-      className="fixed right-4 z-20 min-h-10 rounded-full border border-line bg-paper px-3 text-sm text-muted shadow hover:text-ink"
+      className="fixed right-4 z-20 min-h-11 rounded-full border border-line bg-paper px-3 text-sm text-muted shadow hover:text-ink"
     >
       ↑ Top
     </button>
@@ -263,7 +264,7 @@ function NotFound() {
     <div className="space-y-2">
       <PageTitle>Nothing here</PageTitle>
       <p className="text-muted">This page doesn't exist, or it moved.</p>
-      <NavLink to="/" className="text-water underline">
+      <NavLink to="/" className={linkClass}>
         Go home
       </NavLink>
     </div>

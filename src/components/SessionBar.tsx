@@ -16,7 +16,7 @@ const dot: Record<BarTone, string> = {
   error: "bg-danger",
 };
 
-const barButton = "min-h-10 rounded-lg border border-line px-3 text-sm hover:bg-water-soft";
+const barButton = "min-h-11 rounded-lg border border-line px-3 text-sm hover:bg-water-soft";
 
 /** A square icon button; the label is its accessible name and tooltip. */
 function IconButton({ icon, label, onClick, expanded }: { icon: IconName; label: string; onClick: () => void; expanded?: boolean }) {
@@ -106,7 +106,7 @@ export function SessionBar(props: {
         </div>
       )}
       <div className={`flex items-center gap-2 ${rowEmpty ? "hidden" : ""}`}>
-        <span role="status" aria-live="polite" className="inline-flex min-h-10 min-w-16 flex-1 items-center gap-2 font-medium">
+        <span role="status" aria-live="polite" className="inline-flex min-h-11 min-w-16 flex-1 items-center gap-2 font-medium">
           {props.state && (
             <>
               <span className={`h-3 w-3 shrink-0 rounded-full ${dot[props.state.tone]}`} />
@@ -115,7 +115,7 @@ export function SessionBar(props: {
           )}
         </span>
         {contextNote && (
-          <span title={contextNote.detail} className="inline-flex min-h-10 shrink-0 items-center text-sm font-medium text-warn">
+          <span title={contextNote.detail} className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-warn">
             {contextNote.label}
           </span>
         )}

@@ -5,7 +5,7 @@ import type { Person } from "../api/types";
 import { MultiLineChart, type Series } from "../components/Charts";
 import { SectionHead, ShowMore, Status } from "../components/ui";
 import { TidyThemes } from "../components/Upkeep";
-import { dayOf, formatDay } from "../format";
+import { dayOf, formatDay, textLinkClass } from "../format";
 
 const TOP_FEELINGS = 5;
 
@@ -143,7 +143,7 @@ function SubjectList({ title, items }: { title: string; items: Subject[] }) {
           <li key={s.name} className="space-y-2 px-4 py-3">
             <div className="flex items-baseline justify-between gap-3">
               {s.person ? (
-                <Link to="/you/profile" className="font-medium text-water underline underline-offset-2">
+                <Link to="/you/profile" className={`${textLinkClass} font-medium`}>
                   {s.name}
                 </Link>
               ) : (
@@ -157,7 +157,7 @@ function SubjectList({ title, items }: { title: string; items: Subject[] }) {
                   key={f.name}
                   to={`/sessions/${f.session_id}`}
                   title={`${f.name}: ${f.rated ? "you rated it" : "estimated"} ${f.intensity}/10, ${formatDay(f.date)}. Open the session`}
-                  className={`inline-flex min-h-10 items-center gap-1 rounded-full border px-3 text-sm hover:border-water ${chipShade(f.intensity)}`}
+                  className={`inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-sm hover:border-water ${chipShade(f.intensity)}`}
                 >
                   {f.name} <span className="tabular-nums text-muted">{f.intensity}</span>
                 </Link>
@@ -281,7 +281,7 @@ function Themes({ themes }: { themes: { theme: string; total: number; by_month: 
         </table>
       </div>
       {(hidden > 0 || all) && lead.length < themes.length && (
-        <button type="button" className="min-h-10 text-sm text-muted hover:underline" aria-expanded={all} onClick={() => setAll(!all)}>
+        <button type="button" className="min-h-11 text-sm text-muted hover:underline" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? "Show fewer" : `Show ${hidden} more`}
         </button>
       )}

@@ -60,7 +60,7 @@ export default function Home() {
             </div>
           ) : (
             <div className="mt-4">
-              <Button className="min-h-11 w-full px-5 text-base sm:w-auto" onClick={() => start()} disabled={create.isPending}>
+              <Button className="w-full px-5 text-base sm:w-auto" onClick={() => start()} disabled={create.isPending}>
                 Start a session
               </Button>
             </div>
@@ -82,7 +82,7 @@ export default function Home() {
                   <Link
                     key={i.code}
                     to={`/questionnaires/${i.code}?take=1`}
-                    className="inline-flex min-h-10 items-center rounded-full border border-water px-3 text-sm text-water hover:bg-water-soft"
+                    className="inline-flex min-h-11 items-center rounded-full border border-water px-3 text-sm text-water hover:bg-water-soft"
                   >
                     {i.name}
                   </Link>
