@@ -19,3 +19,19 @@ The UI's words are the API's words. Database tables keep their original names, b
 | **Restore** an edited built-in skill | `POST /library/:slug/restore` | `restoreSkill` | deletes the `skill` row |
 
 Leftover old names that are deliberate: the UI moves `eddy.*` localStorage keys to `eddystone.*` once on load (`src/main.tsx`), and `.gitignore` still blocks `.eddy_config.json` so an older checkout can't commit its database URL.
+
+## UI standards
+
+Every screen has to work on a phone and on a desktop. Build with the shared pieces in `src/components/ui.tsx` and `src/format.ts` rather than styling by hand. When a primitive doesn't fit, change the primitive.
+
+- **Tap targets** are at least 44px (`min-h-11`, or `h-11 w-11` for icons). `Button`, `IconAction`, `ShowMore`, `BackLink`, `Chip`, `linkClass` and `<summary>` already meet this, so don't override their height.
+- **Buttons**: `Button` with `primary` for the main action, `ghost` for secondary actions, `link` for quiet ones and `danger` for removing something for good. An icon-only action uses `IconAction` with a `label`. Labels are short verbs; drop the object when the screen already names it ("End", not "End session").
+- **Links**: `linkClass` for a link on its own, `textLinkClass` for a link inside a sentence.
+- **Headings**: `PageTitle` (one per page), then `SectionHead`, `SubHead` and `CardTitle`. Text is never smaller than `text-xs`.
+- **Layout**: a page's sections are spaced `space-y-8`. Pages made of forms cap at `max-w-2xl`. A list of rows is a `listCardClass` container whose rows pad themselves with `px-4 py-3`. A row of buttons wraps (`flex-wrap`).
+- **Forms**: every field has a visible label or an `aria-label`, because a placeholder doesn't count. Text fields use `inputClass` (16px, so iOS doesn't zoom). Checkboxes use `Checkbox`, switches `Switch`/`SwitchRow`, and one-of-a-few choices `Segmented`.
+- **Showing more**: `ShowMore` for show/hide toggles, and `<details>` for an explanation the reader may open.
+- **Touch**: nothing needed is only in a hover or a `title`. Charts take pointer events, so a tap shows what a hover would.
+- **Deleting**: delete right away and offer undo (`deferDelete`, `offerUndo` in `src/lib/undo.ts`). Don't ask for confirmation first. Ending a session still asks, because it can't be undone.
+- **States**: `Status` shows loading and errors. An empty list says what will fill it.
+- **Color**: theme tokens only (`text-danger`, `bg-data`, `accent-water`, ...), so light and dark both work. Status colors are reserved for status.

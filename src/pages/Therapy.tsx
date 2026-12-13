@@ -5,9 +5,9 @@ import { useAddTherapyItem, useDeleteTherapyItem, useTherapyItems, useUpdateTher
 import type { TherapyItem } from "../api/types";
 import { DictatedTextarea, DictationButton } from "../components/Dictation";
 import { insertAt } from "../lib/text";
-import { Button, Card, IconAction, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
+import { Button, Card, Checkbox, IconAction, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
 import { canRecord } from "../lib/record";
-import { buttonClass, dayOf, firstSentence, formatDay, inputClass, localToday, textLinkClass } from "../format";
+import { buttonClass, dayOf, firstSentence, formatDay, inputClass, localToday, textLinkClass, listCardClass } from "../format";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
 import { useHashTarget } from "../lib/focus";
 
@@ -22,7 +22,7 @@ export default function TherapyPage() {
   // A link to one item (#t-12, from Home) scrolls to it and highlights it briefly.
   useHashTarget("t", Boolean(items.data));
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <p className="text-sm text-muted">
         Things to bring to therapy. Eddy adds them when you set something aside in a session, and you can add your own. Tick one off once you've brought it.
       </p>
@@ -30,7 +30,7 @@ export default function TherapyPage() {
       <AddItem />
       {items.data && open.length === 0 && <p className="text-sm text-muted">Nothing waiting.</p>}
       {open.length > 0 && (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+        <ul className={listCardClass}>
           {open.map((t) => (
             <Item key={t.id} item={t} />
           ))}
@@ -44,7 +44,7 @@ export default function TherapyPage() {
             {showDone ? "Hide" : "Show"} brought or dropped ({done.length})
           </ShowMore>
           {showDone && (
-            <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+            <ul className={listCardClass}>
               {done.map((t) => (
                 <Item key={t.id} item={t} />
               ))}
@@ -65,6 +65,7 @@ function AddItem() {
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <DictatedTextarea
+            aria-label="Something to bring to therapy"
             owner="therapy-add"
             noDictation
             rows={1}
@@ -97,11 +98,8 @@ function Item({ item: t }: { item: TherapyItem }) {
     );
   return (
     <li id={`t-${t.id}`} className="flex scroll-mt-24 items-start gap-3 px-4 py-3 transition-shadow">
-      <input
-        type="checkbox"
+      <Checkbox
         aria-label={isOpen ? "Brought it" : "Bring it again"}
-        title={isOpen ? "Brought it" : "Bring it again"}
-        className="mt-1 h-5 w-5 shrink-0 accent-[var(--color-water)]"
         checked={t.status === "brought"}
         onChange={() => (isOpen ? setStatus("brought", "Marked brought") : setStatus("open", "Back on the list"))}
       />
@@ -109,7 +107,7 @@ function Item({ item: t }: { item: TherapyItem }) {
         {editing !== null ? (
           <div className="space-y-2">
             <textarea className={inputClass} rows={2} value={editing} onChange={(e) => setEditing(e.target.value)} />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 disabled={!editing.trim()}
                 onClick={() => update.mutate({ id: t.id, body_md: editing, status: t.status }, { onSuccess: () => setEditing(null) })}
@@ -242,10 +240,9 @@ function Summary() {
           <fieldset className="space-y-1">
             <legend className="sr-only">What to include</legend>
             {PARTS.map(([k, label]) => (
-              <label key={k} className="flex min-h-11 items-center gap-2 text-sm">
-                <input type="checkbox" className="h-4 w-4 accent-[var(--color-water)]" checked={parts.has(k)} onChange={() => toggle(k)} />
+              <Checkbox key={k} className="min-h-11 items-center" checked={parts.has(k)} onChange={() => toggle(k)}>
                 {label}
-              </label>
+              </Checkbox>
             ))}
           </fieldset>
           <div className="flex flex-wrap gap-2">

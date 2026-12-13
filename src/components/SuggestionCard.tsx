@@ -5,7 +5,7 @@ import { RatingPicker } from "./CommitmentCard";
 import { DictatedTextarea } from "./Dictation";
 import { formatDayTime, inputClass } from "../format";
 import { DateTimeInput } from "./DateTimeInput";
-import { Button, Card, CardTitle, IconAction } from "./ui";
+import { Button, Card, CardTitle, IconAction, Status } from "./ui";
 import { deferDelete, useHidden } from "../lib/undo";
 import { useTell } from "../lib/cardActions";
 
@@ -168,7 +168,7 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
           onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}
         />
       </div>
-      {resolve.error && <p className="mt-2 text-sm text-danger">{resolve.error.message}</p>}
+      <Status error={resolve.error} />
     </Card>
   );
 }
@@ -218,10 +218,16 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
           <textarea className={inputClass} rows={3} value={about} onChange={(e) => setAbout(e.target.value)} />
         ) : (
           <div className="space-y-2">
-            <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
+            <input aria-label="Title" className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
             <DateTimeInput day={when} time={whenTime} onDay={setWhen} onTime={setWhenTime} />
-            <input className={inputClass} value={period} onChange={(e) => setPeriod(e.target.value)} placeholder="or a period, e.g. Summer 2014" />
-            <textarea className={inputClass} rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Details" />
+            <input
+              aria-label="Period"
+              className={inputClass}
+              value={period}
+              onChange={(e) => setPeriod(e.target.value)}
+              placeholder="or a period, e.g. Summer 2014"
+            />
+            <textarea aria-label="Details" className={inputClass} rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Details" />
           </div>
         )
       ) : s.kind === "about" ? (
@@ -247,7 +253,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
           onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}
         />
       </div>
-      {resolve.error && <p className="mt-2 text-sm text-danger">{resolve.error.message}</p>}
+      <Status error={resolve.error} />
     </Card>
   );
 }
@@ -303,10 +309,13 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
       <p className="text-sm font-medium">{current}</p>
       {editing ? (
         <div className="mt-2 space-y-2">
-          {closing && <DictatedTextarea owner={`change-${s.id}`} rows={3} placeholder="How did it go?" value={outcome} onValue={setOutcome} />}
+          {closing && (
+            <DictatedTextarea aria-label="How did it go?" owner={`change-${s.id}`} rows={3} placeholder="How did it go?" value={outcome} onValue={setOutcome} />
+          )}
           {closing && <RatingPicker value={rating} onChange={setRating} />}
           {!closing && (
             <input
+              aria-label="New wording"
               className={inputClass}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -363,7 +372,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
           onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}
         />
       </div>
-      {resolve.error && <p className="mt-2 text-sm text-danger">{resolve.error.message}</p>}
+      <Status error={resolve.error} />
     </Card>
   );
 }

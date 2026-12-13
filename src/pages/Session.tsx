@@ -738,7 +738,7 @@ export default function SessionPage() {
   const attachButton = (
     <label
       title="Attach a note or picture"
-      className={`inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line text-muted hover:border-water hover:text-water focus-within:ring-2 focus-within:ring-water ${attached.length >= MAX_ATTACHMENTS ? "pointer-events-none opacity-40" : ""}`}
+      className={`inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line text-muted hover:border-water hover:text-water focus-within:ring-2 focus-within:ring-water ${attached.length >= MAX_ATTACHMENTS ? "pointer-events-none opacity-40" : ""}`}
     >
       <Icon name="plus" />
       <span className="sr-only">Attach a note or picture</span>
@@ -773,7 +773,7 @@ export default function SessionPage() {
             aria-label="Back"
             // Back where you came from, or Home when the session was opened directly.
             onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/"))}
-            className="-ml-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-water-soft md:hidden"
+            className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-water-soft md:hidden"
           >
             <Icon name="back" />
           </button>
@@ -989,6 +989,7 @@ export default function SessionPage() {
                   {!narrow && attachButton}
                   <div className="min-w-0 flex-1">
                     <DictatedTextarea
+                      aria-label="Message to Eddy"
                       owner="composer"
                       noDictation
                       rows={narrow ? 2 : 1}
@@ -1018,7 +1019,7 @@ export default function SessionPage() {
                       title="Send"
                       disabled={(!draft.trim() && attached.length === 0) || Boolean(pending) || upload.isPending}
                       onClick={() => void send()}
-                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-water text-on-water hover:opacity-90 disabled:opacity-40"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-water text-on-water hover:opacity-90 disabled:opacity-40"
                     >
                       <Icon name="send" />
                     </button>
@@ -1407,13 +1408,13 @@ function Folded({ label, children }: { label: string; children: React.ReactNode 
   return open ? (
     <div className="space-y-1">
       {children}
-      <button type="button" className="min-h-11 text-sm text-muted hover:underline" onClick={() => setOpen(false)}>
+      <ShowMore open onToggle={() => setOpen(false)}>
         Hide
-      </button>
+      </ShowMore>
     </div>
   ) : (
-    <button type="button" className="min-h-11 self-start text-left text-sm text-muted hover:underline" onClick={() => setOpen(true)}>
+    <ShowMore open={false} onToggle={() => setOpen(true)} className="self-start text-left">
       ✓ {label}
-    </button>
+    </ShowMore>
   );
 }

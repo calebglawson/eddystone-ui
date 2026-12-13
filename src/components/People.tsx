@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useDeletePerson, useFindPeople, usePeople, useSaveIdentity, useSavePerson, useSuggestions } from "../api/queries";
 import type { Identity, Person, PersonInput } from "../api/types";
-import { inputClass } from "../format";
+import { inputClass, listCardClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 import { usePlayer, useVoiceStatus } from "../voice/hooks";
 import { play } from "../voice/player";
@@ -126,7 +126,7 @@ function PersonForm({ person, onDone }: { person: PersonInput & { id?: number };
         {field("Gender identity", <input className={inputClass} value={p.gender_identity} onChange={set("gender_identity")} />, "optional")}
       </div>
       {field("Notes", <DictatedTextarea owner={`person-${p.id ?? "new"}`} rows={3} value={p.notes_md} onValue={(v) => setP({ ...p, notes_md: v })} />)}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button disabled={!p.name.trim() || save.isPending} onClick={() => save.mutate(full(), { onSuccess: onDone })}>
           Save
         </Button>
@@ -183,6 +183,7 @@ export function PeopleSection() {
       {editing && !editing.id && <PersonForm person={editing} onDone={() => setEditing(null)} />}
       {everyone.length > TOP_PEOPLE && (
         <input
+          aria-label="Search people"
           type="search"
           className={inputClass}
           placeholder={`Search ${everyone.length} people by name or relationship`}
@@ -194,7 +195,7 @@ export function PeopleSection() {
       {people.data && everyone.length === 0 && !editing && pending.length === 0 && (
         <p className="text-sm text-muted">No one yet. Add the people you talk about, or let Eddy find them in your sessions.</p>
       )}
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card empty:hidden">
+      <ul className={`${listCardClass} empty:hidden`}>
         {shown.map((p) =>
           editing?.id === p.id ? (
             <li key={p.id} className="p-2">

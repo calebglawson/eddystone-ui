@@ -14,14 +14,14 @@ import {
 import { IdentityFields, IdentityLine, PeopleSection } from "../components/People";
 import { PersonalitySection } from "../components/PersonalitySection";
 import type { Identity, TimelineEvent, TimelineInput } from "../api/types";
-import { Button, Card, Clamped, IconAction, Markdown, SectionHead, Status } from "../components/ui";
+import { Button, Card, CardTitle, Clamped, IconAction, Markdown, SectionHead, Status } from "../components/ui";
 import { formatDateTime, formatDayTime, inputClass } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { deferDelete, useHidden } from "../lib/undo";
 
 export default function ProfilePage() {
   return (
-    <div className="space-y-8">
+    <div className="max-w-2xl space-y-8">
       <p className="text-sm text-muted">Eddy reads everything here before each reply, so it knows your context.</p>
       <AboutYou />
       <PeopleSection />
@@ -62,7 +62,7 @@ function MemorySection() {
       ) : (
         <div className="space-y-2">
           <DictatedTextarea owner="memory" rows={16} value={draft} onValue={setDraft} />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button disabled={save.isPending} onClick={() => save.mutate(draft, { onSuccess: () => setDraft(null) })}>
               Save
             </Button>
@@ -127,7 +127,7 @@ function AboutYou() {
             </div>
           </label>
           <Reshape text={draft.about} onUse={(about) => setDraft({ ...draft, about })} />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button disabled={saving} onClick={() => void save().catch(() => {})}>
               Save
             </Button>
@@ -168,7 +168,13 @@ function Timeline() {
   const events = all ? allEvents : allEvents.slice(-RECENT_EVENTS);
   const form = (editing: TimelineInput & { id?: number }) => (
     <Card className="mb-3 space-y-2">
-      <input className={inputClass} placeholder="Title" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
+      <input
+        aria-label="Title"
+        className={inputClass}
+        placeholder="Title"
+        value={editing.title}
+        onChange={(e) => setEditing({ ...editing, title: e.target.value })}
+      />
       <DateTimeInput
         day={editing.occurred_on ?? ""}
         time={editing.occurred_time ?? ""}
@@ -177,12 +183,14 @@ function Timeline() {
       />
       <div className="flex gap-2">
         <input
+          aria-label="Period"
           className={inputClass}
           placeholder="Period (e.g. childhood, 2015-2018)"
           value={editing.period_label}
           onChange={(e) => setEditing({ ...editing, period_label: e.target.value })}
         />
         <input
+          aria-label="Category"
           className={inputClass}
           placeholder="Category (family, work...)"
           value={editing.category}
@@ -190,13 +198,14 @@ function Timeline() {
         />
       </div>
       <DictatedTextarea
+        aria-label="What happened and what it meant to you"
         owner="timeline"
         rows={4}
         placeholder="What happened and what it meant to you"
         value={editing.body_md}
         onValue={(v) => setEditing({ ...editing, body_md: v })}
       />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button disabled={!editing.title.trim() || save.isPending} onClick={() => save.mutate(editing, { onSuccess: () => setEditing(null) })}>
           Save
         </Button>
@@ -277,7 +286,7 @@ function Reshape({ text, onUse }: { text: string; onUse: (t: string) => void }) 
   const run = (instruction: string, fill_gaps = false) => reshape.mutate({ text, instruction, fill_gaps });
   return (
     <Card className="space-y-2">
-      <p className="text-sm font-medium">What should change?</p>
+      <CardTitle>What should change?</CardTitle>
       <div className="flex flex-wrap gap-2">
         {RESHAPES.map(([label, instruction, fill]) => (
           <Button key={label} variant="ghost" disabled={reshape.isPending} onClick={() => run(instruction, fill)}>
@@ -287,6 +296,7 @@ function Reshape({ text, onUse }: { text: string; onUse: (t: string) => void }) 
       </div>
       <div className="flex gap-2">
         <input
+          aria-label="Or say it your way"
           className={inputClass}
           placeholder="Or say it your way"
           value={own}
@@ -303,7 +313,7 @@ function Reshape({ text, onUse }: { text: string; onUse: (t: string) => void }) 
         <div className="space-y-2 rounded-lg border border-water bg-water-soft/40 p-3">
           <Markdown>{reshape.data.text}</Markdown>
           {reshape.data.notes && <p className="text-xs text-muted">{reshape.data.notes}</p>}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               onClick={() => {
                 onUse(reshape.data!.text);

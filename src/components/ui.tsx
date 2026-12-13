@@ -257,13 +257,7 @@ export function Checkbox({
   disabled?: boolean;
 }) {
   const box = (
-    <input
-      type="checkbox"
-      className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-water)]"
-      checked={checked}
-      onChange={(e) => onChange(e.target.checked)}
-      {...rest}
-    />
+    <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-water" checked={checked} onChange={(e) => onChange(e.target.checked)} {...rest} />
   );
   if (!children) return box;
   return (

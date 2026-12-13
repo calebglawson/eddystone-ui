@@ -106,7 +106,7 @@ export default function HistoryPage() {
                         {d.occurred_on && ` · ${formatDayTime(d.occurred_on, d.occurred_time)}`}
                         {d.status === "digested" && d.digest && ` · ${d.digest.themes.join(", ")}`}
                       </p>
-                      {d.status === "failed" && <p className="text-xs text-danger">{d.error}</p>}
+                      {d.status === "failed" && <p className="text-sm text-danger">{d.error}</p>}
                     </div>
                     <div className="flex shrink-0 items-center gap-2 text-sm">
                       {d.status === "pending" && <span className="text-muted">Summarizing…</span>}
@@ -272,7 +272,7 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
           <legend className="text-sm">Which speaker is you?</legend>
           {speakers.data.speakers.map((s) => (
             <label key={s} className="flex min-h-11 items-center gap-3 text-sm">
-              <input type="radio" name="self" className="h-5 w-5 accent-[var(--color-water)]" checked={self === s} onChange={() => setSelf(s)} />
+              <input type="radio" name="self" className="h-5 w-5 accent-water" checked={self === s} onChange={() => setSelf(s)} />
               {s}
             </label>
           ))}

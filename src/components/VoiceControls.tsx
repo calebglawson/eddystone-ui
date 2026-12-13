@@ -5,6 +5,7 @@ import { VOICE_SAMPLE, voiceLabel } from "../voice/labels";
 import { defaultVoiceMode } from "../voice/prefs";
 import { usePrefs, useUpdateSettings } from "../lib/settings";
 import { Button, Segmented, SwitchRow } from "./ui";
+import { inputClass } from "../format";
 
 /** Voice settings, under More in the session bar and on the Settings page. The session bar has its own Talk | Type switch, so it hides the mode. */
 export function VoiceControls({ status, showMode = true }: { status: VoiceStatus; showMode?: boolean }) {
@@ -59,7 +60,7 @@ function VoicePicker({ voices, value, onChange }: { voices: string[]; value: str
       <label className="flex items-center gap-3">
         Voice
         <select
-          className="rounded border border-line bg-card px-2 py-1"
+          className={`${inputClass} w-auto`}
           value={value}
           onChange={(e) => {
             stopSpeaking();

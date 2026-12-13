@@ -100,7 +100,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
                 </option>
               ))}
           </select>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               onClick={() =>
                 save({
@@ -171,9 +171,16 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
 
       {c.status === "active" && form === "followup" && (
         <div className="mt-3 space-y-2">
-          <DictatedTextarea owner={`outcome-${c.id}`} rows={3} placeholder="What happened when you tried it?" value={outcome} onValue={setOutcome} />
+          <DictatedTextarea
+            aria-label="What happened when you tried it?"
+            owner={`outcome-${c.id}`}
+            rows={3}
+            placeholder="What happened when you tried it?"
+            value={outcome}
+            onValue={setOutcome}
+          />
           <RatingPicker value={rating} onChange={setRating} />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button disabled={!outcome.trim()} onClick={() => decide({ id: c.id, status: "done", outcome_md: outcome, helpfulness: rating })}>
               Mark done
             </Button>
@@ -209,7 +216,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
           </div>
         </div>
       ) : (
-        patch.error && <p className="mt-2 text-sm text-danger">{patch.error.message}</p>
+        <Status error={patch.error} />
       )}
     </Card>
   );
@@ -276,7 +283,7 @@ function Practice({ commitment: c, form, setForm }: { commitment: Commitment; fo
         )}
       </div>
       {form === "target" && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-2">
             Reps to aim for
             <input
@@ -307,8 +314,8 @@ function Practice({ commitment: c, form, setForm }: { commitment: Commitment; fo
       )}
       {form === "rep" && (
         <div className="space-y-2">
-          <DictatedTextarea owner={`rep-${c.id}`} rows={2} placeholder="What happened? (optional)" value={note} onValue={setNote} />
-          <div className="flex gap-2">
+          <DictatedTextarea aria-label="What happened?" owner={`rep-${c.id}`} rows={2} placeholder="What happened? (optional)" value={note} onValue={setNote} />
+          <div className="flex flex-wrap gap-2">
             <Button disabled={add.isPending} onClick={() => add.mutate({ commitmentId: c.id, note_md: note }, { onSuccess: closeRep })}>
               Log it
             </Button>
@@ -337,7 +344,7 @@ function Practice({ commitment: c, form, setForm }: { commitment: Commitment; fo
 /** The user's 1-5 rating of how helpful a commitment was. */
 export function RatingPicker({ value, onChange }: { value: number | null; onChange: (n: number) => void }) {
   return (
-    <div className="flex items-center gap-1 text-sm">
+    <div className="flex flex-wrap items-center gap-1 text-sm">
       <span className="mr-2 text-muted">How helpful (your rating)?</span>
       {[1, 2, 3, 4, 5].map((n) => (
         <button
@@ -346,7 +353,7 @@ export function RatingPicker({ value, onChange }: { value: number | null; onChan
           aria-pressed={value === n}
           aria-label={`${n} of 5`}
           onClick={() => onChange(n)}
-          className={`h-10 w-10 rounded-full border ${value === n ? "border-water bg-water text-on-water" : "border-line"}`}
+          className={`h-11 w-11 rounded-full border ${value === n ? "border-water bg-water text-on-water" : "border-line"}`}
         >
           {n}
         </button>

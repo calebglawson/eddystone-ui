@@ -135,7 +135,7 @@ function RatingOffer({ offer, sessionId }: { offer: Offer; sessionId: number }) 
           min={0}
           max={10}
           step={1}
-          className="min-w-0 flex-1 accent-[var(--color-water)]"
+          className="min-w-0 flex-1 accent-water"
           aria-label="Intensity, 0 to 10"
           value={value}
           onChange={(e) => setValue(Number(e.target.value))}

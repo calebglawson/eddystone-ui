@@ -2,8 +2,8 @@ import { Link } from "react-router-dom";
 import { useQuestionnaires, useSetQuestionnaireActive } from "../api/queries";
 import type { QuestionnaireSummary, Scored } from "../api/types";
 import { Sparkline } from "../components/Charts";
-import { Card, Status, Switch } from "../components/ui";
-import { formatDay, linkClass } from "../format";
+import { Card, Status, SubHead, Switch } from "../components/ui";
+import { formatDay, linkClass, listCardClass } from "../format";
 
 // Taken once or rarely, and about who you are rather than change: these live under You and are always on (no switch).
 const BACKGROUND = new Set(["ace", "ipip-neo-120"]);
@@ -42,17 +42,17 @@ function QuestionnaireChoices({ all, titled }: { all: QuestionnaireSummary[]; ti
   if (all.length === 0) return null;
   return (
     <div className={titled ? "mt-4" : ""}>
-      <h3 className="text-sm font-semibold">More questionnaires</h3>
+      <SubHead>More questionnaires</SubHead>
       <p className="mb-1 text-xs text-muted">Switch on the ones you want to do. Switched-off ones never come due.</p>
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+      <ul className={listCardClass}>
         {all.map((i) => (
-          <li key={i.code} className="flex min-h-11 items-start gap-3 px-4 py-2 text-sm">
+          <li key={i.code} className="flex min-h-11 items-start gap-3 px-4 py-3 text-sm">
             <Switch label={`Do ${i.name}`} checked={i.active} disabled={set.isPending} onChange={(active) => set.mutate({ code: i.code, active })} />
             {/* On a phone the interval and Take go on a second line, so the name keeps the width. */}
             <div className="min-w-0 flex-1 sm:flex sm:items-start sm:gap-3">
               {i.about ? (
                 <details className={`min-w-0 sm:flex-1 ${i.active ? "" : "text-muted"}`}>
-                  <summary className="flex min-h-11 cursor-pointer items-center" title="What it measures">
+                  <summary className="min-h-11 cursor-pointer py-3 leading-5" title="What it measures">
                     {i.name}
                   </summary>
                   <p className="mt-1 text-xs text-muted">
@@ -75,7 +75,7 @@ function QuestionnaireChoices({ all, titled }: { all: QuestionnaireSummary[]; ti
           </li>
         ))}
       </ul>
-      {set.error && <p className="mt-1 text-xs text-danger">{set.error.message}</p>}
+      <Status error={set.error} />
     </div>
   );
 }
@@ -98,7 +98,7 @@ function CheckIn({ questionnaire: i }: { questionnaire: QuestionnaireSummary }) 
           onChange={(active) => set.mutate({ code: i.code, active })}
         />
       </div>
-      {set.error && <p className="text-xs text-danger">{set.error.message}</p>}
+      <Status error={set.error} />
       <div className={`flex flex-1 flex-col gap-2 ${i.active ? "" : "opacity-60"}`}>
         {latest ? (
           latest.scores.map((s) => {

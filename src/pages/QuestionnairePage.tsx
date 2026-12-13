@@ -149,7 +149,7 @@ function Questionnaire({ def, onDone }: { def: QuestionnaireDefinition; onDone: 
             <div
               role="group"
               aria-labelledby={`q-${it.id}`}
-              className={`grid gap-1 ${sparse ? "" : "max-sm:grid-cols-1!"}`}
+              className={`grid gap-1 ${!sparse ? "max-sm:grid-cols-1!" : scale.options.length > 7 ? "max-sm:grid-cols-6!" : ""}`}
               style={{ gridTemplateColumns: `repeat(${scale.options.length}, minmax(0, 1fr))` }}
             >
               {scale.options.map((o) => (
@@ -165,7 +165,7 @@ function Questionnaire({ def, onDone }: { def: QuestionnaireDefinition; onDone: 
               ))}
             </div>
             {sparse && (
-              <div className="mt-1 flex justify-between text-[11px] text-muted">
+              <div className="mt-1 flex justify-between text-xs text-muted">
                 <span>{scale.options[0].label}</span>
                 <span>{scale.options[scale.options.length - 1].label}</span>
               </div>
@@ -338,7 +338,7 @@ function Bar({ name, raw, min, max, band }: { name: string; raw: number; min: nu
       {/* Subscale names wrap instead of being cut off; on a desktop they also show in full on hover. */}
       <span title={name}>{name}</span>
       <div className="col-span-2 row-start-2 h-2 rounded-full bg-line sm:col-span-1 sm:row-start-auto">
-        <div className="h-2 rounded-full bg-[var(--color-data)]" style={{ width: `${((raw - min) / (max - min)) * 100}%` }} />
+        <div className="h-2 rounded-full bg-data" style={{ width: `${((raw - min) / (max - min)) * 100}%` }} />
       </div>
       <span className="text-right text-xs text-muted">
         {raw} / {max}

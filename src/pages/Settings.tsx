@@ -13,7 +13,7 @@ import { useVoiceStatus } from "../voice/hooks";
 /** Settings are saved on the server, so they follow you to any browser and survive cleared storage. */
 export default function SettingsPage() {
   return (
-    <div className="space-y-8">
+    <div className="max-w-2xl space-y-8">
       <p className="text-sm text-muted">Saved on your server, so they stay put in any browser, even one that clears its storage.</p>
       <Appearance />
       <TimeZone />

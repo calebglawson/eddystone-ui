@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useDeleteTerm, useGlossary, useSaveTerm } from "../api/queries";
-import { inputClass } from "../format";
+import { inputClass, listCardClass } from "../format";
 import { Button, IconAction, Status, SubHead } from "./ui";
 import { deferDelete, useHidden } from "../lib/undo";
 import { usePlayer, useVoiceStatus } from "../voice/hooks";
@@ -54,9 +54,9 @@ export function Glossary() {
       </p>
       <Status loading={terms.isLoading} error={terms.error} />
       {list.length > 0 && (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-card text-sm">
+        <ul className={`${listCardClass} text-sm`}>
           {list.map((t) => (
-            <li key={t.id} className="flex items-center justify-between gap-3 px-3 py-2">
+            <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <span className="min-w-0">
                 <span className="font-medium">{t.term}</span>
                 {t.say_as && <span className="text-muted"> · said like “{t.say_as}”</span>}

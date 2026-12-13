@@ -6,7 +6,7 @@ import { GoalDueBadge } from "./Due";
 import { DateTimeInput } from "./DateTimeInput";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
 import { useTell } from "../lib/cardActions";
-import { Button, Card, IconAction, Markdown } from "./ui";
+import { Button, Card, Checkbox, IconAction, Markdown, Status } from "./ui";
 
 const statusLabel: Record<Goal["status"], string> = {
   proposed: "Suggested goal",
@@ -45,10 +45,17 @@ export function GoalCard({ goal: g, active = [], children }: { goal: Goal; activ
       </div>
       {editing ? (
         <div className="space-y-2">
-          <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
-          <textarea className={inputClass} rows={2} placeholder="Why it matters" value={why} onChange={(e) => setWhy(e.target.value)} />
+          <input aria-label="Goal" className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <textarea
+            aria-label="Why it matters"
+            className={inputClass}
+            rows={2}
+            placeholder="Why it matters"
+            value={why}
+            onChange={(e) => setWhy(e.target.value)}
+          />
           <DateTimeInput day={target} time={targetTime} onDay={setTarget} onTime={setTargetTime} dayLabel="Target date" />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               disabled={!title.trim()}
               onClick={() =>
@@ -83,15 +90,14 @@ export function GoalCard({ goal: g, active = [], children }: { goal: Goal; activ
         <fieldset className="mt-3">
           <legend className="text-xs text-muted">Also link these commitments to it</legend>
           {offered.map((c) => (
-            <label key={c.id} className="flex min-h-11 items-start gap-2 py-1 text-sm">
-              <input
-                type="checkbox"
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-water)]"
-                checked={kept.includes(c.id)}
-                onChange={(e) => setKept(e.target.checked ? [...kept, c.id] : kept.filter((id) => id !== c.id))}
-              />
-              <span>{c.description}</span>
-            </label>
+            <Checkbox
+              key={c.id}
+              className="min-h-11 py-1"
+              checked={kept.includes(c.id)}
+              onChange={(on) => setKept(on ? [...kept, c.id] : kept.filter((id) => id !== c.id))}
+            >
+              {c.description}
+            </Checkbox>
           ))}
         </fieldset>
       )}
@@ -134,7 +140,7 @@ export function GoalCard({ goal: g, active = [], children }: { goal: Goal; activ
         </div>
       )}
       {children}
-      {save.error && <p className="mt-2 text-sm text-danger">{save.error.message}</p>}
+      <Status error={save.error} />
     </Card>
   );
 }

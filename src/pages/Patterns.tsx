@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { usePatterns, usePeople } from "../api/queries";
 import type { Person } from "../api/types";
 import { MultiLineChart, type Series } from "../components/Charts";
-import { SectionHead, ShowMore, Status } from "../components/ui";
+import { SectionHead, ShowMore, Status, SubHead } from "../components/ui";
 import { TidyThemes } from "../components/Upkeep";
-import { dayOf, formatDay, textLinkClass } from "../format";
+import { dayOf, formatDay, textLinkClass, listCardClass } from "../format";
 
 const TOP_FEELINGS = 5;
 
@@ -137,8 +137,8 @@ function SubjectList({ title, items }: { title: string; items: Subject[] }) {
   const shown = all ? items : items.slice(0, TOP_SUBJECTS);
   return (
     <div>
-      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+      <SubHead className="mb-2">{title}</SubHead>
+      <ul className={listCardClass}>
         {shown.map((s) => (
           <li key={s.name} className="space-y-2 px-4 py-3">
             <div className="flex items-baseline justify-between gap-3">
@@ -246,11 +246,11 @@ function Themes({ themes }: { themes: { theme: string; total: number; by_month: 
             <tr>
               <th className="sticky left-0 bg-paper" />
               {months.map((m, i) => (
-                <th key={m} scope="col" className="px-0.5 text-center text-[11px] font-normal text-muted">
+                <th key={m} scope="col" className="px-0.5 text-center text-xs font-normal text-muted">
                   {monthLabel(m, i === 0 || m.endsWith("-01"))}
                 </th>
               ))}
-              <th scope="col" className="pl-2 text-right text-[11px] font-normal text-muted">
+              <th scope="col" className="pl-2 text-right text-xs font-normal text-muted">
                 All
               </th>
             </tr>
@@ -267,7 +267,7 @@ function Themes({ themes }: { themes: { theme: string; total: number; by_month: 
                     <td
                       key={m}
                       title={`${t.theme}, ${monthLabel(m, true)}: ${n}`}
-                      className="h-6 min-w-6 rounded-sm text-center text-[11px] text-on-water"
+                      className={`h-6 min-w-6 rounded-sm text-center text-xs ${n / max > 0.5 ? "text-on-water" : "text-ink"}`}
                       style={{ background: n ? `color-mix(in srgb, var(--color-data) ${25 + (75 * n) / max}%, transparent)` : "var(--color-band-a)" }}
                     >
                       {n > 0 ? n : ""}
@@ -281,9 +281,9 @@ function Themes({ themes }: { themes: { theme: string; total: number; by_month: 
         </table>
       </div>
       {(hidden > 0 || all) && lead.length < themes.length && (
-        <button type="button" className="min-h-11 text-sm text-muted hover:underline" aria-expanded={all} onClick={() => setAll(!all)}>
+        <ShowMore open={all} onToggle={() => setAll(!all)}>
           {all ? "Show fewer" : `Show ${hidden} more`}
-        </button>
+        </ShowMore>
       )}
     </div>
   );

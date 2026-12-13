@@ -9,9 +9,9 @@ export type BarTone = "live" | "busy" | "speak" | "idle" | "error";
 export type BarState = { label: string; tone: BarTone };
 
 const dot: Record<BarTone, string> = {
-  live: "animate-pulse bg-red-600",
+  live: "animate-pulse bg-danger",
   busy: "animate-pulse bg-muted",
-  speak: "bg-[var(--color-data)]",
+  speak: "bg-data",
   idle: "bg-line",
   error: "bg-danger",
 };
@@ -27,7 +27,7 @@ function IconButton({ icon, label, onClick, expanded }: { icon: IconName; label:
       title={label}
       aria-expanded={expanded}
       onClick={onClick}
-      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border hover:bg-water-soft ${expanded ? "border-water text-water" : "border-line"}`}
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border hover:bg-water-soft ${expanded ? "border-water text-water" : "border-line"}`}
     >
       <Icon name={icon} />
     </button>

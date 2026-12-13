@@ -14,7 +14,7 @@ import {
   useUploadBook,
 } from "../api/queries";
 import type { Book, DraftJob, PageRange, SkillDraft } from "../api/types";
-import { inputClass, linkClass } from "../format";
+import { inputClass, linkClass, listCardClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 import { Button, Card, Checkbox, FileButton, IconAction, Markdown, SectionHead, Status, SubHead } from "./ui";
 import { parseDraft } from "../lib/drafts";
@@ -63,14 +63,14 @@ export function Books() {
           {adding && <UploadBook onDone={() => setAdding(false)} />}
           <Status error={remove.error} />
           {list.length === 0 && !adding && <p className="text-sm text-muted">Add a PDF of a book you own to draft skills from it.</p>}
-          {working.length > 0 && <div className="divide-y divide-line rounded-xl border border-line bg-card">{working.map(row)}</div>}
+          {working.length > 0 && <div className={listCardClass}>{working.map(row)}</div>}
           {finished.length > 0 && (
             <details className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-muted">
                 <span className="transition group-open:rotate-90">›</span>
                 Fully drafted ({finished.length})
               </summary>
-              <div className="mt-2 divide-y divide-line rounded-xl border border-line bg-card">{finished.map(row)}</div>
+              <div className={`mt-2 ${listCardClass}`}>{finished.map(row)}</div>
             </details>
           )}
         </>
@@ -148,7 +148,7 @@ function BookRow({
           </p>
           <Status error={retry.error} />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" aria-expanded={open} onClick={onToggle}>
             {open ? "Close" : "Draft pages…"}
           </Button>
@@ -179,8 +179,8 @@ function UploadBook({ onDone }: { onDone: () => void }) {
       <SubHead>Add a PDF you own</SubHead>
       <FileButton accept=".pdf,application/pdf" label="Choose PDF…" files={file ? [file] : []} onFiles={(l) => setFile(l?.[0] ?? null)} />
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input className={inputClass} placeholder="Title (with edition and year)" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <input className={inputClass} placeholder="Author" value={author} onChange={(e) => setAuthor(e.target.value)} />
+        <input aria-label="Title" className={inputClass} placeholder="Title (with edition and year)" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input aria-label="Author" className={inputClass} placeholder="Author" value={author} onChange={(e) => setAuthor(e.target.value)} />
       </div>
       <p className="text-xs text-muted">
         The PDF stays on your server, and the pages you draft from are sent to Claude. Drafted skills summarize someone else's copyrighted work, so keep them
@@ -222,7 +222,13 @@ function RangeForm({ book, start, batchPages, onDone }: { book: Book; start: num
           <input type="number" className={inputClass} value={range.last_page} onChange={(e) => set({ last_page: num(e.target.value) })} />
         </label>
       </div>
-      <input className={inputClass} placeholder="Focus (optional), e.g. perfectionism" value={range.focus} onChange={(e) => set({ focus: e.target.value })} />
+      <input
+        aria-label="Focus"
+        className={inputClass}
+        placeholder="Focus (optional), e.g. perfectionism"
+        value={range.focus}
+        onChange={(e) => set({ focus: e.target.value })}
+      />
       <p className="text-xs text-muted">Pages as your PDF viewer numbers them. Long ranges are drafted {batchPages} pages at a time.</p>
       {estimate.data && (
         <div className="text-sm">
@@ -423,7 +429,7 @@ function Replaces({ slugs }: { slugs: string[] }) {
             const sk = lib.data?.find((s) => s.slug === slug);
             return (
               <details key={slug}>
-                <summary className="flex min-h-11 cursor-pointer items-center">{title(slug)}</summary>
+                <summary className="min-h-11 cursor-pointer py-3 leading-5">{title(slug)}</summary>
                 {sk && (
                   <div className="mt-1 border-l-2 border-line pl-3">
                     <Markdown>{sk.body}</Markdown>

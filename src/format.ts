@@ -1,6 +1,8 @@
 export const inputClass = "w-full rounded-lg border border-line bg-card px-3 py-2 text-base focus:outline-2 focus:outline-water";
 /** An inline text link: always underlined (touch has no hover) and tall enough to tap. */
 export const linkClass = "inline-flex min-h-11 items-center text-water underline underline-offset-2";
+/** A list of rows in one card, divided by lines; rows pad themselves (px-4 py-3). */
+export const listCardClass = "divide-y divide-line rounded-xl border border-line bg-card";
 /** A link inside a sentence, where the line around it gives the height. */
 export const textLinkClass = "text-water underline underline-offset-2";
 

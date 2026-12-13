@@ -41,6 +41,7 @@ export default function SessionsPage() {
       </div>
       <div className="sticky top-[var(--topbar-h,0px)] z-10 -mx-(--gutter) space-y-2 border-b border-line bg-paper px-(--gutter) py-2">
         <input
+          aria-label="Search sessions"
           type="search"
           className={inputClass}
           placeholder="Search titles, notes and everything said"

@@ -15,7 +15,7 @@ import {
 import type { MergeSuggestion, TagChange } from "../api/types";
 import { parseDraft } from "../lib/drafts";
 import { deferDelete, useHidden } from "../lib/undo";
-import { Button, Card, IconAction, Markdown, SectionHead, Status } from "./ui";
+import { Button, Card, IconAction, Markdown, SectionHead, Status, SubHead } from "./ui";
 
 /** Groups of skills Claude found overlapping, each with Merge (writes a draft for review) and Dismiss. */
 export function Overlaps() {
@@ -55,9 +55,7 @@ function OverlapRow({ group: g }: { group: MergeSuggestion }) {
           </Link>
         ))}
       </div>
-      <p className="line-clamp-2 text-sm text-muted" title={g.reason}>
-        {g.reason}
-      </p>
+      <p className="text-sm text-muted">{g.reason}</p>
       {comparing && <Compare slugs={g.slugs} />}
       <div className="flex items-center gap-4">
         <Button variant="ghost" aria-expanded={comparing} onClick={() => setComparing(!comparing)}>
@@ -99,7 +97,7 @@ function CompareColumn({ slug }: { slug: string }) {
   const draft = md.data ? parseDraft(md.data) : null;
   return (
     <div className="max-h-[60vh] overflow-y-auto rounded-lg border border-line p-3">
-      <h3 className="font-semibold">{skillTitle(slug)}</h3>
+      <SubHead className="text-base">{skillTitle(slug)}</SubHead>
       {draft?.when && <p className="mb-2 text-sm text-muted">{draft.when}</p>}
       <Status loading={md.isPending} />
       <Status error={md.error} />
@@ -211,7 +209,7 @@ export function TidyTags() {
           <Renames title="Frameworks" map={data.map.frameworks} />
           <Renames title="Tags" map={data.map.tags} />
           <details>
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm">
+            <summary className="min-h-11 cursor-pointer py-3 leading-5 text-sm">
               {data.changes.length} skill{data.changes.length === 1 ? "" : "s"} change
             </summary>
             <ul className="mt-1 space-y-1 text-sm">
@@ -239,7 +237,7 @@ function Renames({ title, map }: { title: string; map: Record<string, string> })
   if (pairs.length === 0) return null;
   return (
     <div>
-      <h3 className="text-sm font-semibold">{title}</h3>
+      <SubHead>{title}</SubHead>
       <ul className="mt-1 space-y-0.5 text-sm">
         {pairs.map(([from, to]) => (
           <li key={from}>{to ? `${from} → ${to}` : <s className="text-muted">{from}</s>}</li>

@@ -34,7 +34,7 @@ export function DictationButton({ owner, onText, compact = false }: { owner: str
         aria-label={busy ? "Stop dictation" : "Start dictation"}
         title={busy ? "Click to finish now (Esc cancels)" : "Dictate (stops by itself when you pause)"}
         onClick={() => (busy ? finishNow() : startOnce(owner, onText))}
-        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${recording ? "animate-pulse border-red-600 text-red-600" : busy ? "border-water bg-water-soft text-water" : "border-line hover:bg-water-soft"}`}
+        className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border ${recording ? "animate-pulse border-danger text-danger" : busy ? "border-water bg-water-soft text-water" : "border-line hover:bg-water-soft"}`}
       >
         <Icon name={busy ? "stop" : "mic"} />
       </button>
@@ -59,7 +59,7 @@ export function DictationButton({ owner, onText, compact = false }: { owner: str
         onClick={() => (busy ? finishNow() : startOnce(owner, onText))}
         className={`inline-flex items-center gap-1.5 min-h-11 rounded-full border px-3 py-1 ${busy ? "border-water bg-water-soft" : "border-line hover:bg-water-soft"}`}
       >
-        <span className={`h-2 w-2 rounded-full ${mine && d.phase === "recording" ? "animate-pulse bg-red-600" : "bg-water"}`} />
+        <span className={`h-2 w-2 rounded-full ${mine && d.phase === "recording" ? "animate-pulse bg-danger" : "bg-water"}`} />
         {label}
       </button>
       {mine && d.phase === "transcribing" && <WakingHint />}

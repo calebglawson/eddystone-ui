@@ -5,8 +5,8 @@ import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
 import { SuggestionCard } from "../components/SuggestionCard";
 import { SessionRow } from "../components/SessionRow";
-import { Button, Card, SectionHead, Status } from "../components/ui";
-import { byDue, dueState, formatDateTime, overdueEdge } from "../format";
+import { Button, Card, PageTitle, SectionHead, Status } from "../components/ui";
+import { byDue, dueState, formatDateTime, overdueEdge, listCardClass } from "../format";
 import { DueBadge } from "../components/Due";
 import { useHidden } from "../lib/undo";
 
@@ -44,8 +44,7 @@ export default function Home() {
     <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-12">
       <div className="space-y-8">
         <section>
-          <h1 className="text-2xl font-semibold tracking-tight">What's on your mind?</h1>
-          <p className="mt-1 text-muted">Talk through a situation, a feeling, or several tangled things at once.</p>
+          <PageTitle subtitle="Talk through a situation, a feeling, or several tangled things at once.">What's on your mind?</PageTitle>
           {inProgress ? (
             <div className="mt-4 space-y-3">
               <Link to={`/sessions/${inProgress.id}`} className="block">
@@ -138,7 +137,7 @@ export default function Home() {
         {therapy.length > 0 && (
           <section>
             <SectionHead className="mb-2" title="Bring to therapy" to="/trying/therapy" more={`All ${therapy.length}`} />
-            <div className="divide-y divide-line rounded-xl border border-line bg-card">
+            <div className={listCardClass}>
               {therapy.slice(0, HOME_ROWS).map((t) => (
                 <Link key={t.id} to={`/trying/therapy#t-${t.id}`} className="block px-4 py-3 hover:bg-water-soft/40">
                   <p className="line-clamp-2 text-sm">{t.body_md}</p>
@@ -154,7 +153,7 @@ export default function Home() {
         <Status loading={sessions.isLoading} error={sessions.error} />
         {sessions.data?.length === 0 && <p className="text-sm text-muted">No sessions yet.</p>}
         {recent.length > 0 && (
-          <div className="divide-y divide-line rounded-xl border border-line bg-card">
+          <div className={listCardClass}>
             {recent.map((s) => (
               <SessionRow key={s.id} session={s} compact />
             ))}

@@ -74,6 +74,7 @@ export default function LibraryPage() {
   return (
     <div className="space-y-4">
       <input
+        aria-label="Search skills"
         type="search"
         className={inputClass}
         placeholder={`Search ${skills.length} skills by name, situation or tag`}
@@ -302,7 +303,7 @@ function SkillEditor({ skill, onDone }: { skill: Skill; onDone: () => void }) {
           <Markdown>{parsed.body}</Markdown>
         </div>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button disabled={text === null || save.isPending} onClick={() => save.mutate({ slug: skill.slug, markdown: value }, { onSuccess: onDone })}>
           Save
         </Button>

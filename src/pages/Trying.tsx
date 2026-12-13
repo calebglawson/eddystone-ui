@@ -203,9 +203,9 @@ function GoalSection({ goal, active, closed, focused }: { goal: Goal; active: Co
   return (
     <section className="space-y-3">
       {narrow && (
-        <button type="button" aria-expanded className="min-h-11 text-sm text-muted hover:underline" onClick={() => setOpen(false)}>
+        <ShowMore open onToggle={() => setOpen(false)}>
           ‹ Collapse
-        </button>
+        </ShowMore>
       )}
       <GoalCard goal={goal} active={active}>
         {closed.length > 0 && (
@@ -268,6 +268,7 @@ function CommitmentForm({ goalId, onClose }: { goalId?: number; onClose: () => v
   return (
     <Card className="space-y-2">
       <textarea
+        aria-label="Something to try, in your words"
         className={inputClass}
         autoFocus
         rows={2}
@@ -307,7 +308,7 @@ function CommitmentForm({ goalId, onClose }: { goalId?: number; onClose: () => v
           </select>
         </label>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
           disabled={!description.trim() || create.isPending}
           onClick={() =>
@@ -334,9 +335,23 @@ function AddGoal({ onClose }: { onClose: () => void }) {
   const [why, setWhy] = useState("");
   return (
     <Card className="space-y-2">
-      <input className={inputClass} autoFocus placeholder="A goal, in your words" value={title} onChange={(e) => setTitle(e.target.value)} />
-      <textarea className={inputClass} rows={2} placeholder="Why it matters (optional)" value={why} onChange={(e) => setWhy(e.target.value)} />
-      <div className="flex gap-2">
+      <input
+        aria-label="A goal, in your words"
+        className={inputClass}
+        autoFocus
+        placeholder="A goal, in your words"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+      />
+      <textarea
+        aria-label="Why it matters"
+        className={inputClass}
+        rows={2}
+        placeholder="Why it matters (optional)"
+        value={why}
+        onChange={(e) => setWhy(e.target.value)}
+      />
+      <div className="flex flex-wrap gap-2">
         <Button
           disabled={!title.trim() || save.isPending}
           onClick={() =>
