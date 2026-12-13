@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   useCommitments,
+  useDrafts,
   useEditSkill,
   useLibrary,
   usePatterns,
@@ -14,7 +15,7 @@ import {
 import type { Patterns, Skill } from "../api/types";
 import { parseDraft } from "../lib/drafts";
 import { BackLink, Button, Card, Chip, Markdown, PageTitle, Status, SubHead } from "../components/ui";
-import { buttonClass, formatDateTime, formatDay, inputClass, textLinkClass } from "../format";
+import { buttonClass, formatDateTime, formatDay, inputClass, linkClass, textLinkClass } from "../format";
 import { deferDelete, useHidden } from "../lib/undo";
 
 // Tags shown as chips before "More tags"; the rest are still searchable.
@@ -27,6 +28,21 @@ function frameworkLabel(f: string) {
   if (l === "act" || l.includes("acceptance and commitment")) return "ACT";
   if (l === "dbt" || l.includes("dialectical behavior")) return "DBT";
   return f;
+}
+
+/** Draft skills waiting for review, as a card that shows only when there are some. */
+function DraftsWaiting() {
+  const drafts = useDrafts();
+  const hidden = useHidden();
+  const count = drafts.data?.filter((d) => !hidden.has(`draft:${d.slug}`)).length ?? 0;
+  if (!count) return null;
+  return (
+    <Link to="/library/drafts" className="block">
+      <Card className="border-water bg-water-soft/40 text-sm hover:bg-water-soft">
+        {count === 1 ? "1 draft skill" : `${count} draft skills`} to review <span aria-hidden>→</span>
+      </Card>
+    </Link>
+  );
 }
 
 export default function LibraryPage() {
@@ -73,6 +89,10 @@ export default function LibraryPage() {
 
   return (
     <div className="space-y-4">
+      <PageTitle subtitle="Established skills from approaches like ACT, DBT and NVC, each citing its source. Eddy draws on these in sessions.">
+        Library
+      </PageTitle>
+      <DraftsWaiting />
       <input
         aria-label="Search skills"
         type="search"
@@ -124,6 +144,9 @@ export default function LibraryPage() {
           </details>
         ))
       )}
+      <Link to="/library/drafts" className={`${linkClass} text-sm`}>
+        Add a book or tidy the library
+      </Link>
     </div>
   );
 }

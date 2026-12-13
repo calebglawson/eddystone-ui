@@ -5,7 +5,7 @@ import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useParams } from
 import Home from "./pages/Home";
 import { Tabs } from "./components/Tabs";
 import { Button, PageTitle, Status } from "./components/ui";
-import { useApp, useDrafts, useTherapyItems, useTimeUse } from "./api/queries";
+import { useApp, useTherapyItems, useTimeUse } from "./api/queries";
 import { API_CONTRACT } from "./api/generated/contract";
 import { UndoToast } from "./components/UndoToast";
 import { useHidden } from "./lib/undo";
@@ -85,10 +85,8 @@ export default function App() {
                 </Route>
                 <Route path="/goals" element={<Navigate to="/trying" replace />} />
                 <Route path="/commitments" element={<Navigate to="/trying" replace />} />
-                <Route path="/library" element={<LibraryLayout />}>
-                  <Route index element={<LibraryPage />} />
-                  <Route path="drafts" element={<DraftsPage />} />
-                </Route>
+                <Route path="/library" element={<LibraryPage />} />
+                <Route path="/library/drafts" element={<DraftsPage />} />
                 <Route path="/library/:slug" element={<SkillPage />} />
                 <Route path="/insights" element={<InsightsLayout />}>
                   <Route index element={<PatternsPage />} />
@@ -183,26 +181,6 @@ function TryingLayout() {
         items={[
           { to: "/trying", label: "Trying now", end: true },
           { to: "/trying/therapy", label: count ? `Bring to therapy (${count})` : "Bring to therapy" },
-        ]}
-      />
-      <Outlet />
-    </div>
-  );
-}
-
-function LibraryLayout() {
-  const drafts = useDrafts();
-  const hidden = useHidden();
-  const count = drafts.data?.filter((d) => !hidden.has(`draft:${d.slug}`)).length ?? 0;
-  return (
-    <div>
-      <PageTitle subtitle="Widely taught skills from approaches like ACT, DBT and NVC, each citing its source. Eddy draws on these in every session, so its suggestions come from established practice rather than improvisation.">
-        Library
-      </PageTitle>
-      <Tabs
-        items={[
-          { to: "/library", label: "Skills", end: true },
-          { to: "/library/drafts", label: count ? `Drafts & upkeep (${count})` : "Drafts & upkeep" },
         ]}
       />
       <Outlet />
