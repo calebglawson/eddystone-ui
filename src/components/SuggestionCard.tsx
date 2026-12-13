@@ -112,7 +112,7 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
     resolveAndTell({ id: s.id, status: "accepted", fields: replacing ? { ...fields, notes_mode: "replace" } : fields });
   };
   return (
-    <Card className="border-water bg-water-soft/40">
+    <Card waiting>
       <CardTitle>{heading}</CardTitle>
       {editing ? (
         <div className="grid gap-2 sm:grid-cols-2">
@@ -155,20 +155,16 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
         </dl>
       )}
       {s.reason && !editing && <p className="mt-1 text-xs text-muted">{s.reason}</p>}
-      <div className="mt-3 flex gap-2">
-        <Button disabled={resolve.isPending || (kind === "person" && !s.person_id && !values.name.trim())} onClick={accept}>
-          {editing ? "Save" : kind === "person" && !s.person_id ? "Add" : "Save"}
-        </Button>
-        {!editing && <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />}
-        <IconAction
-          icon="close"
-          boxed
-          label="Dismiss suggestion"
-          disabled={resolve.isPending}
-          onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}
-        />
-      </div>
-      <Status error={resolve.error} />
+      <SuggestionActions
+        suggestion={s}
+        resolve={resolve}
+        dismiss={() => resolveAndTell({ id: s.id, status: "dismissed" })}
+        editing={editing}
+        onEdit={() => setEditing(true)}
+        accept={accept}
+        acceptLabel={editing ? "Save" : kind === "person" && !s.person_id ? "Add" : "Save"}
+        acceptDisabled={resolve.isPending || (kind === "person" && !s.person_id && !values.name.trim())}
+      />
     </Card>
   );
 }
@@ -211,7 +207,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
     );
 
   return (
-    <Card className="border-water bg-water-soft/40">
+    <Card waiting>
       <CardTitle>Add to {where}?</CardTitle>
       {editing ? (
         s.kind === "about" ? (
@@ -240,20 +236,16 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
         </p>
       )}
       {s.reason && !editing && <p className="mt-1 text-xs text-muted">{s.reason}</p>}
-      <div className="mt-3 flex gap-2">
-        <Button disabled={resolve.isPending} onClick={accept}>
-          {editing ? "Save and add" : "Add"}
-        </Button>
-        {!editing && <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />}
-        <IconAction
-          icon="close"
-          boxed
-          label="Dismiss suggestion"
-          disabled={resolve.isPending}
-          onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}
-        />
-      </div>
-      <Status error={resolve.error} />
+      <SuggestionActions
+        suggestion={s}
+        resolve={resolve}
+        dismiss={() => resolveAndTell({ id: s.id, status: "dismissed" })}
+        editing={editing}
+        onEdit={() => setEditing(true)}
+        accept={accept}
+        acceptLabel={editing ? "Save and add" : "Add"}
+        acceptDisabled={resolve.isPending}
+      />
     </Card>
   );
 }
@@ -304,7 +296,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
   };
   const closing = ch.status !== null;
   return (
-    <Card className="border-water bg-water-soft/40">
+    <Card waiting>
       <CardTitle>{heading}</CardTitle>
       <p className="text-sm font-medium">{current}</p>
       {editing ? (
@@ -359,21 +351,57 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSugg
         </dl>
       )}
       {s.reason && !editing && <p className="mt-1 text-xs text-muted">{s.reason}</p>}
-      <div className="mt-3 flex gap-2">
-        <Button disabled={resolve.isPending} onClick={accept}>
-          {editing ? "Save" : verb}
+      <SuggestionActions
+        suggestion={s}
+        resolve={resolve}
+        dismiss={() => resolveAndTell({ id: s.id, status: "dismissed" })}
+        editing={editing}
+        onEdit={() => setEditing(true)}
+        accept={accept}
+        acceptLabel={editing ? "Save" : verb}
+        acceptDisabled={resolve.isPending}
+      />
+    </Card>
+  );
+}
+
+/** The row under a suggestion: accept (or save the edit), edit, dismiss with undo; then any error. */
+function SuggestionActions({
+  suggestion: s,
+  resolve,
+  dismiss,
+  editing,
+  onEdit,
+  accept,
+  acceptLabel,
+  acceptDisabled,
+}: {
+  suggestion: ProfileSuggestion;
+  resolve: ReturnType<typeof useResolveSuggestion>;
+  dismiss: () => void;
+  editing: boolean;
+  onEdit: () => void;
+  accept: () => void;
+  acceptLabel: string;
+  acceptDisabled: boolean;
+}) {
+  return (
+    <>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button disabled={acceptDisabled} onClick={accept}>
+          {acceptLabel}
         </Button>
-        {!editing && <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />}
+        {!editing && <IconAction icon="pencil" boxed label="Edit" onClick={onEdit} />}
         <IconAction
           icon="close"
           boxed
           label="Dismiss suggestion"
           disabled={resolve.isPending}
-          onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], () => resolveAndTell({ id: s.id, status: "dismissed" }))}
+          onClick={() => deferDelete("Dismissed suggestion", [`suggestion:${s.id}`], dismiss)}
         />
       </div>
       <Status error={resolve.error} />
-    </Card>
+    </>
   );
 }
 

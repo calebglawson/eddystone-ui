@@ -54,9 +54,10 @@ export function ShowMore({ open, onToggle, className = "", children }: { open: b
   );
 }
 
-export function Card({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
+/** waiting marks something that needs a decision or an answer (a suggestion, an offer). */
+export function Card({ children, className = "", id, waiting }: { children: ReactNode; className?: string; id?: string; waiting?: boolean }) {
   return (
-    <div id={id} className={`scroll-mt-24 rounded-xl border border-line bg-card p-4 ${className}`}>
+    <div id={id} className={`scroll-mt-24 rounded-xl border p-4 ${waiting ? "border-water bg-water-soft/40" : "border-line bg-card"} ${className}`}>
       {children}
     </div>
   );

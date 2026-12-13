@@ -48,7 +48,7 @@ export default function Home() {
           {inProgress ? (
             <div className="mt-4 space-y-3">
               <Link to={`/sessions/${inProgress.id}`} className="block">
-                <Card className="border-water bg-water-soft/40 hover:bg-water-soft">
+                <Card waiting className="hover:bg-water-soft">
                   <span className="text-xs text-muted">In progress · {formatDateTime(inProgress.started_at)}</span>
                   <span className="block font-medium">Resume {inProgress.title ? `"${inProgress.title}"` : "your session"}</span>
                 </Card>

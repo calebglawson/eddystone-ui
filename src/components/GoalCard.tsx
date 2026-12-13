@@ -37,7 +37,7 @@ export function GoalCard({ goal: g, active = [], children }: { goal: Goal; activ
   if (hidden.has(`goal:${g.id}`)) return null;
 
   return (
-    <Card className={g.status === "proposed" ? "border-water bg-water-soft/40" : active.some((c) => dueState(c) === "overdue") ? OVERDUE_EDGE : ""}>
+    <Card waiting={g.status === "proposed"} className={g.status !== "proposed" && active.some((c) => dueState(c) === "overdue") ? OVERDUE_EDGE : ""}>
       <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
         <span>{statusLabel[g.status]}</span>
         {g.target_on && <span>by {formatDayTime(g.target_on, g.target_time)}</span>}

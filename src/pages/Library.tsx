@@ -38,7 +38,7 @@ function DraftsWaiting() {
   if (!count) return null;
   return (
     <Link to="/library/drafts" className="block">
-      <Card className="border-water bg-water-soft/40 text-sm hover:bg-water-soft">
+      <Card waiting className="text-sm hover:bg-water-soft">
         {count === 1 ? "1 draft skill" : `${count} draft skills`} to review <span aria-hidden>→</span>
       </Card>
     </Link>

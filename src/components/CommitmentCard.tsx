@@ -70,7 +70,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
 
   if (hidden.has(`commitment:${c.id}`)) return null;
   return (
-    <Card id={`c-${c.id}`} className={c.status === "proposed" ? "border-water bg-water-soft/40" : overdueEdge(c)}>
+    <Card id={`c-${c.id}`} waiting={c.status === "proposed"} className={c.status === "proposed" ? "" : overdueEdge(c)}>
       {/* Fixed lines, so every card reads the same way: status and due, then the skill, then the goal. */}
       <div className="mb-1 space-y-0.5 text-xs text-muted">
         <div className="flex flex-wrap items-center gap-x-2">

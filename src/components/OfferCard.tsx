@@ -28,7 +28,7 @@ function VoiceOffer({ id }: { id: number }) {
   if (!status.data?.speech) return <p className="text-xs text-muted">Reading replies aloud isn't set up here.</p>;
   const current = chosen || readAloudVoice(status.data.default_voice);
   return (
-    <Card className="border-water bg-water-soft/40">
+    <Card waiting>
       <CardTitle className="mb-2">Choose a voice</CardTitle>
       <ul className="max-h-72 divide-y divide-line overflow-y-auto">
         {(voices.data ?? []).map((v) => {
@@ -67,7 +67,7 @@ function VoiceOffer({ id }: { id: number }) {
 function QuestionnaireOffer({ code, sessionId }: { code: string; sessionId: number }) {
   const def = useQuestionnaire(code);
   return (
-    <Card className="border-water bg-water-soft/40">
+    <Card waiting>
       <CardTitle>Questionnaire</CardTitle>
       <p className="text-sm font-medium">{def.data?.name ?? code}</p>
       <Link to={`/questionnaires/${code}?take=1&session=${sessionId}`} className={`${linkClass} mt-2 text-sm`}>
@@ -107,7 +107,7 @@ function RatingOffer({ offer, sessionId }: { offer: Offer; sessionId: number }) 
       </p>
     );
   return (
-    <Card className="space-y-3 border-water bg-water-soft/40 text-sm">
+    <Card waiting className="space-y-3 text-sm">
       {editing ? (
         <div className="flex flex-wrap gap-2">
           <input aria-label="Feeling" className={`${inputClass} min-w-0 flex-1`} placeholder="Feeling" value={name} onChange={(e) => setName(e.target.value)} />
