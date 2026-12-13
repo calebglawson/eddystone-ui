@@ -21,7 +21,7 @@ export default function Home() {
   const due = (useQuestionnaires().data ?? []).filter((i) => i.due);
   // Counts and lists leave out what's hidden while its Undo is offered, as the full pages do.
   const hidden = useHidden();
-  const therapy = (useTherapyItems().data ?? []).filter((t) => !hidden.has(`therapy:${t.id}`));
+  const therapy = useTherapyItems().data ?? [];
   // Saved automatically from the browser unless it reports UTC, which may hide the real zone; then ask.
   const noZone = useSettings().data?.time_zone === "" && !trustedDeviceZone();
 

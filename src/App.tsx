@@ -8,7 +8,6 @@ import { Button, PageTitle, Status } from "./components/ui";
 import { useApp, useTherapyItems, useTimeUse } from "./api/queries";
 import { API_CONTRACT } from "./api/generated/contract";
 import { UndoToast } from "./components/UndoToast";
-import { useHidden } from "./lib/undo";
 import { Icon, type IconName } from "./components/icons";
 import { NoticeGate, SafetyPage } from "./components/Notice";
 
@@ -172,8 +171,7 @@ function InsightsLayout() {
 
 function TryingLayout() {
   const items = useTherapyItems();
-  const hidden = useHidden();
-  const count = items.data?.filter((t) => !hidden.has(`therapy:${t.id}`)).length ?? 0;
+  const count = items.data?.length ?? 0;
   return (
     <div>
       <PageTitle subtitle="What you're working toward, and what to bring to therapy.">Trying</PageTitle>

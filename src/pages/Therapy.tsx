@@ -1,22 +1,21 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import { Link } from "react-router-dom";
-import { useAddTherapyItem, useDeleteTherapyItem, useTherapyItems, useUpdateTherapyItem } from "../api/queries";
+import { useAddTherapyItem, useTherapyItems, useUpdateTherapyItem } from "../api/queries";
 import type { TherapyItem } from "../api/types";
 import { DictatedTextarea, DictationButton } from "../components/Dictation";
 import { insertAt } from "../lib/text";
-import { Button, Card, Checkbox, IconAction, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
+import { Button, Card, Checkbox, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
 import { canRecord } from "../lib/record";
-import { buttonClass, dayOf, firstSentence, formatDay, inputClass, localToday, textLinkClass, listCardClass } from "../format";
-import { deferDelete, offerUndo, useHidden } from "../lib/undo";
+import { buttonClass, dayOf, formatDay, inputClass, localToday, textLinkClass, listCardClass } from "../format";
+import { offerUndo } from "../lib/undo";
 import { useHashTarget } from "../lib/focus";
 
 /** Things to bring to therapy: set aside by Eddy in a session or added here, ticked off once brought. */
 export default function TherapyPage() {
   const items = useTherapyItems(true);
-  const hidden = useHidden();
   const [showDone, setShowDone] = useState(false);
-  const list = (items.data ?? []).filter((t) => !hidden.has(`therapy:${t.id}`));
+  const list = items.data ?? [];
   const open = list.filter((t) => t.status === "open");
   const done = list.filter((t) => t.status !== "open");
   // A link to one item (#t-12, from Home) scrolls to it and highlights it briefly.
@@ -88,7 +87,6 @@ function AddItem() {
 
 function Item({ item: t }: { item: TherapyItem }) {
   const update = useUpdateTherapyItem();
-  const del = useDeleteTherapyItem();
   const [editing, setEditing] = useState<string | null>(null);
   const isOpen = t.status === "open";
   const setStatus = (status: TherapyItem["status"], label: string) =>
@@ -131,22 +129,19 @@ function Item({ item: t }: { item: TherapyItem }) {
               from a session
             </Link>
           )}
+          {editing === null && (
+            <button type="button" className="min-h-11 underline" onClick={() => setEditing(t.body_md)}>
+              Edit
+            </button>
+          )}
+          {/* Drop, with Undo, is the only way off the list; there's no delete. */}
           {isOpen && (
             <button type="button" className="min-h-11 underline" onClick={() => setStatus("dropped", "Dropped")}>
               Drop
             </button>
           )}
-          {/* Text and links first, the icons together at the end, so they don't alternate. */}
-          <span className="ml-auto flex gap-1">
-            {editing === null && <IconAction icon="pencil" label="Edit" onClick={() => setEditing(t.body_md)} />}
-            <IconAction
-              icon="trash"
-              label="Delete"
-              onClick={() => deferDelete(`Deleted "${firstSentence(t.body_md)}"`, [`therapy:${t.id}`], () => del.mutate(t.id))}
-            />
-          </span>
         </p>
-        <Status error={update.error ?? del.error} />
+        <Status error={update.error} />
       </div>
     </li>
   );

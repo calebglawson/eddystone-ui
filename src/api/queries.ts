@@ -502,7 +502,6 @@ export const useUpdateTherapyItem = () =>
   useTherapyMutation(({ id, body_md, status }: { id: number; body_md: string; status: TherapyItemStatus }) =>
     api.put<TherapyItem>(`/therapy-items/${id}`, { body_md, status }),
   );
-export const useDeleteTherapyItem = () => useTherapyMutation((id: number) => api.del(`/therapy-items/${id}`));
 
 // --- feeling ratings
 
