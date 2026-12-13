@@ -6,7 +6,7 @@ import { Glossary } from "../components/Glossary";
 import { SignInSettings } from "../components/SignIn";
 import { Button, Card, SectionHead, Segmented, Status, SwitchRow } from "../components/ui";
 import { deviceTimeZone, usePrefs, useSettings, useUpdateSettings } from "../lib/settings";
-import { buttonClass, inputClass } from "../format";
+import { buttonClass, inputClass, textLinkClass } from "../format";
 import type { Theme } from "../lib/theme";
 import { useVoiceStatus } from "../voice/hooks";
 
@@ -216,7 +216,7 @@ function About() {
   // A release build names its tag; link the documents as they were in that release.
   const ref = /^v\d+\.\d+\.\d+$/.test(__APP_VERSION__) ? __APP_VERSION__ : "main";
   const doc = (file: string) => `${REPO}/blob/${ref}/${file}`;
-  const link = "text-water underline";
+  const link = textLinkClass;
   return (
     <section className="space-y-2">
       <SectionHead title="About" />
