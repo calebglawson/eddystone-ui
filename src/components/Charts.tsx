@@ -62,14 +62,20 @@ export type Series = { name: string; points: Point[] };
 /**
  * Several series on one shared 0..max scale over time, with a legend, crosshair tooltip and a table view.
  * Estimated points are hollow and joined by a faint dashed line; the solid line joins only the given values.
+ * Tapping a legend name shows only that series; tapping it again shows them all.
  */
-export function MultiLineChart({ series, max, unit = "" }: { series: Series[]; max: number; unit?: string }) {
+export function MultiLineChart({ series: all, max, unit = "" }: { series: Series[]; max: number; unit?: string }) {
   const [hover, setHover] = useState<string | null>(null);
   const [table, setTable] = useState(false);
+  const [focus, setFocus] = useState<string | null>(null);
+  // Colors follow a series' place in the full list, so a line keeps its color when focused.
+  const color = (s: Series) => SERIES[all.indexOf(s)];
+  const series = all.filter((s) => focus === null || s.name === focus);
   const W = 600;
   const H = 200;
   const PAD = { top: 12, right: 12, bottom: 24, left: 28 };
-  const dates = [...new Set(series.flatMap((s) => s.points.map((p) => p.date)))].sort();
+  // The time axis spans every series, so focusing one doesn't rescale the chart.
+  const dates = [...new Set(all.flatMap((s) => s.points.map((p) => p.date)))].sort();
   if (dates.length === 0) return null;
   const t0 = Date.parse(dates[0]);
   const t1 = Date.parse(dates[dates.length - 1]);
@@ -77,7 +83,7 @@ export function MultiLineChart({ series, max, unit = "" }: { series: Series[]; m
   const y = (v: number) => PAD.top + (1 - v / max) * (H - PAD.top - PAD.bottom);
   const ticks = [0, max / 2, max];
 
-  function move(e: React.MouseEvent<SVGSVGElement>) {
+  function move(e: React.PointerEvent<SVGSVGElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / rect.width) * W;
     setHover(dates.reduce((best, d) => (Math.abs(x(d) - px) < Math.abs(x(best) - px) ? d : best), dates[0]));
@@ -92,15 +98,23 @@ export function MultiLineChart({ series, max, unit = "" }: { series: Series[]; m
 
   return (
     <div>
-      <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-        {series.map((s, i) => (
-          <li key={s.name} className="flex items-center gap-1.5">
-            <span className="inline-block h-2 w-3 rounded-sm" style={{ background: SERIES[i] }} />
-            {s.name}
+      <ul className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+        {all.map((s) => (
+          <li key={s.name}>
+            <button
+              type="button"
+              aria-pressed={focus === s.name}
+              title={focus === s.name ? "Show all" : `Show only ${s.name}`}
+              onClick={() => setFocus(focus === s.name ? null : s.name)}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 ${focus === s.name ? "border-ink" : "border-line hover:bg-water-soft"} ${focus && focus !== s.name ? "text-muted opacity-60" : ""}`}
+            >
+              <span className="inline-block h-2 w-3 rounded-sm" style={{ background: color(s) }} />
+              {s.name}
+            </button>
           </li>
         ))}
         {anyEstimate && (
-          <li className="flex items-center gap-1.5">
+          <li className="flex items-center gap-1.5 px-1 text-muted">
             <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" aria-hidden>
               <circle cx={5} cy={5} r={3.5} fill="none" stroke="currentColor" strokeWidth={1.5} />
             </svg>
@@ -138,7 +152,16 @@ export function MultiLineChart({ series, max, unit = "" }: { series: Series[]; m
         </div>
       ) : (
         <div className="relative">
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Feelings over time" onMouseMove={move} onMouseLeave={() => setHover(null)}>
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="w-full"
+            role="img"
+            aria-label="Feelings over time"
+            onPointerMove={move}
+            onPointerDown={move}
+            // A tap leaves its tooltip up; only a mouse leaving clears it.
+            onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
+          >
             {ticks.map((v) => (
               <g key={v}>
                 <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} stroke={GRID} strokeWidth={1} />
@@ -154,12 +177,12 @@ export function MultiLineChart({ series, max, unit = "" }: { series: Series[]; m
               {formatDay(dates[dates.length - 1])}
             </text>
             {hover && <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={H - PAD.bottom} stroke="var(--color-muted)" strokeWidth={1} strokeDasharray="3 3" />}
-            {series.map((s, i) => (
+            {series.map((s) => (
               <g key={s.name}>
                 {s.points.length > 1 && s.points.some((p) => p.estimate) && (
                   <polyline
                     fill="none"
-                    stroke={SERIES[i]}
+                    stroke={color(s)}
                     strokeOpacity={0.45}
                     strokeWidth={1.5}
                     strokeDasharray="4 4"
@@ -168,13 +191,13 @@ export function MultiLineChart({ series, max, unit = "" }: { series: Series[]; m
                   />
                 )}
                 {s.points.filter((p) => !p.estimate).length > 1 && (
-                  <polyline fill="none" stroke={SERIES[i]} strokeWidth={2} strokeLinejoin="round" points={line(s.points.filter((p) => !p.estimate))} />
+                  <polyline fill="none" stroke={color(s)} strokeWidth={2} strokeLinejoin="round" points={line(s.points.filter((p) => !p.estimate))} />
                 )}
                 {s.points.map((p) =>
                   p.estimate ? (
-                    <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={4} fill="var(--color-card)" stroke={SERIES[i]} strokeWidth={2} />
+                    <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={4} fill="var(--color-card)" stroke={color(s)} strokeWidth={2} />
                   ) : (
-                    <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={4} fill={SERIES[i]} stroke="var(--color-card)" strokeWidth={2} />
+                    <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={4} fill={color(s)} stroke="var(--color-card)" strokeWidth={2} />
                   ),
                 )}
               </g>
@@ -186,10 +209,10 @@ export function MultiLineChart({ series, max, unit = "" }: { series: Series[]; m
               style={{ left: `${(x(hover) / W) * 100}%`, transform: x(hover) > W / 2 ? "translateX(calc(-100% - 8px))" : "translateX(8px)" }}
             >
               <div className="text-muted">{formatDay(hover)}</div>
-              {series.map((s, i) =>
+              {series.map((s) =>
                 at(s, hover) === undefined ? null : (
                   <div key={s.name} className="flex items-center gap-1.5">
-                    <span className="inline-block h-2 w-2 rounded-full" style={{ background: SERIES[i] }} />
+                    <span className="inline-block h-2 w-2 rounded-full" style={{ background: color(s) }} />
                     {s.name} {at(s, hover)}
                     {unit}
                     {noteAt(s, hover) && <span className="text-muted"> · {noteAt(s, hover)}</span>}
