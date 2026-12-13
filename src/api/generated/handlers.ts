@@ -41,7 +41,7 @@ export interface SessionDetail {
   note: database.Note | null;
   commitments: database.Commitment[];
   goals: database.Goal[];
-  suggestions: database.ProfileSuggestion[];
+  suggestions: any /* database.Suggestion */[];
   offers: database.Offer[];
   /**
    * Debrief is the transcript or conversation the session talks through, if any.

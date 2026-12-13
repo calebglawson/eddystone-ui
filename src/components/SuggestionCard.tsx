@@ -1,6 +1,6 @@
 import { Fragment, useState } from "react";
 import { useCommitments, useGoals, usePeople, useResolveSuggestion } from "../api/queries";
-import type { CommitmentChange, ProfileSuggestion } from "../api/types";
+import type { CommitmentChange, Suggestion } from "../api/types";
 import { RatingPicker } from "./CommitmentCard";
 import { DictatedTextarea } from "./Dictation";
 import { formatDayTime, inputClass } from "../format";
@@ -10,7 +10,7 @@ import { deferDelete, useHidden } from "../lib/undo";
 import { useTell } from "../lib/cardActions";
 
 /** A proposed addition to About me, the timeline, your identity, people or the glossary, or a change to a commitment: accept, edit and accept, or dismiss. */
-export function SuggestionCard({ suggestion }: { suggestion: ProfileSuggestion }) {
+export function SuggestionCard({ suggestion }: { suggestion: Suggestion }) {
   if (suggestion.kind === "commitment") return <CommitmentChangeSuggestion suggestion={suggestion} />;
   return suggestion.kind === "identity" || suggestion.kind === "person" || suggestion.kind === "term" ? (
     <FieldsSuggestion suggestion={suggestion} />
@@ -57,7 +57,7 @@ const noteRows = (text: string) =>
 
 const asText = (v: unknown) => (Array.isArray(v) ? v.join(", ") : typeof v === "string" ? v : "");
 
-function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
+function FieldsSuggestion({ suggestion: s }: { suggestion: Suggestion }) {
   const resolve = useResolveSuggestion();
   const resolveAndTell = useResolveAndTell(resolve);
   const people = usePeople();
@@ -169,7 +169,7 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) 
   );
 }
 
-function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
+function TextSuggestion({ suggestion: s }: { suggestion: Suggestion }) {
   const resolve = useResolveSuggestion();
   const resolveAndTell = useResolveAndTell(resolve);
   const [editing, setEditing] = useState(false);
@@ -251,7 +251,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
 }
 
 /** Eddy's suggested close-out or edit of an open commitment. Nothing changes until it's accepted. */
-function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: ProfileSuggestion }) {
+function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: Suggestion }) {
   const resolve = useResolveSuggestion();
   const resolveAndTell = useResolveAndTell(resolve);
   const commitments = useCommitments();
@@ -376,7 +376,7 @@ function SuggestionActions({
   acceptLabel,
   acceptDisabled,
 }: {
-  suggestion: ProfileSuggestion;
+  suggestion: Suggestion;
   resolve: ReturnType<typeof useResolveSuggestion>;
   dismiss: () => void;
   editing: boolean;

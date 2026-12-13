@@ -88,14 +88,14 @@ export type Goal = database.Goal;
 export type GoalPatch = Partial<Pick<Goal, "title" | "why_md" | "target_on" | "target_time" | "status" | "link_commitment_ids">>;
 
 /** fields: Partial<Identity> for an identity suggestion, PersonFields for a person. */
-export type ProfileSuggestion = Omit<database.ProfileSuggestion, "fields"> & { fields: Record<string, unknown> };
+export type Suggestion = Omit<database.Suggestion, "fields"> & { fields: Record<string, unknown> };
 export type SuggestionPatch = { status: "accepted" | "dismissed" } & Partial<
-  Pick<ProfileSuggestion, "about_text" | "occurred_on" | "occurred_time" | "period_label" | "title" | "body_md" | "category" | "fields">
+  Pick<Suggestion, "about_text" | "occurred_on" | "occurred_time" | "period_label" | "title" | "body_md" | "category" | "fields">
 >;
 
 /** A session's latest context size against the model's limit, in tokens. Null until a reply since the API started. */
 export type ContextUse = NonNullable<handlers.SessionDetail["context"]>;
-export type SessionDetail = Omit<handlers.SessionDetail, "suggestions"> & { suggestions: ProfileSuggestion[] };
+export type SessionDetail = Omit<handlers.SessionDetail, "suggestions"> & { suggestions: Suggestion[] };
 
 /** One server-sent event of a reply (assistant.Event, split by type). */
 export type StreamEvent =
@@ -103,7 +103,7 @@ export type StreamEvent =
   | { type: "text_end" }
   | { type: "commitment"; commitment: Commitment }
   | { type: "goal"; goal: Goal }
-  | { type: "suggestion"; suggestion: ProfileSuggestion }
+  | { type: "suggestion"; suggestion: Suggestion }
   | { type: "offer"; offer: Offer }
   | { type: "error"; text: string }
   | { type: "tool"; text: string }

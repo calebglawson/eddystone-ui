@@ -21,7 +21,7 @@ import type {
   TherapyItemStatus,
   Goal,
   GoalPatch,
-  ProfileSuggestion,
+  Suggestion,
   SuggestionPatch,
   QuestionnaireDefinition,
   QuestionnaireResponse,
@@ -247,7 +247,7 @@ export const useSuggestions = (filter: { status?: string }) =>
     queryFn: () => {
       const q = new URLSearchParams();
       if (filter.status) q.set("status", filter.status);
-      return api.get<ProfileSuggestion[]>(`/profile/suggestions?${q}`);
+      return api.get<Suggestion[]>(`/profile/suggestions?${q}`);
     },
   });
 
@@ -267,7 +267,7 @@ export function useSaveGoal() {
 export function useResolveSuggestion() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...patch }: SuggestionPatch & { id: number }) => api.patch<ProfileSuggestion>(`/profile/suggestions/${id}`, patch),
+    mutationFn: ({ id, ...patch }: SuggestionPatch & { id: number }) => api.patch<Suggestion>(`/profile/suggestions/${id}`, patch),
     onSuccess: (s) => {
       qc.invalidateQueries({ queryKey: keys.suggestions });
       qc.invalidateQueries({
@@ -331,7 +331,7 @@ export function useDeleteTerm() {
 }
 
 /** Asks Eddy to find people in past sessions; they arrive as suggestions. */
-export const useFindPeople = () => useInvalidating(() => api.post<ProfileSuggestion[]>("/people/find"), [keys.suggestions]);
+export const useFindPeople = () => useInvalidating(() => api.post<Suggestion[]>("/people/find"), [keys.suggestions]);
 
 export function useSaveProfile() {
   const qc = useQueryClient();

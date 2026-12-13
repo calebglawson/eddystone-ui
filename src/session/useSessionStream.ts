@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Disconnected, discardReply, joinReply, resumeStream, streamGreeting, streamMessage, streamReaction } from "../api/client";
 import { keys } from "../api/queries";
-import type { Commitment, ContextUse, Goal, Offer, ProfileSuggestion, SessionDetail, StreamEvent } from "../api/types";
+import type { Commitment, ContextUse, Goal, Offer, Suggestion, SessionDetail, StreamEvent } from "../api/types";
 import type { CardEvent } from "../lib/cardActions";
 import { usePrefs } from "../lib/settings";
 import { insertAt } from "../lib/text";
@@ -19,7 +19,7 @@ export type Pending = {
   reply: string;
   commitments: Commitment[];
   goals: Goal[];
-  suggestions: ProfileSuggestion[];
+  suggestions: Suggestion[];
   offers: Offer[];
   // Tool lines, each at the length the reply had when the tool ran, so they show in order between its text.
   tools: { text: string; at: number }[];

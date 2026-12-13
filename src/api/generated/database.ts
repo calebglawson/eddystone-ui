@@ -204,38 +204,6 @@ export interface Goal {
   created_at: string /* RFC 3339 */;
   updated_at: string /* RFC 3339 */;
 }
-export interface ProfileSuggestion {
-  id: number /* int64 */;
-  session_id: number /* int64 */ | null;
-  document_id: number /* int64 */ | null;
-  kind: SuggestionKind; // about | timeline | identity | person
-  about_text: string;
-  occurred_on: Day | null;
-  occurred_time: Clock | null; // refines OccurredOn
-  period_label: string;
-  title: string;
-  body_md: string;
-  category: string;
-  /**
-   * Fields holds an identity or person suggestion's proposed values (Identity or PersonFields).
-   */
-  fields: unknown;
-  person_id: number /* int64 */ | null; // nil: a new person
-  /**
-   * CommitmentID is the commitment a commitment suggestion changes (its Fields are a CommitmentChange).
-   */
-  commitment_id: number /* int64 */ | null;
-  reason: string;
-  status: SuggestionStatus;
-  created_at: string /* RFC 3339 */;
-}
-/**
- * SuggestionFilter narrows Suggestions; zero fields don't filter.
- */
-export interface SuggestionFilter {
-  Status: string;
-  SessionID: number /* int64 */;
-}
 
 //////////
 // source: imports.go
@@ -741,6 +709,47 @@ export interface CommitmentChange {
   due_on: Day | null;
   due_time: Clock | null; // with DueOn: the new time, or none when nil
   goal_id: number /* int64 */ | null; // link it to this active goal
+}
+
+//////////
+// source: suggestions.go
+
+/**
+ * Suggestion is a card Eddy proposes for the user to accept, edit or dismiss. Each kind has
+ * its own table; this is the row as the suggestion view reads it back, in one shape.
+ */
+export interface Suggestion {
+  id: number /* int64 */;
+  session_id: number /* int64 */ | null;
+  document_id: number /* int64 */ | null;
+  kind: SuggestionKind;
+  about_text: string;
+  occurred_on: Day | null;
+  occurred_time: Clock | null; // refines OccurredOn
+  period_label: string;
+  title: string;
+  body_md: string;
+  category: string;
+  /**
+   * Fields holds an identity, person, term or commitment suggestion's proposed values
+   * (Identity, PersonFields, TermFields or CommitmentChange).
+   */
+  fields: unknown;
+  person_id: number /* int64 */ | null; // nil: a new person
+  /**
+   * CommitmentID is the commitment a commitment suggestion changes.
+   */
+  commitment_id: number /* int64 */ | null;
+  reason: string;
+  status: SuggestionStatus;
+  created_at: string /* RFC 3339 */;
+}
+/**
+ * SuggestionFilter narrows Suggestions; zero fields don't filter.
+ */
+export interface SuggestionFilter {
+  Status: string;
+  SessionID: number /* int64 */;
 }
 
 //////////

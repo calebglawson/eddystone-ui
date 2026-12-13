@@ -14,7 +14,7 @@ import { flash } from "../lib/focus";
 import { outOfView, useAnyOutOfView } from "../lib/useOutOfView";
 import { useDeleteSession, useEndSession, usePeople, useProfile, useSession, useSkillTitle } from "../api/queries";
 import { deferDelete } from "../lib/undo";
-import type { Attachment, Commitment, Goal, Message, Offer, ProfileSuggestion, Note } from "../api/types";
+import type { Attachment, Commitment, Goal, Message, Offer, Suggestion, Note } from "../api/types";
 import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
 import { OfferCard } from "../components/OfferCard";
@@ -644,7 +644,7 @@ function StreamingText({ text }: { text: string }) {
 
 // Notes and pictures one message can carry (the API's limit).
 
-type Exchange = { messages: Message[]; commitments: Commitment[]; goals: Goal[]; suggestions: ProfileSuggestion[]; offers: Offer[] };
+type Exchange = { messages: Message[]; commitments: Commitment[]; goals: Goal[]; suggestions: Suggestion[]; offers: Offer[] };
 
 /**
  * Groups messages into exchanges (a user message and the replies after it) and puts each card
@@ -652,7 +652,7 @@ type Exchange = { messages: Message[]; commitments: Commitment[]; goals: Goal[];
  * A cue (deciding on cards) has no bubble but starts a new exchange, so the reply to a decision
  * comes after the decided cards rather than above them.
  */
-function exchanges(messages: Message[], commitments: Commitment[], goals: Goal[], suggestions: ProfileSuggestion[], offers: Offer[]): Exchange[] {
+function exchanges(messages: Message[], commitments: Commitment[], goals: Goal[], suggestions: Suggestion[], offers: Offer[]): Exchange[] {
   const out: (Exchange & { at: number })[] = [];
   // When the last cue came, if no message has followed it yet; cards Eddy proposes in reply to it are homed from then.
   let cueAt: number | null = null;
@@ -692,7 +692,7 @@ const commitmentLabel = (c: Commitment) =>
   `: ${c.description}` +
   (c.status === "active" && c.due_on ? ` (due ${formatDayTime(c.due_on, c.due_time)})` : "");
 
-const suggestionLabel = (sg: ProfileSuggestion, personName: (id: number) => string | undefined) => {
+const suggestionLabel = (sg: Suggestion, personName: (id: number) => string | undefined) => {
   const name = typeof sg.fields?.name === "string" ? sg.fields.name : "";
   switch (sg.kind) {
     case "about":
@@ -719,10 +719,10 @@ function reviewNext() {
 }
 
 /** A card Eddy proposed. kind is the letter in its element id (card-c12). */
-type Proposal = { kind: "c"; item: Commitment } | { kind: "g"; item: Goal } | { kind: "s"; item: ProfileSuggestion };
+type Proposal = { kind: "c"; item: Commitment } | { kind: "g"; item: Goal } | { kind: "s"; item: Suggestion };
 
 /** Commitments, then goals, then profile suggestions, the order they're shown in. */
-const proposals = (commitments: Commitment[], goals: Goal[], suggestions: ProfileSuggestion[]): Proposal[] => [
+const proposals = (commitments: Commitment[], goals: Goal[], suggestions: Suggestion[]): Proposal[] => [
   ...commitments.map((item) => ({ kind: "c" as const, item })),
   ...goals.map((item) => ({ kind: "g" as const, item })),
   ...suggestions.map((item) => ({ kind: "s" as const, item })),
