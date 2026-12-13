@@ -27,7 +27,7 @@ export type GlossaryTerm = database.GlossaryTerm;
 export type TermFields = database.TermFields;
 /** A person suggestion's proposed changes: for an existing person, lists add and notes append. */
 export type PersonFields = database.PersonFields;
-export type Reshaped = assistant.Reshaped;
+export type TidiedAbout = assistant.TidiedAbout;
 
 /** The rolling working state of the reflection work, rewritten after each session. */
 export type Memory = database.Memory;
@@ -72,7 +72,7 @@ export type CommitmentStatus = database.CommitmentStatus;
 export type CommitmentChange = database.CommitmentChange;
 export type Commitment = database.Commitment;
 /** One time the user practised an open commitment. */
-export type Rep = database.Rep;
+export type Practice = database.Practice;
 /** Something set aside to bring to therapy. */
 export type TherapyItem = database.TherapyItem;
 export type TherapyItemStatus = database.TherapyItemStatus;
@@ -80,7 +80,7 @@ export type TherapyItemStatus = database.TherapyItemStatus;
 export type FeelingRating = database.FeelingRating;
 /** A PATCH: a key left out keeps the field, null clears it. */
 export type CommitmentPatch = Partial<
-  Pick<Commitment, "description" | "due_on" | "due_time" | "status" | "outcome_md" | "helpfulness" | "goal_id" | "someday_review_on">
+  Pick<Commitment, "description" | "due_on" | "due_time" | "status" | "outcome_md" | "helpfulness" | "goal_id" | "later_review_on">
 >;
 
 export type GoalStatus = database.GoalStatus;

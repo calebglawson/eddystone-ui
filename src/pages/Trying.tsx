@@ -24,7 +24,7 @@ function Counts({ active, limit, weekLimit }: { active: Commitment[]; limit: num
   return (
     <p className="text-sm text-muted">
       {part(week, weekLimit, "due this week")} · {part(active.length, limit, "active")}
-      {active.length >= limit ? ": new ones wait in Someday" : ""}
+      {active.length >= limit ? ": new ones wait in Later" : ""}
     </p>
   );
 }
@@ -59,7 +59,7 @@ export default function TryingPage() {
   const goals = useGoals();
   const commitments = useCommitments();
   const [showClosed, setShowClosed] = useState(false);
-  const [showSomeday, setShowSomeday] = useState(false);
+  const [showLater, setShowLater] = useState(false);
   const settings = useSettings().data;
   const limit = settings?.max_active_commitments;
   const weekLimit = settings?.max_this_week_commitments;
@@ -70,7 +70,7 @@ export default function TryingPage() {
   const active = cs.filter((c) => c.status === "active").sort(byDue);
   const activeGoalIds = new Set(activeGoals.map((g) => g.id));
   const unlinked = active.filter((c) => !c.goal_id || !activeGoalIds.has(c.goal_id));
-  const someday = cs.filter((c) => c.status === "someday").sort(byDue);
+  const later = cs.filter((c) => c.status === "later").sort(byDue);
   const closedGoals = gs.filter((g) => g.status === "achieved" || g.status === "dropped");
   const closedCommitments = cs.filter((c) => c.status === "done" || c.status === "dropped");
   const closedCount = closedGoals.length + closedCommitments.length;
@@ -110,12 +110,12 @@ export default function TryingPage() {
           <ByWeek list={unlinked} />
         ))}
 
-      {someday.length > 0 && (
+      {later.length > 0 && (
         <section className="space-y-3">
-          <ShowMore open={showSomeday} onToggle={() => setShowSomeday(!showSomeday)}>
-            {showSomeday ? "Hide" : "Show"} Someday ({someday.length})
+          <ShowMore open={showLater} onToggle={() => setShowLater(!showLater)}>
+            {showLater ? "Hide" : "Show"} what's in Later ({later.length})
           </ShowMore>
-          {showSomeday && someday.map((c) => <CommitmentCard key={c.id} commitment={c} />)}
+          {showLater && later.map((c) => <CommitmentCard key={c.id} commitment={c} />)}
         </section>
       )}
 

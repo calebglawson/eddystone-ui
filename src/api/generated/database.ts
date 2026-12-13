@@ -110,10 +110,10 @@ export const CommitmentStatusActive = "active";
 export const CommitmentStatusDone = "done";
 export const CommitmentStatusDropped = "dropped";
 /**
- * CommitmentStatusSomeday is parked: not active, waiting for a free slot under the cap.
+ * CommitmentStatusLater is parked: not active, waiting for a free slot under the cap.
  */
-export const CommitmentStatusSomeday = "someday";
-export type CommitmentStatus = typeof CommitmentStatusProposed | typeof CommitmentStatusActive | typeof CommitmentStatusDone | typeof CommitmentStatusDropped | typeof CommitmentStatusSomeday;
+export const CommitmentStatusLater = "later";
+export type CommitmentStatus = typeof CommitmentStatusProposed | typeof CommitmentStatusActive | typeof CommitmentStatusDone | typeof CommitmentStatusDropped | typeof CommitmentStatusLater;
 export const GoalStatusProposed = "proposed";
 export const GoalStatusActive = "active";
 export const GoalStatusAchieved = "achieved";
@@ -485,9 +485,9 @@ export interface PersonFields {
 // source: practice.go
 
 /**
- * Rep is one time the user practised an open commitment.
+ * Practice is one time the user practised an open commitment.
  */
-export interface Rep {
+export interface Practice {
   id: number /* int64 */;
   commitment_id: number /* int64 */;
   session_id: number /* int64 */ | null; // the session Eddy logged it in; nil when the user did
@@ -496,9 +496,9 @@ export interface Rep {
   created_at: string /* RFC 3339 */;
 }
 /**
- * RepCount is how many reps a commitment has and the day of the latest.
+ * PracticeCount is how many times a commitment was practiced and the day of the latest.
  */
-export interface RepCount {
+export interface PracticeCount {
   count: number /* int */;
   last: Day;
 }
@@ -688,13 +688,13 @@ export interface Commitment {
   followed_up_at: string /* RFC 3339 */ | null;
   goal_id: number /* int64 */ | null;
   /**
-   * TargetReps is how many practice reps it asks for, when it names a number.
+   * TargetTimes is how many times practiced it asks for, when it names a number.
    */
-  target_reps: number /* int32 */ | null;
+  target_times: number /* int32 */ | null;
   /**
-   * SomedayReviewOn is when to look at a Someday one again; the morning digest names it then.
+   * LaterReviewOn is when to look at a Later one again; the morning digest names it then.
    */
-  someday_review_on: Day | null;
+  later_review_on: Day | null;
   created_at: string /* RFC 3339 */;
 }
 /**

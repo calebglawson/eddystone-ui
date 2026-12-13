@@ -155,7 +155,7 @@ function Item({ item: t }: { item: TherapyItem }) {
 // What the summary can hold, in the API's names; the first four are ticked to start with.
 const PARTS: [string, string, boolean][] = [
   ["notes", "Session notes (summaries, never what was said)", true],
-  ["commitments", "Things you tried, with practice reps", true],
+  ["commitments", "Things you tried, with times practiced", true],
   ["therapy", "This list", true],
   ["feelings", "Feelings you rated yourself", true],
   ["memory", "Eddy's notes", false],

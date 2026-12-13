@@ -4,9 +4,9 @@
 // source: profilehelp.go
 
 /**
- * Reshaped is a proposed rewrite of About me; nothing is saved.
+ * TidiedAbout is a proposed rewrite of About me; nothing is saved.
  */
-export interface Reshaped {
+export interface TidiedAbout {
   text: string;
   notes: string;
 }

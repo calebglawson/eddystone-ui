@@ -2,7 +2,7 @@ import { useSettings } from "../lib/settings";
 import { DictatedTextarea } from "./Dictation";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useAddRep, useDeleteRep, useGoals, usePatchCommitment, useReps, useSetTargetReps, useSkillTitle } from "../api/queries";
+import { useAddPractice, useDeletePractice, useGoals, usePatchCommitment, usePractices, useSetTargetTimes, useSkillTitle } from "../api/queries";
 import type { Commitment } from "../api/types";
 import { Button, Card, IconAction, ShowMore, Status } from "./ui";
 import { ApiError } from "../api/client";
@@ -15,7 +15,7 @@ import { useTell } from "../lib/cardActions";
 import { useCardForm } from "../lib/openForm";
 
 /** The forms a commitment card can open; only one is open at a time, app-wide. */
-type Form = "edit" | "followup" | "rep" | "target" | "more";
+type Form = "edit" | "followup" | "practice" | "target" | "more";
 
 export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const patch = usePatchCommitment();
@@ -32,10 +32,9 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const [outcome, setOutcome] = useState(c.outcome_md ?? "");
   const [rating, setRating] = useState<number | null>(c.helpfulness);
 
-  // Accepting or reviving past the cap on active commitments parks it in Someday; say so, since it lands elsewhere.
+  // Accepting or reviving past the cap on active commitments parks it in Later; say so, since it lands elsewhere.
   const cap = useSettings().data?.max_active_commitments;
-  const parked = (r: Commitment) =>
-    r.status === "someday" && c.status !== "someday" && notice(`You already have ${cap ?? "the most"} active, so it's in Someday`);
+  const parked = (r: Commitment) => r.status === "later" && c.status !== "later" && notice(`You already have ${cap ?? "the most"} active, so it's in Later`);
   const save = (extra: Parameters<typeof patch.mutate>[0]) =>
     patch.mutate(extra, {
       onSuccess: (r) => {
@@ -140,8 +139,8 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
       {c.status === "active" && form === null && (
         <div className="mt-3 flex flex-wrap gap-2">
           <Button onClick={() => setForm("followup")}>Record how it went</Button>
-          <Button variant="ghost" onClick={() => setForm("rep")}>
-            Log a rep
+          <Button variant="ghost" onClick={() => setForm("practice")}>
+            Log a time practiced
           </Button>
           <IconAction icon="more" boxed label="More: edit, later, drop" onClick={() => setForm("more")} />
         </div>
@@ -151,7 +150,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
       {c.status === "active" && form === "more" && (
         <div className="mt-3 flex flex-wrap gap-2">
           <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
-          <Button variant="ghost" title="Park it in Someday, freeing a slot" onClick={() => decide({ id: c.id, status: "someday" })}>
+          <Button variant="ghost" title="Move it to Later, freeing a slot" onClick={() => decide({ id: c.id, status: "later" })}>
             Later
           </Button>
           <Button variant="ghost" onClick={() => drop("Dropped")}>
@@ -161,8 +160,8 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
         </div>
       )}
 
-      {c.status === "someday" && <LookAgain commitment={c} save={(on) => patch.mutate({ id: c.id, someday_review_on: on })} />}
-      {c.status === "someday" && form === null && (
+      {c.status === "later" && <LookAgain commitment={c} save={(on) => patch.mutate({ id: c.id, later_review_on: on })} />}
+      {c.status === "later" && form === null && (
         <div className="mt-3 flex flex-wrap gap-2">
           <Button onClick={() => decide({ id: c.id, status: "active" })}>Start now</Button>
           <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
@@ -210,11 +209,11 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
       )}
       {weekFull ? (
         <div className="mt-2 space-y-2">
-          <p className="text-sm text-warn">This week is full. Give it a date next week, or park it in Someday.</p>
+          <p className="text-sm text-warn">This week is full. Give it a date next week, or move it to Later.</p>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => decide({ id: c.id, status: "active", due_on: daysFromNow(7), due_time: null })}>Next week</Button>
-            <Button variant="ghost" onClick={() => decide({ id: c.id, status: "someday" })}>
-              Someday
+            <Button variant="ghost" onClick={() => decide({ id: c.id, status: "later" })}>
+              Later
             </Button>
           </div>
         </div>
@@ -225,9 +224,9 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   );
 }
 
-/** When to look at a Someday commitment again; the morning notification names it on that day. */
+/** When to look at a Later commitment again; the morning notification names it on that day. */
 function LookAgain({ commitment: c, save }: { commitment: Commitment; save: (on: string | null) => void }) {
-  const due = c.someday_review_on !== null && c.someday_review_on <= isoDay(new Date());
+  const due = c.later_review_on !== null && c.later_review_on <= isoDay(new Date());
   return (
     <label className={`mt-2 flex flex-wrap items-center gap-2 text-sm ${due ? "text-warn" : "text-muted"}`}>
       {due ? "Time to look at this again" : "Look at it again on"}
@@ -235,7 +234,7 @@ function LookAgain({ commitment: c, save }: { commitment: Commitment; save: (on:
         type="date"
         className={`${inputClass} !w-40`}
         min={daysFromNow(1)}
-        value={c.someday_review_on ?? ""}
+        value={c.later_review_on ?? ""}
         onChange={(e) => save(e.target.value || null)}
       />
     </label>
@@ -243,52 +242,50 @@ function LookAgain({ commitment: c, save }: { commitment: Commitment; save: (on:
 }
 
 /**
- * Practice reps on a commitment: how many so far (of the target, if it has one), each with what
+ * Times practiced on a commitment: how many so far (of the target, if it has one), each with what
  * happened. Eddy logs them in sessions; you can log one here, set the target, or delete one.
  */
 function Practice({ commitment: c, form, setForm }: { commitment: Commitment; form: Form | null; setForm: (f: Form | null) => void }) {
-  const reps = useReps();
-  const add = useAddRep();
-  const del = useDeleteRep();
-  const setTarget = useSetTargetReps();
+  const practices = usePractices();
+  const add = useAddPractice();
+  const del = useDeletePractice();
+  const setTarget = useSetTargetTimes();
   const hidden = useHidden();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const [target, setTargetDraft] = useState("");
-  const mine = (reps.data ?? []).filter((r) => r.commitment_id === c.id && !hidden.has(`rep:${r.id}`));
+  const mine = (practices.data ?? []).filter((r) => r.commitment_id === c.id && !hidden.has(`practice:${r.id}`));
   const active = c.status === "active";
-  // Not every commitment is practiced: the section shows once there's a rep or a target, or while logging the first.
-  if (mine.length === 0 && !c.target_reps && form !== "rep") return null;
-  const count = c.target_reps ? `${mine.length} of ${c.target_reps}` : `${mine.length}`;
+  // Not every commitment is practiced: the section shows once there's a time practiced or a target, or while logging the first.
+  if (mine.length === 0 && !c.target_times && form !== "practice") return null;
+  const count = c.target_times ? `${mine.length} of ${c.target_times}` : `${mine.length}`;
   const openTarget = () => {
-    setTargetDraft(c.target_reps ? String(c.target_reps) : "");
+    setTargetDraft(c.target_times ? String(c.target_times) : "");
     setForm("target");
   };
-  const closeRep = () => {
+  const closePractice = () => {
     setNote("");
     setForm(null);
   };
   return (
     <div className="mt-3 space-y-2 rounded-lg bg-water-soft/50 p-3 text-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className={c.target_reps && mine.length >= c.target_reps ? "font-medium text-water" : ""}>
-          Practice: {count} {c.target_reps ? "" : mine.length === 1 ? "rep" : "reps"}
-        </span>
+        <span className={c.target_times && mine.length >= c.target_times ? "font-medium text-water" : ""}>Times practiced: {count}</span>
         {mine.length > 0 && (
           <ShowMore open={open} onToggle={() => setOpen(!open)}>
             {open ? "Hide" : "Show"}
           </ShowMore>
         )}
-        {active && form === null && (mine.length > 0 || c.target_reps) && (
+        {active && form === null && (mine.length > 0 || c.target_times) && (
           <button type="button" className="min-h-11 text-sm text-muted underline" onClick={openTarget}>
-            {c.target_reps ? "Change target" : "Set a target"}
+            {c.target_times ? "Change target" : "Set a target"}
           </button>
         )}
       </div>
       {form === "target" && (
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-2">
-            Reps to aim for
+            Times to aim for
             <input
               type="number"
               min={1}
@@ -303,7 +300,7 @@ function Practice({ commitment: c, form, setForm }: { commitment: Commitment; fo
             onClick={() => {
               const n = Number(target);
               setTarget.mutate(
-                { commitmentId: c.id, target_reps: target.trim() && n >= 1 ? Math.min(100, Math.round(n)) : null },
+                { commitmentId: c.id, target_times: target.trim() && n >= 1 ? Math.min(100, Math.round(n)) : null },
                 { onSuccess: () => setForm(null) },
               );
             }}
@@ -315,14 +312,21 @@ function Practice({ commitment: c, form, setForm }: { commitment: Commitment; fo
           </Button>
         </div>
       )}
-      {form === "rep" && (
+      {form === "practice" && (
         <div className="space-y-2">
-          <DictatedTextarea aria-label="What happened?" owner={`rep-${c.id}`} rows={2} placeholder="What happened? (optional)" value={note} onValue={setNote} />
+          <DictatedTextarea
+            aria-label="What happened?"
+            owner={`practice-${c.id}`}
+            rows={2}
+            placeholder="What happened? (optional)"
+            value={note}
+            onValue={setNote}
+          />
           <div className="flex flex-wrap gap-2">
-            <Button disabled={add.isPending} onClick={() => add.mutate({ commitmentId: c.id, note_md: note }, { onSuccess: closeRep })}>
+            <Button disabled={add.isPending} onClick={() => add.mutate({ commitmentId: c.id, note_md: note }, { onSuccess: closePractice })}>
               Log it
             </Button>
-            <Button variant="ghost" onClick={closeRep}>
+            <Button variant="ghost" onClick={closePractice}>
               Cancel
             </Button>
           </div>
@@ -334,7 +338,11 @@ function Practice({ commitment: c, form, setForm }: { commitment: Commitment; fo
             <li key={r.id} className="flex items-baseline gap-2">
               <span className="shrink-0 text-xs text-muted">{formatDay(r.done_on)}</span>
               <span className="min-w-0 flex-1">{r.note_md || <span className="text-muted">No note</span>}</span>
-              <IconAction icon="trash" label="Delete rep" onClick={() => deferDelete("Deleted rep", [`rep:${r.id}`], () => del.mutate(r.id))} />
+              <IconAction
+                icon="trash"
+                label="Delete time practiced"
+                onClick={() => deferDelete("Deleted time practiced", [`practice:${r.id}`], () => del.mutate(r.id))}
+              />
             </li>
           ))}
         </ul>

@@ -177,7 +177,7 @@ export function TidyTags() {
   const data = shown ? preview.data : undefined;
   return (
     <section className="space-y-2">
-      <SectionHead title="Tidy tags & frameworks" />
+      <SectionHead title="Tidy tags & approaches" />
       <p className="text-sm text-muted">
         Book drafts add new tags over time. Eddy merges synonyms and spellings into one name each; you see every change first.
       </p>
@@ -206,7 +206,7 @@ export function TidyTags() {
       )}
       {data && data.changes.length > 0 && (
         <Card className="space-y-3">
-          <Renames title="Frameworks" map={data.map.frameworks} />
+          <Renames title="Approaches" map={data.map.frameworks} />
           <Renames title="Tags" map={data.map.tags} />
           <details>
             <summary className="min-h-11 cursor-pointer py-3 leading-5 text-sm">

@@ -15,7 +15,7 @@ import type {
   SkillDraft,
   Commitment,
   CommitmentPatch,
-  Rep,
+  Practice,
   FeelingRating,
   TherapyItem,
   TherapyItemStatus,
@@ -32,7 +32,7 @@ import type {
   Identity,
   Person,
   PersonInput,
-  Reshaped,
+  TidiedAbout,
   Session,
   SessionListItem,
   SessionDetail,
@@ -78,7 +78,7 @@ export const keys = {
   sessions: ["sessions"],
   session: (id: number) => ["session", id],
   commitments: ["commitments"],
-  reps: ["reps"],
+  practices: ["practices"],
   ratings: (sessionId: number) => ["ratings", sessionId],
   therapyItems: ["therapy-items"],
   goals: ["goals"],
@@ -304,8 +304,8 @@ export function useSaveIdentity() {
 }
 
 /** Proposes a rewrite of About me; nothing is saved. */
-export const useReshapeAbout = () =>
-  useMutation({ mutationFn: (body: { text: string; instruction: string; fill_gaps: boolean }) => api.post<Reshaped>("/profile/reshape", body) });
+export const useTidyAbout = () =>
+  useMutation({ mutationFn: (body: { text: string; instruction: string; fill_gaps: boolean }) => api.post<TidiedAbout>("/profile/tidy", body) });
 
 export const usePeople = () => useQuery({ queryKey: keys.people, queryFn: () => api.get<Person[]>("/people") });
 
@@ -465,23 +465,23 @@ export const useSaveDraft = () =>
 export const useApproveDraft = () => useDraftMutation((slug: string) => api.post(`/skill-drafts/${slug}/approve`));
 export const useDeleteDraft = () => useDraftMutation((slug: string) => api.del(`/skill-drafts/${slug}`));
 
-// --- practice reps and the bring-to-therapy list
+// --- times practiced and the bring-to-therapy list
 
-export const useReps = () => useQuery({ queryKey: keys.reps, queryFn: () => api.get<Rep[]>("/reps"), refetchOnWindowFocus: true });
-export const useAddRep = () =>
+export const usePractices = () => useQuery({ queryKey: keys.practices, queryFn: () => api.get<Practice[]>("/practices"), refetchOnWindowFocus: true });
+export const useAddPractice = () =>
   useInvalidating(
-    ({ commitmentId, note_md }: { commitmentId: number; note_md: string }) => api.post<Rep>(`/commitments/${commitmentId}/reps`, { note_md }),
-    [keys.reps],
+    ({ commitmentId, note_md }: { commitmentId: number; note_md: string }) => api.post<Practice>(`/commitments/${commitmentId}/practices`, { note_md }),
+    [keys.practices],
   );
-export function useDeleteRep() {
+export function useDeletePractice() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (id: number) => api.del(`/reps/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: keys.reps }) });
+  return useMutation({ mutationFn: (id: number) => api.del(`/practices/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: keys.practices }) });
 }
-export function useSetTargetReps() {
+export function useSetTargetTimes() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ commitmentId, target_reps }: { commitmentId: number; target_reps: number | null }) =>
-      api.put<Commitment>(`/commitments/${commitmentId}/target-reps`, { target_reps }),
+    mutationFn: ({ commitmentId, target_times }: { commitmentId: number; target_times: number | null }) =>
+      api.put<Commitment>(`/commitments/${commitmentId}/target-times`, { target_times }),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.commitments }),
   });
 }

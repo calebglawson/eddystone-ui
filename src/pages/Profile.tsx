@@ -4,7 +4,7 @@ import {
   useDeleteTimelineEvent,
   useMemory,
   useProfile,
-  useReshapeAbout,
+  useTidyAbout,
   useSaveIdentity,
   useSaveMemory,
   useSaveProfile,
@@ -126,7 +126,7 @@ function AboutYou() {
               <DictatedTextarea owner="about" rows={12} value={draft.about} onValue={(about) => setDraft({ ...draft, about })} />
             </div>
           </label>
-          <Reshape text={draft.about} onUse={(about) => setDraft({ ...draft, about })} />
+          <TidyAbout text={draft.about} onUse={(about) => setDraft({ ...draft, about })} />
           <div className="flex flex-wrap gap-2">
             <Button disabled={saving} onClick={() => void save().catch(() => {})}>
               Save
@@ -266,30 +266,30 @@ function Timeline() {
   );
 }
 
-const RESHAPES: [label: string, instruction: string, fillGaps?: boolean][] = [
+const TIDIES: [label: string, instruction: string, fillGaps?: boolean][] = [
   ["Tighten", "Tighten it: shorter and clearer, same facts."],
   ["Organize into sections", "Organize it under short headings, grouping related things."],
   ["Fill gaps from my sessions", "Fill gaps: add lasting facts the background states that the text is missing.", true],
 ];
 
 /** Asks Eddy for a rewrite of the About me draft; Use this only fills the editor, so nothing saves until Save. */
-function Reshape({ text, onUse }: { text: string; onUse: (t: string) => void }) {
-  const reshape = useReshapeAbout();
+function TidyAbout({ text, onUse }: { text: string; onUse: (t: string) => void }) {
+  const tidy = useTidyAbout();
   const [open, setOpen] = useState(false);
   const [own, setOwn] = useState("");
   if (!open)
     return (
       <Button variant="ghost" onClick={() => setOpen(true)}>
-        Reshape with Eddy
+        Tidy with Eddy
       </Button>
     );
-  const run = (instruction: string, fill_gaps = false) => reshape.mutate({ text, instruction, fill_gaps });
+  const run = (instruction: string, fill_gaps = false) => tidy.mutate({ text, instruction, fill_gaps });
   return (
     <Card className="space-y-2">
       <CardTitle>What should change?</CardTitle>
       <div className="flex flex-wrap gap-2">
-        {RESHAPES.map(([label, instruction, fill]) => (
-          <Button key={label} variant="ghost" disabled={reshape.isPending} onClick={() => run(instruction, fill)}>
+        {TIDIES.map(([label, instruction, fill]) => (
+          <Button key={label} variant="ghost" disabled={tidy.isPending} onClick={() => run(instruction, fill)}>
             {label}
           </Button>
         ))}
@@ -303,27 +303,27 @@ function Reshape({ text, onUse }: { text: string; onUse: (t: string) => void }) 
           onChange={(e) => setOwn(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && own.trim() && run(own)}
         />
-        <Button disabled={!own.trim() || reshape.isPending} onClick={() => run(own)}>
+        <Button disabled={!own.trim() || tidy.isPending} onClick={() => run(own)}>
           Go
         </Button>
       </div>
-      {reshape.isPending && <p className="text-sm text-muted">Eddy is rewriting…</p>}
-      <Status error={reshape.error} />
-      {reshape.data && !reshape.isPending && (
+      {tidy.isPending && <p className="text-sm text-muted">Eddy is rewriting…</p>}
+      <Status error={tidy.error} />
+      {tidy.data && !tidy.isPending && (
         <div className="space-y-2 rounded-lg border border-water bg-water-soft/40 p-3">
-          <Markdown>{reshape.data.text}</Markdown>
-          {reshape.data.notes && <p className="text-xs text-muted">{reshape.data.notes}</p>}
+          <Markdown>{tidy.data.text}</Markdown>
+          {tidy.data.notes && <p className="text-xs text-muted">{tidy.data.notes}</p>}
           <div className="flex flex-wrap gap-2">
             <Button
               onClick={() => {
-                onUse(reshape.data!.text);
-                reshape.reset();
+                onUse(tidy.data!.text);
+                tidy.reset();
                 setOpen(false);
               }}
             >
               Use this
             </Button>
-            <Button variant="ghost" onClick={() => reshape.reset()}>
+            <Button variant="ghost" onClick={() => tidy.reset()}>
               Discard
             </Button>
           </div>

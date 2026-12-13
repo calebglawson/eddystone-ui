@@ -118,7 +118,7 @@ export default function SessionPage() {
       keys.goals,
       keys.commitments,
       keys.suggestions,
-      keys.reps,
+      keys.practices,
       keys.ratings(id),
       keys.settings,
       keys.people,
@@ -1276,7 +1276,7 @@ function exchanges(messages: Message[], commitments: Commitment[], goals: Goal[]
 }
 
 const commitmentLabel = (c: Commitment) =>
-  ({ active: "Commitment", done: "Done", dropped: "Dropped", proposed: "Suggested", someday: "Someday" })[c.status] +
+  ({ active: "Commitment", done: "Done", dropped: "Dropped", proposed: "Suggested", later: "Later" })[c.status] +
   `: ${c.description}` +
   (c.status === "active" && c.due_on ? ` (due ${formatDayTime(c.due_on, c.due_time)})` : "");
 
