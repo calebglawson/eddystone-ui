@@ -102,12 +102,13 @@ export default function App() {
                   <Route index element={<Navigate to="profile" replace />} />
                   <Route path="profile" element={<ProfilePage />} />
                   <Route path="background" element={<Navigate to="/you/profile" replace />} />
-                  <Route path="history" element={<HistoryPage />} />
+                  <Route path="imports" element={<HistoryPage />} />
+                  <Route path="history" element={<Navigate to="/you/imports" replace />} />
                   <Route path="settings" element={<SettingsPage />} />
                 </Route>
                 <Route path="/profile" element={<Navigate to="/you/profile" replace />} />
                 <Route path="/profile/big-five" element={<Navigate to="/questionnaires/ipip-neo-120" replace />} />
-                <Route path="/history" element={<Navigate to="/you/history" replace />} />
+                <Route path="/history" element={<Navigate to="/you/imports" replace />} />
                 <Route path="/history/:id" element={<DocumentPage />} />
                 <Route path="/record" element={<RecordPage />} />
                 <Route path="*" element={<NotFound />} />
@@ -137,7 +138,7 @@ function YouLayout() {
       <Tabs
         items={[
           { to: "/you/profile", label: "Profile" },
-          { to: "/you/history", label: "Import and Export" },
+          { to: "/you/imports", label: "Imports" },
           { to: "/you/settings", label: "Settings" },
         ]}
       />

@@ -51,7 +51,7 @@ export default function RecordPage() {
   return (
     <div className="max-w-2xl space-y-4">
       <div>
-        <BackLink to="/you/history">Import and Export</BackLink>
+        <BackLink to="/you/imports">Imports</BackLink>
         <PageTitle>Record a call</PageTitle>
       </div>
 

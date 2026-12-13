@@ -181,7 +181,7 @@ function AfterSession() {
             Record a session
           </Link>
         )}
-        <Link to="/you/history" className={buttonClass(canRecord ? "ghost" : "primary")}>
+        <Link to="/you/imports" className={buttonClass(canRecord ? "ghost" : "primary")}>
           Import a transcript or notes
         </Link>
       </div>

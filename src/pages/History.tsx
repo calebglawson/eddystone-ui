@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useDeleteDocument, useDocuments, useFinishRecording, useResummarize, useTranscriptSpeakers, useUploadDocuments } from "../api/queries";
 import { ConsentCheckbox } from "../components/Consent";
 import { useRecorder } from "../voice/hooks";
-import { Button, Card, Checkbox, Chip, FileButton, IconAction, SectionHead, Status } from "../components/ui";
+import { Button, Card, Checkbox, Chip, FileButton, IconAction, SectionHead, Segmented, Status } from "../components/ui";
 import { buttonClass, formatDayTime, formatMonth, inputClass, textLinkClass } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { deferDelete, useHidden } from "../lib/undo";
@@ -62,7 +62,6 @@ export default function HistoryPage() {
           )}
         </Card>
         <UploadTranscript />
-        <UploadTranscript conversation />
         <ImportNotes />
       </div>
       <section>
@@ -183,20 +182,38 @@ function ImportNotes() {
   );
 }
 
+type TranscriptKind = "transcript" | "conversation";
+
 /**
- * A transcript from Zoom, Teams, Meet, Vibe or a "Name: text" file: pick which speaker is you, confirm consent, upload.
- * With conversation, a chat with someone instead: a chat export (.json, or its folder zipped with photos and voice
- * messages) or "Name: text" lines, and the user confirms they took part.
+ * A transcript of a meeting or call (Zoom, Teams, Meet, Vibe or "Name: text"), or a chat with someone
+ * (a chat export, .json or its folder zipped with media, or "Name: text"). Pick the kind first: the
+ * consent to confirm and the files accepted follow it, and changing it starts the form over, so a
+ * consent never carries over to a kind it didn't describe. Then pick which speaker is you and import.
  */
-function UploadTranscript({ conversation = false }: { conversation?: boolean }) {
+function UploadTranscript() {
   const speakers = useTranscriptSpeakers();
   const upload = useUploadDocuments();
+  const [kind, setKind] = useState<TranscriptKind>("transcript");
+  const conversation = kind === "conversation";
   const [file, setFile] = useState<File | null>(null);
   const [self, setSelf] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [consent, setConsent] = useState(false);
   const [formKey, setFormKey] = useState(0);
+
+  function reset() {
+    setFile(null);
+    setSelf("");
+    setConsent(false);
+    speakers.reset();
+    setFormKey((k) => k + 1);
+  }
+
+  function pickKind(k: TranscriptKind) {
+    setKind(k);
+    reset();
+  }
 
   function choose(list: FileList | null) {
     const f = list?.[0] ?? null;
@@ -211,37 +228,39 @@ function UploadTranscript({ conversation = false }: { conversation?: boolean }) 
   function submit() {
     if (!file || !self || !consent) return;
     const form = new FormData();
-    form.append("kind", conversation ? "conversation" : "transcript");
+    form.append("kind", kind);
     form.append("files", file);
     form.append("self_label", self);
     form.append("consent", "true");
     if (date) form.append("occurred_on", date);
     if (date && time) form.append("occurred_time", time);
     upload.mutate(form, {
-      onSuccess: () => {
-        setFile(null);
-        setSelf("");
-        setConsent(false);
-        speakers.reset();
-        setFormKey((k) => k + 1);
-      },
+      onSuccess: reset,
     });
   }
 
   return (
     <Card className="space-y-3">
+      <SectionHead title="Import a transcript or chat" />
+      <Segmented<TranscriptKind>
+        label="What it is"
+        value={kind}
+        options={[
+          ["transcript", "Meeting or call"],
+          ["conversation", "Chat with someone"],
+        ]}
+        onChange={pickKind}
+      />
       {conversation ? (
         <>
-          <SectionHead title="Import a conversation" />
-          <p className="text-xs text-muted">
+          <p className="text-sm text-muted">
             A conversation you had with someone, to talk through with Eddy: a chat export (.json, or the export folder zipped to include photos, stickers and
             voice messages), or lines like "Name: what they said" (.txt, .md). Include just the stretch you want to talk about.
           </p>
         </>
       ) : (
         <>
-          <SectionHead title="Import a transcript" />
-          <p className="text-xs text-muted">
+          <p className="text-sm text-muted">
             Zoom, Teams or Google Meet captions (.vtt), a{" "}
             <a href="https://github.com/thewh1teagle/vibe" target="_blank" rel="noreferrer" className={textLinkClass}>
               Vibe

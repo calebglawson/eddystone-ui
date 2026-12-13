@@ -15,7 +15,7 @@ export default function DocumentPage() {
   return (
     <article className="space-y-4">
       <div>
-        <BackLink to="/you/history">Import and Export</BackLink>
+        <BackLink to="/you/imports">Imports</BackLink>
         <PageTitle
           subtitle={
             <>
