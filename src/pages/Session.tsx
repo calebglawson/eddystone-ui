@@ -673,62 +673,21 @@ export default function SessionPage() {
   const hasVoice = Boolean(voice.data && (voice.data.dictation || voice.data.speech));
   // Cards still waiting for a decision, for the bar's "N waiting" on a phone or tablet. Offers (voice,
   // rating, questionnaire) have no decided state, so they'd never leave the count; they're left out.
-  const waitingCount =
-    [...commitments, ...(pending?.commitments.filter((c) => !commitments.some((x) => x.id === c.id)) ?? [])].filter((c) => c.status === "proposed").length +
-    [...goals, ...(pending?.goals.filter((g) => !goals.some((x) => x.id === g.id)) ?? [])].filter((g) => g.status === "proposed").length +
-    [...suggestions, ...(pending?.suggestions.filter((sg) => !suggestions.some((x) => x.id === sg.id)) ?? [])].filter((sg) => sg.status === "proposed").length;
+  const stored = proposals(commitments, goals, suggestions);
+  // Proposals still streaming in that aren't stored yet.
+  const fresh = pending ? proposals(newOnly(pending.commitments, commitments), newOnly(pending.goals, goals), newOnly(pending.suggestions, suggestions)) : [];
+  const waitingCount = [...stored, ...fresh].filter((p) => p.item.status === "proposed").length;
   // Cards waiting for a decision: inline under the conversation on a phone, in the rail on a desktop.
   // On a desktop the ones already stored in the session move here from their exchange too.
+  const railCard = (p: Proposal, prefix = "") => (
+    <RailCard key={prefix + proposalId(p)} id={proposalId(p)}>
+      <ProposalCard p={p} />
+    </RailCard>
+  );
   const railWaiting = [
-    ...(wide
-      ? commitments
-          .filter((c) => c.status === "proposed")
-          .map((c) => (
-            <RailCard key={`c${c.id}`} id={`card-c${c.id}`}>
-              <CommitmentCard commitment={c} />
-            </RailCard>
-          ))
-      : []),
-    ...(wide
-      ? goals
-          .filter((g) => g.status === "proposed")
-          .map((g) => (
-            <RailCard key={`g${g.id}`} id={`card-g${g.id}`}>
-              <GoalCard goal={g} />
-            </RailCard>
-          ))
-      : []),
-    ...(wide
-      ? suggestions
-          .filter((sg) => sg.status === "proposed")
-          .map((sg) => (
-            <RailCard key={`s${sg.id}`} id={`card-s${sg.id}`}>
-              <SuggestionCard suggestion={sg} />
-            </RailCard>
-          ))
-      : []),
+    ...(wide ? stored.filter((p) => p.item.status === "proposed").map((p) => railCard(p)) : []),
     ...(wide && !ended ? offers.map((o) => <OfferCard key={`o${o.id}`} offer={o} sessionId={id} />) : []),
-    ...(pending?.commitments
-      .filter((c) => !commitments.some((x) => x.id === c.id))
-      .map((c) => (
-        <RailCard key={`pc${c.id}`} id={`card-c${c.id}`}>
-          <CommitmentCard commitment={c} />
-        </RailCard>
-      )) ?? []),
-    ...(pending?.goals
-      .filter((g) => !goals.some((x) => x.id === g.id))
-      .map((g) => (
-        <RailCard key={`pg${g.id}`} id={`card-g${g.id}`}>
-          <GoalCard goal={g} />
-        </RailCard>
-      )) ?? []),
-    ...(pending?.suggestions
-      .filter((sg) => !suggestions.some((x) => x.id === sg.id))
-      .map((sg) => (
-        <RailCard key={`ps${sg.id}`} id={`card-s${sg.id}`}>
-          <SuggestionCard suggestion={sg} />
-        </RailCard>
-      )) ?? []),
+    ...fresh.map((p) => railCard(p, "p")),
     ...(pending?.offers.filter((o) => !offers.some((x) => x.id === o.id)).map((o) => <OfferCard key={`po${o.id}`} offer={o} sessionId={id} />) ?? []),
   ];
   const waiting = <>{railWaiting}</>;
@@ -857,45 +816,19 @@ export default function SessionPage() {
                 ))}
                 {/* Cards Eddy proposed line up under Eddy's replies, part of the same turn. */}
                 <div className="flex max-w-full flex-col gap-4 empty:hidden sm:mr-[15%]">
-                  {ex.commitments.map((c) =>
-                    c.status === "proposed" ? (
+                  {proposals(ex.commitments, ex.goals, ex.suggestions).map((p) =>
+                    p.item.status === "proposed" ? (
                       wide ? (
-                        <CardMarker key={c.id} target={`card-c${c.id}`} label={commitmentLabel(c)} />
+                        <CardMarker key={proposalId(p)} target={proposalId(p)} label={proposalLabel(p, personName)} />
                       ) : (
-                        <RailCard key={c.id} id={`card-c${c.id}`}>
-                          <CommitmentCard commitment={c} />
-                        </RailCard>
+                        railCard(p)
                       )
+                    ) : p.kind === "s" ? (
+                      <ProposalCard key={proposalId(p)} p={p} />
                     ) : (
-                      <Folded key={c.id} label={commitmentLabel(c)}>
-                        <CommitmentCard commitment={c} />
+                      <Folded key={proposalId(p)} label={proposalLabel(p, personName)}>
+                        <ProposalCard p={p} />
                       </Folded>
-                    ),
-                  )}
-                  {ex.goals.map((g) =>
-                    g.status === "proposed" ? (
-                      wide ? (
-                        <CardMarker key={g.id} target={`card-g${g.id}`} label={goalLabel(g)} />
-                      ) : (
-                        <RailCard key={g.id} id={`card-g${g.id}`}>
-                          <GoalCard goal={g} />
-                        </RailCard>
-                      )
-                    ) : (
-                      <Folded key={g.id} label={goalLabel(g)}>
-                        <GoalCard goal={g} />
-                      </Folded>
-                    ),
-                  )}
-                  {ex.suggestions.map((sg) =>
-                    sg.status !== "proposed" ? (
-                      <SuggestionCard key={sg.id} suggestion={sg} />
-                    ) : wide ? (
-                      <CardMarker key={sg.id} target={`card-s${sg.id}`} label={suggestionLabel(sg, personName)} />
-                    ) : (
-                      <RailCard key={sg.id} id={`card-s${sg.id}`}>
-                        <SuggestionCard suggestion={sg} />
-                      </RailCard>
                     ),
                   )}
                   {!ended && !wide && ex.offers.map((o) => <OfferCard key={o.id} offer={o} sessionId={id} />)}
@@ -924,14 +857,8 @@ export default function SessionPage() {
               )}
             {wide && pending && (
               <div className="flex flex-col gap-1 empty:hidden">
-                {pending.commitments.map((c) => (
-                  <CardMarker key={`pc${c.id}`} target={`card-c${c.id}`} label={commitmentLabel(c)} />
-                ))}
-                {pending.goals.map((g) => (
-                  <CardMarker key={`pg${g.id}`} target={`card-g${g.id}`} label={goalLabel(g)} />
-                ))}
-                {pending.suggestions.map((sg) => (
-                  <CardMarker key={`ps${sg.id}`} target={`card-s${sg.id}`} label={suggestionLabel(sg, personName)} />
+                {proposals(pending.commitments, pending.goals, pending.suggestions).map((p) => (
+                  <CardMarker key={`p${proposalId(p)}`} target={proposalId(p)} label={proposalLabel(p, personName)} />
                 ))}
               </div>
             )}
@@ -1377,6 +1304,33 @@ function reviewNext() {
   const hidden = all.filter(outOfView);
   const next = hidden.find((el) => el.getBoundingClientRect().top > window.innerHeight / 2) ?? hidden[0] ?? all[0];
   if (next) flash(next);
+}
+
+/** A card Eddy proposed. kind is the letter in its element id (card-c12). */
+type Proposal = { kind: "c"; item: Commitment } | { kind: "g"; item: Goal } | { kind: "s"; item: ProfileSuggestion };
+
+/** Commitments, then goals, then profile suggestions, the order they're shown in. */
+const proposals = (commitments: Commitment[], goals: Goal[], suggestions: ProfileSuggestion[]): Proposal[] => [
+  ...commitments.map((item) => ({ kind: "c" as const, item })),
+  ...goals.map((item) => ({ kind: "g" as const, item })),
+  ...suggestions.map((item) => ({ kind: "s" as const, item })),
+];
+
+/** Items of a pending reply that aren't stored yet. */
+const newOnly = <T extends { id: number }>(pending: T[], stored: T[]) => pending.filter((p) => !stored.some((x) => x.id === p.id));
+
+const proposalId = (p: Proposal) => `card-${p.kind}${p.item.id}`;
+
+function proposalLabel(p: Proposal, personName: (id: number) => string | undefined) {
+  if (p.kind === "c") return commitmentLabel(p.item);
+  if (p.kind === "g") return goalLabel(p.item);
+  return suggestionLabel(p.item, personName);
+}
+
+function ProposalCard({ p }: { p: Proposal }) {
+  if (p.kind === "c") return <CommitmentCard commitment={p.item} />;
+  if (p.kind === "g") return <GoalCard goal={p.item} />;
+  return <SuggestionCard suggestion={p.item} />;
 }
 
 /** On a desktop a waiting card sits in the rail; this line marks where Eddy suggested it and takes you to it. */
