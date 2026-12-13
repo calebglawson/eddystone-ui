@@ -1,3 +1,4 @@
+import { useSettings } from "../lib/settings";
 import { DictatedTextarea } from "./Dictation";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -32,7 +33,9 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const [rating, setRating] = useState<number | null>(c.helpfulness);
 
   // Accepting or reviving past the cap on active commitments parks it in Someday; say so, since it lands elsewhere.
-  const parked = (r: Commitment) => r.status === "someday" && c.status !== "someday" && notice("At your limit of active ones, so it's in Someday");
+  const cap = useSettings().data?.max_active_commitments;
+  const parked = (r: Commitment) =>
+    r.status === "someday" && c.status !== "someday" && notice(`You already have ${cap ?? "the most"} active, so it's in Someday`);
   const save = (extra: Parameters<typeof patch.mutate>[0]) =>
     patch.mutate(extra, {
       onSuccess: (r) => {

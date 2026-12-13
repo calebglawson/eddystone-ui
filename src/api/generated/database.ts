@@ -574,12 +574,10 @@ export interface Settings {
   night_reminder: boolean;
   night_reminder_at: string;
   /**
-   * MaxActiveCommitments caps active commitments; past it, an accepted one goes to Someday.
+   * The fixed caps on commitments (MaxActiveCommitments, MaxThisWeek), sent so the UI can
+   * name them; they can't be changed.
    */
   max_active_commitments: number /* int */;
-  /**
-   * MaxThisWeek caps active commitments due within the next seven days.
-   */
   max_this_week_commitments: number /* int */;
 }
 /**
@@ -599,8 +597,6 @@ export interface SettingsUpdate {
   morning_reminder_at: string | null;
   night_reminder: boolean | null;
   night_reminder_at: string | null;
-  max_active_commitments: number /* int */ | null;
-  max_this_week_commitments: number /* int */ | null;
 }
 
 //////////

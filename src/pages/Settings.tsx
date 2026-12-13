@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useApp, useCreateSession, useSessions } from "../api/queries";
+import { Link } from "react-router-dom";
+import { useApp } from "../api/queries";
 import { VoiceControls } from "../components/VoiceControls";
 import { Glossary } from "../components/Glossary";
 import { SignInSettings } from "../components/SignIn";
 import { Button, Card, SectionHead, Segmented, Status, SwitchRow } from "../components/ui";
 import { deviceTimeZone, usePrefs, useSettings, useUpdateSettings } from "../lib/settings";
-import { inputClass } from "../format";
+import { buttonClass, inputClass } from "../format";
 import type { Theme } from "../lib/theme";
 import { useVoiceStatus } from "../voice/hooks";
 
@@ -18,12 +18,10 @@ export default function SettingsPage() {
       <Appearance />
       <TimeZone />
       <Voice />
-      <DebriefOffers />
       <WebLookups />
       <Reminders />
-      <ActiveLimit />
       <SignInSettings />
-      <GuidedSetup />
+      <YourData />
       <About />
     </div>
   );
@@ -32,7 +30,7 @@ export default function SettingsPage() {
 // Every IANA zone the browser knows, for the picker.
 const ZONES: string[] = Intl.supportedValuesOf?.("timeZone") ?? [];
 
-/** Set by hand: a browser can hide its real zone, so this browser's is only offered. */
+/** Saved from the browser the first time (see SettingsSync); changed only here after that. */
 function TimeZone() {
   const zone = useSettings().data?.time_zone;
   const update = useUpdateSettings();
@@ -111,24 +109,6 @@ function Voice() {
   );
 }
 
-function DebriefOffers() {
-  const prefs = usePrefs();
-  const update = useUpdateSettings();
-  return (
-    <section className="space-y-2">
-      <SectionHead title="Debrief offers" />
-      <Card>
-        <SwitchRow
-          label="Offer to talk through new imports"
-          description="When you import a recording, transcript or conversation, Eddy offers to go over it at the start of your next session."
-          checked={prefs.debriefOffers}
-          onChange={(v) => update.mutate({ debrief_offers: v })}
-        />
-      </Card>
-    </section>
-  );
-}
-
 /** Web lookups send a short query, never the conversation, to Anthropic's search; the region is used only to find support groups. */
 function WebLookups() {
   const s = useSettings().data;
@@ -195,52 +175,6 @@ function Reminders() {
   );
 }
 
-/** The cap on active commitments; past it, a newly accepted one waits in Someday. */
-function ActiveLimit() {
-  const s = useSettings().data;
-  const update = useUpdateSettings();
-  if (!s) return null;
-  return (
-    <section className="space-y-2">
-      <SectionHead title="Commitments" />
-      <Card className="space-y-2">
-        <label className="flex items-center justify-between gap-3">
-          <span className="text-sm">Active at once</span>
-          <select
-            className={`${inputClass} !w-20 shrink-0`}
-            value={s.max_active_commitments}
-            onChange={(e) => update.mutate({ max_active_commitments: Number(e.target.value) })}
-          >
-            {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="text-sm text-muted">Past this, one you accept waits in Someday until you finish, drop or park another.</p>
-        <label className="flex items-center justify-between gap-3">
-          <span className="text-sm">Due this week</span>
-          <select
-            className={`${inputClass} !w-20 shrink-0`}
-            value={s.max_this_week_commitments}
-            onChange={(e) => update.mutate({ max_this_week_commitments: Number(e.target.value) })}
-          >
-            {[1, 2, 3, 4, 5].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="text-sm text-muted">
-          How many can be due in the next seven days. A few concrete plans at a time tend to get done; the rest can wait for a later date.
-        </p>
-      </Card>
-    </section>
-  );
-}
-
 /** Saved on blur; keyed by the saved value, so a change from elsewhere resets it. */
 function RegionField({ saved }: { saved: string }) {
   const update = useUpdateSettings();
@@ -260,28 +194,18 @@ function RegionField({ saved }: { saved: string }) {
   );
 }
 
-/** Starts a setup session, the guided walk-through a first session gets. */
-function GuidedSetup() {
-  const navigate = useNavigate();
-  const create = useCreateSession();
-  const inProgress = useSessions().data?.find((s) => !s.ended_at);
+/** Everything Eddystone holds, to keep or to take elsewhere. */
+function YourData() {
   return (
     <section className="space-y-2">
-      <SectionHead title="Guided setup" />
-      <Card className="space-y-2">
-        <p className="text-sm text-muted">A session that walks through your profile again, the way your first one did.</p>
-        {inProgress ? (
-          <p className="text-sm text-muted">End your session in progress first.</p>
-        ) : (
-          <Button
-            variant="ghost"
-            disabled={create.isPending}
-            onClick={() => create.mutate({ setup: true }, { onSuccess: (s) => navigate(`/sessions/${s.id}`) })}
-          >
-            {create.isPending ? "Starting…" : "Walk me through setup again"}
-          </Button>
-        )}
-        <Status error={create.error} />
+      <SectionHead title="Your data" />
+      <Card className="space-y-3">
+        <p className="text-sm text-muted">
+          A zip of everything Eddystone holds about you, as JSON for keeping and Markdown for reading. Book PDFs are listed by title only.
+        </p>
+        <a href="/api/export" download className={buttonClass()}>
+          Export all your data
+        </a>
       </Card>
     </section>
   );

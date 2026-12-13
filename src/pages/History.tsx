@@ -64,15 +64,6 @@ export default function HistoryPage() {
         <UploadTranscript />
         <UploadTranscript conversation />
         <ImportNotes />
-        <Card className="space-y-3">
-          <SectionHead title="Export your data" />
-          <p className="text-sm text-muted">
-            A zip of everything Eddystone holds about you, as JSON for keeping and Markdown for reading. Book PDFs are listed by title only.
-          </p>
-          <a href="/api/export" download className={buttonClass()}>
-            Export all your data
-          </a>
-        </Card>
       </div>
       <section>
         <SectionHead title="Imported" className="mb-2" />

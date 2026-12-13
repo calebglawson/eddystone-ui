@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useSettings } from "../lib/settings";
+import { trustedDeviceZone, useSettings } from "../lib/settings";
 import { useCommitments, useCreateSession, useGoals, useQuestionnaires, useSessions, useSuggestions, useTherapyItems } from "../api/queries";
 import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
@@ -22,10 +22,10 @@ export default function Home() {
   // Counts and lists leave out what's hidden while its Undo is offered, as the full pages do.
   const hidden = useHidden();
   const therapy = (useTherapyItems().data ?? []).filter((t) => !hidden.has(`therapy:${t.id}`));
-  // Never set automatically (a browser can hide its real zone), so ask until it is.
-  const noZone = useSettings().data?.time_zone === "";
+  // Saved automatically from the browser unless it reports UTC, which may hide the real zone; then ask.
+  const noZone = useSettings().data?.time_zone === "" && !trustedDeviceZone();
 
-  // The server makes a first session a setup session; Profile offers setup again.
+  // The server makes a first session a setup session.
   const start = () => create.mutate({}, { onSuccess: (s) => navigate(`/sessions/${s.id}`) });
   const inProgress = sessions.data?.find((s) => !s.ended_at);
   // Cards Eddy suggested that wait for a decision, from any session: Home is where they're all decided.

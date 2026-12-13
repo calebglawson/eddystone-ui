@@ -38,8 +38,14 @@ export function useUpdateSettings() {
   });
 }
 
-/** The zone this browser reports. Privacy browsers may report UTC instead of the real one, so it's only ever offered, never saved on its own. */
+/** The zone this browser reports. Privacy browsers may report UTC instead of the real one. */
 export const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** Whether the browser's zone can be trusted enough to save unasked: privacy browsers report UTC. */
+export const trustedDeviceZone = () => {
+  const z = deviceTimeZone();
+  return z && !/^(Etc\/)?(UTC|GMT)$/.test(z) ? z : null;
+};
 
 /** The settings to use now: the server's once loaded, the cache until then. */
 export function usePrefs() {
@@ -84,6 +90,10 @@ export function SettingsSync() {
     }
     adopted.current = true;
     cache(s);
+    // No zone saved yet: save this browser's once, unless it may be hiding the real one.
+    // After that only Settings changes it, so a choice made there sticks.
+    const here = trustedDeviceZone();
+    if (s.time_zone === "" && here) mutate({ time_zone: here });
   }, [settings.data, mutate]);
   return null;
 }
