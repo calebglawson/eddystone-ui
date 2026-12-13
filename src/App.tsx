@@ -176,7 +176,7 @@ function TryingLayout() {
   const count = items.data?.filter((t) => !hidden.has(`therapy:${t.id}`)).length ?? 0;
   return (
     <div>
-      <PageTitle subtitle="Your goals and what you're trying toward them, and what to bring to therapy. Eddy sees all of it.">Trying</PageTitle>
+      <PageTitle subtitle="What you're working toward, and what to bring to therapy.">Trying</PageTitle>
       <Tabs
         items={[
           { to: "/trying", label: "Trying now", end: true },

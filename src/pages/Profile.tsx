@@ -46,7 +46,7 @@ function MemorySection() {
         {draft === null && <IconAction icon="pencil" label="Edit Eddy's notes" onClick={() => setDraft(m.body_md)} />}
       </div>
       <p className="mb-2 text-sm text-muted">
-        Rewritten after each session: patterns, what's live, what has shifted, open threads. Facts about your life belong in About me and the timeline instead.
+        Rewritten after each session. Facts about your life go in About me and the timeline.
         {m.body_md && ` Updated ${formatDateTime(m.updated_at)}.`}
       </p>
       {draft === null ? (
