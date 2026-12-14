@@ -180,9 +180,10 @@ export default function SessionPage() {
   const composerOpen = !voice.micOn || composer.draft !== "" || composer.attached.length > 0;
   return (
     <CardActionsProvider value={stream.tellCard}>
-      {/* Live, the column fills the screen so the bar sits at its bottom (97px: the footer's margin, height and main's padding below it),
+      {/* Live, the column fills the screen so the bar sits at its bottom (125px: the footer's 40px margin, its 61px height with the 44px link,
+          and main's 24px padding below it; any more and a short thread scrolls, sliding its first line under the header),
           and the header sits flush at the top (-mt-6 cancels main's top padding; on phones the brand bar hides, see index.css). */}
-      <div ref={column} className={`flex flex-col gap-4 ${ended ? "" : "-mt-6 min-h-[calc(100dvh-var(--topbar-h)-97px)]"}`}>
+      <div ref={column} className={`flex flex-col gap-4 ${ended ? "" : "-mt-6 min-h-[calc(100dvh-var(--topbar-h)-125px)]"}`}>
         <header
           ref={head}
           data-session-head
