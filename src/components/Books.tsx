@@ -48,7 +48,7 @@ export function Books() {
         <>
           {adding && <UploadBook onDone={() => setAdding(false)} />}
           <Status error={remove.error} />
-          {list.length === 0 && !adding && <p className="text-sm text-muted">Add a PDF of a book you own to draft skills from it.</p>}
+          {list.length === 0 && !adding && <p className="text-sm text-muted">Add a PDF of a book you own to draft its skills and ideas.</p>}
           {working.length > 0 && <div className={listCardClass}>{working.map(row)}</div>}
           {finished.length > 0 && (
             <details className="group">
@@ -169,11 +169,11 @@ function UploadBook({ onDone }: { onDone: () => void }) {
         <input aria-label="Author" className={inputClass} placeholder="Author" value={author} onChange={(e) => setAuthor(e.target.value)} />
       </div>
       <p className="text-xs text-muted">
-        The PDF stays on your server, and the pages you draft from are sent to Claude. Drafted skills summarize someone else's copyrighted work, so keep them
-        for your own use and don't publish or share them.
+        The PDF stays on your server, and the pages you draft from are sent to Claude. Drafted skills and ideas summarize someone else's copyrighted work, so
+        keep them for your own use and don't publish or share them.
       </p>
       <Checkbox checked={owned} onChange={setOwned}>
-        I own this book, and I'll keep skills drafted from it for my personal use.
+        I own this book, and I'll keep what's drafted from it for my personal use.
       </Checkbox>
       <Button disabled={!file || !title.trim() || !author.trim() || !owned || upload.isPending} onClick={submit}>
         {upload.isPending ? "Uploading…" : "Upload"}

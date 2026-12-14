@@ -262,11 +262,14 @@ function CommitmentForm({ goalId, onClose }: { goalId?: number; onClose: () => v
           Using a skill
           <select className={`${inputClass} mt-1`} value={skill} onChange={(e) => setSkill(e.target.value)}>
             <option value="">None</option>
-            {lib.data?.map((s) => (
-              <option key={s.slug} value={s.slug}>
-                {s.title}
-              </option>
-            ))}
+            {/* An idea has no steps to practice, so only skills can be used. */}
+            {lib.data
+              ?.filter((s) => !s.idea)
+              .map((s) => (
+                <option key={s.slug} value={s.slug}>
+                  {s.title}
+                </option>
+              ))}
           </select>
         </label>
       </div>

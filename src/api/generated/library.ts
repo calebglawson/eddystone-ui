@@ -22,6 +22,11 @@ export interface Skill {
   sources: Source[];
   body: string;
   /**
+   * Idea marks an entry without steps: an idea a book defines (a schema, a style, a list
+   * of needs) rather than a skill to practice. Derived from Body, never declared.
+   */
+  idea: boolean;
+  /**
    * Authored marks skills written in the app rather than shipped as files.
    */
   authored: boolean;

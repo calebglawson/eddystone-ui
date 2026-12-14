@@ -97,7 +97,7 @@ export default function LibraryPage() {
 
   return (
     <div className="space-y-4">
-      <PageTitle subtitle="Established skills from approaches like ACT, DBT and NVC, each citing its source. Eddy draws on these in sessions.">
+      <PageTitle subtitle="Established skills, and the ideas behind them, from approaches like ACT, DBT and NVC, each citing its source. Eddy draws on these in sessions.">
         Library
       </PageTitle>
       <DraftsWaiting />
@@ -108,7 +108,7 @@ export default function LibraryPage() {
         aria-label="Search skills"
         type="search"
         className={inputClass}
-        placeholder={`Search ${skills.length} skills by name, situation or tag`}
+        placeholder={`Search ${skills.length} skills and ideas by name, situation or tag`}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -173,7 +173,10 @@ function SkillRow({ skill: s, tried: t, used: u }: { skill: Skill; tried?: Tried
     <Link to={`/library/${s.slug}`} className="block">
       <Card className="hover:border-water">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <span className="font-medium">{s.title}</span>
+          <span className="font-medium">
+            {s.title}
+            {s.idea && <span className="ml-2 text-xs font-normal text-muted">idea</span>}
+          </span>
           {t && (
             <span className="text-xs text-muted">
               tried {t.completed}
@@ -211,6 +214,7 @@ export function SkillPage() {
       <PageTitle
         subtitle={
           <>
+            {skill.idea && "Idea · "}
             {skill.framework} · {skill.tags.join(", ")}
             {skill.authored && " · authored in Eddystone"}
             {skill.edited && " · edited in Eddystone"}
