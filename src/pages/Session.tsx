@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSmoothText } from "../lib/useSmoothText";
 import { SpeakButton } from "../components/SpeakButton";
 import { SessionBar, type BarState } from "../components/SessionBar";
@@ -12,14 +12,13 @@ import { useNarrow, useWide } from "../lib/useMedia";
 import { CardActionsProvider, type CardEvent } from "../lib/cardActions";
 import { flash } from "../lib/focus";
 import { outOfView, useAnyOutOfView } from "../lib/useOutOfView";
-import { useDeleteSession, useEndSession, usePeople, useProfile, useSession, useSkillTitle } from "../api/queries";
-import { deferDelete } from "../lib/undo";
+import { useDeleteSession, useEndSession, useLibrary, usePeople, useProfile, useSession, useSkillTitle } from "../api/queries";
 import type { Attachment, Commitment, Goal, Message, Offer, Suggestion, Note } from "../api/types";
 import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
 import { OfferCard } from "../components/OfferCard";
 import { SuggestionCard } from "../components/SuggestionCard";
-import { Button, Card, IconAction, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
+import { Button, Card, CardTitle, IconAction, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
 import { firstSentence, formatDate, formatDayTime, textLinkClass } from "../format";
 import { AttachButton, SessionComposer } from "../session/SessionComposer";
 import { useComposer } from "../session/useComposer";
@@ -50,6 +49,7 @@ export default function SessionPage() {
   // Ended while on the page: the note goes after the conversation, where the user is looking.
   const [justEnded, setJustEnded] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const del = useDeleteSession();
 
   const messages = detail.data?.messages ?? [];
@@ -218,22 +218,13 @@ export default function SessionPage() {
               className="shrink-0"
               disabled={Boolean(pending) || closing || !messages.some((m) => m.role === "user")}
               aria-expanded={confirmEnd}
-              onClick={() => setConfirmEnd(!confirmEnd)}
+              onClick={() => (setConfirmEnd(!confirmEnd), setConfirmDelete(false))}
             >
               {closing ? "Writing note…" : "End"}
             </Button>
           ) : null}
-          {/* An icon, so End reads as the main action; deleting offers undo instead of asking first. */}
-          <IconAction
-            icon="trash"
-            boxed
-            label="Delete session"
-            disabled={closing}
-            onClick={() => {
-              deferDelete(`Deleted "${session.title || "Session"}"`, [`session:${id}`], () => del.mutate(id));
-              navigate("/sessions");
-            }}
-          />
+          {/* An icon, so End reads as the main action; deleting asks first, in a red card unlike End's. */}
+          <IconAction icon="trash" boxed label="Delete session" disabled={closing} onClick={() => (setConfirmDelete(!confirmDelete), setConfirmEnd(false))} />
           {confirmEnd && !closing && !ended && (
             <Card className="basis-full space-y-2">
               <p className="text-sm">End this session? Eddy will write the session note, and you can't add to it afterwards.</p>
@@ -241,6 +232,23 @@ export default function SessionPage() {
                 <Button onClick={() => end.mutate(undefined, { onSuccess: () => (setJustEnded(true), setConfirmEnd(false)) })}>End and write the note</Button>
                 <Button variant="ghost" onClick={() => setConfirmEnd(false)}>
                   Keep talking
+                </Button>
+              </div>
+            </Card>
+          )}
+          {confirmDelete && !closing && (
+            <Card className="basis-full space-y-2 border-danger!">
+              <CardTitle className="flex items-center gap-2 text-danger!">
+                <Icon name="trash" className="h-4 w-4" />
+                Delete this session?
+              </CardTitle>
+              <p className="text-sm">Its messages and note are erased for good.{!ended && " To keep them, use End instead."}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="danger" onClick={() => (del.mutate(id), navigate("/sessions"))}>
+                  Delete session
+                </Button>
+                <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
+                  Cancel
                 </Button>
               </div>
             </Card>
@@ -605,9 +613,36 @@ function Bubble({
   );
 }
 
-/** What a tool did during a reply ("Found skills: …"), between the text before and after it. */
+/** Tool lines that name library entries by title, after this prefix. */
+const LIBRARY_NOTE = /^(Found in|Read from) the library: /;
+
+/** What a tool did during a reply ("Found in the library: …"), between the text before and after it. Library titles link to their entries. */
 function ToolLine({ text }: { text: string }) {
-  return <p className="pl-1 text-xs text-muted">{text}</p>;
+  const lib = useLibrary();
+  const prefix = LIBRARY_NOTE.exec(text)?.[0];
+  if (!prefix || !lib.data) return <p className="pl-1 text-xs text-muted">{text}</p>;
+  // Longest titles first, so one title inside another links the longer one.
+  const entries = [...lib.data].sort((a, b) => b.title.length - a.title.length);
+  const parts: ReactNode[] = [prefix];
+  let rest = text.slice(prefix.length);
+  while (rest) {
+    const at = entries
+      .map((e) => ({ e, i: rest.indexOf(e.title) }))
+      .filter((m) => m.i >= 0)
+      .sort((a, b) => a.i - b.i)[0];
+    if (!at) {
+      parts.push(rest);
+      break;
+    }
+    if (at.i > 0) parts.push(rest.slice(0, at.i));
+    parts.push(
+      <Link key={parts.length} to={`/library/${at.e.slug}`} className={textLinkClass}>
+        {at.e.title}
+      </Link>,
+    );
+    rest = rest.slice(at.i + at.e.title.length);
+  }
+  return <p className="pl-1 text-xs text-muted">{parts}</p>;
 }
 
 /** The streaming reply cut at each tool line, in the order they came. */
