@@ -3,9 +3,9 @@
 //////////
 // source: library.go
 /*
-Package library loads the curated skill library: one Markdown file per skill
-with YAML front-matter. The files ship the built-in skills; the database adds authored
-ones and may override (edit) or retire any skill by slug.
+Package library loads the skill library: one Markdown file per skill with YAML
+front-matter. Files the user loads are the built-in skills (the repo ships none); the
+database adds authored ones and may override (edit) or retire any skill by slug.
 */
 
 export interface Source {
