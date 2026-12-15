@@ -142,11 +142,12 @@ export default function TryingPage() {
   );
 }
 
-/** A goal and what's being tried toward it; on a phone it starts as a one-line header so the page stays scannable. */
+/** A goal and what's being tried toward it; on a phone it starts as a one-line header so the page stays scannable, unless something in it is due this week. */
 function GoalSection({ goal, active, closed, focused }: { goal: Goal; active: Commitment[]; closed: Commitment[]; focused: number | null }) {
   const narrow = useNarrow();
   const [open, setOpen] = useState<boolean | null>(null);
-  if (!(open ?? (!narrow || active.some((c) => c.id === focused))))
+  // Opens by itself when it holds the linked commitment or something due this week.
+  if (!(open ?? (!narrow || active.some((c) => c.id === focused || dueThisWeek(c)))))
     return (
       <button type="button" aria-expanded={false} onClick={() => setOpen(true)} className="block w-full text-left">
         <Card className={`flex items-center justify-between gap-3 hover:border-water ${active.some((c) => dueState(c) === "overdue") ? OVERDUE_EDGE : ""}`}>
