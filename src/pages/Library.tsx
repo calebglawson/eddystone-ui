@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StartLibrary } from "../components/StartLibrary";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   useCommitments,
@@ -97,21 +98,26 @@ export default function LibraryPage() {
 
   return (
     <div className="space-y-4">
-      <PageTitle subtitle="Established skills, and the ideas behind them, from approaches like ACT, DBT and NVC, each citing its source. Eddy draws on these in sessions.">
+      <PageTitle subtitle="Skills, and the ideas behind them, drafted from books you add, each citing its source. Eddy draws on these in sessions.">
         Library
       </PageTitle>
       <DraftsWaiting />
-      <Link to="/library/drafts" className={buttonClass("ghost")}>
-        Add a book
-      </Link>
-      <input
-        aria-label="Search skills"
-        type="search"
-        className={inputClass}
-        placeholder={`Search ${skills.length} skills and ideas by name, situation or tag`}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      <StartLibrary />
+      {skills.length > 0 && (
+        <Link to="/library/drafts" className={buttonClass("ghost")}>
+          Add a book
+        </Link>
+      )}
+      {skills.length > 0 && (
+        <input
+          aria-label="Search skills"
+          type="search"
+          className={inputClass}
+          placeholder={`Search ${skills.length} skills and ideas by name, situation or tag`}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      )}
       <Status loading={lib.isLoading} error={lib.error} />
       <div className="-mx-(--gutter) flex gap-1.5 overflow-x-auto px-(--gutter) pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
         {tried.size > 0 && chip(`Tried (${tried.size})`, list === "tried", toggle("tried"))}
@@ -126,7 +132,7 @@ export default function LibraryPage() {
           </Chip>
         )}
       </div>
-      {lib.data && shown.length === 0 && <p className="text-sm text-muted">No skills match.</p>}
+      {lib.data && skills.length > 0 && shown.length === 0 && <p className="text-sm text-muted">No skills match.</p>}
       {list ? (
         <div className="space-y-2">
           {list === "used" && (

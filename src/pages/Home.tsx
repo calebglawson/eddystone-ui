@@ -5,6 +5,7 @@ import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
 import { SuggestionCard } from "../components/SuggestionCard";
 import { SessionRow } from "../components/SessionRow";
+import { StartLibrary } from "../components/StartLibrary";
 import { Button, Card, PageTitle, SectionHead, Status } from "../components/ui";
 import { byDue, dueState, formatDateTime, overdueEdge, listCardClass } from "../format";
 import { DueBadge } from "../components/Due";
@@ -65,6 +66,9 @@ export default function Home() {
             </div>
           )}
           <Status error={create.error} />
+          <div className="mt-4 empty:hidden">
+            <StartLibrary hideOnceStarted />
+          </div>
           {noZone && (
             <p className="mt-4 text-sm text-muted">
               <Link to="/you/settings" className="text-water underline">
