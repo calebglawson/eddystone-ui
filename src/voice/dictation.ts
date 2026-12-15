@@ -101,6 +101,9 @@ async function open(mode: "once" | "handsfree", owner: string, onText: (text: st
   const mine = ++generation;
   await shutdown();
   if (mine !== generation) return;
+  // Opening the mic switches a phone to call audio, which silences a clip already playing (often the
+  // greeting, when the speech detector loads slowly): pause Eddy until the mic is live, then carry on.
+  hold();
   deliver = onText;
   set({ phase: "starting", mode, owner, error: null, startedAt: null });
   try {
@@ -138,10 +141,11 @@ async function open(mode: "once" | "handsfree", owner: string, onText: (text: st
     });
     if (mine !== generation) {
       await created.destroy();
-      return;
+      return; // the newer open holds and unholds for itself
     }
     vad = created;
     await created.start();
+    unhold();
     set({ phase: "listening" });
     if (mode === "once") {
       timers.push(
@@ -154,6 +158,7 @@ async function open(mode: "once" | "handsfree", owner: string, onText: (text: st
       );
     }
   } catch (e) {
+    if (mine === generation) unhold();
     const denied = e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError");
     fail(
       denied ? "Microphone access was blocked. Allow it in your browser's site settings." : e instanceof Error ? e.message : "Couldn't start the microphone",
