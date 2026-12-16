@@ -63,7 +63,7 @@ export function IdentityFields({ draft, onDraft }: { draft: Identity; onDraft: (
   const save = useSaveIdentity();
   const set = (k: keyof Identity) => (e: React.ChangeEvent<HTMLInputElement>) => onDraft({ ...draft, [k]: e.target.value });
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {field("Name", <input className={inputClass} value={draft.name} onChange={set("name")} />)}
       {field(
         "Said like",
@@ -100,7 +100,7 @@ function PersonForm({ person, onDone }: { person: PersonInput & { id?: number };
   const set = (k: keyof PersonInput) => (e: React.ChangeEvent<HTMLInputElement>) => setP({ ...p, [k]: e.target.value });
   return (
     <Card className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {field("Name", <input className={inputClass} value={p.name} onChange={set("name")} />, "as you spell it")}
         {field(
           "Said like",

@@ -239,7 +239,7 @@ function CommitmentForm({ goalId, onClose }: { goalId?: number; onClose: () => v
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <div className="text-xs text-muted">
           Due
           <DateTimeInput className="mt-1" day={due} time={dueTime} onDay={setDue} onTime={setDueTime} dayLabel="Due" />

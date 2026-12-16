@@ -115,7 +115,7 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: Suggestion }) {
     <Card waiting>
       <CardTitle>{heading}</CardTitle>
       {editing ? (
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {FIELDS[kind].map(([k, l]) => (
             <label key={k} className={`text-xs text-muted ${k === "notes" ? "sm:col-span-2" : ""}`}>
               {label(k, l)}

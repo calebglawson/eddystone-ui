@@ -23,7 +23,7 @@ export default function CheckInsPage() {
       <p className="text-sm text-muted">Questionnaires you take on a schedule, and how the scores change.</p>
       <Status loading={questionnaires.isLoading} error={questionnaires.error} />
       {taken.length > 0 && (
-        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {taken.map((i) => (
             <li key={i.code}>
               <CheckIn questionnaire={i} />

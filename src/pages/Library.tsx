@@ -336,7 +336,7 @@ function SkillEditor({ skill, onDone }: { skill: Skill; onDone: () => void }) {
     <article className="space-y-3">
       <PageTitle>Edit {skill.title}</PageTitle>
       {!skill.authored && <p className="text-sm text-muted">This is a built-in skill. Your edit is kept separately; Restore original undoes it.</p>}
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <textarea className={`${inputClass} min-h-96 font-mono text-base sm:text-xs`} value={value} onChange={(e) => setText(e.target.value)} />
         <div className="rounded-lg bg-card p-3 text-sm">
           <p className="font-medium">{parsed.title}</p>

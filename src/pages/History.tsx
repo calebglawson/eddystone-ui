@@ -43,7 +43,7 @@ export default function HistoryPage() {
   return (
     <div className="space-y-8">
       <p className="text-sm text-muted">Each import is summarized once; Eddy looks up the details when they're relevant.</p>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card className="space-y-3">
           <SectionHead title="Record a call" />
           <p className="text-sm text-muted">

@@ -42,7 +42,7 @@ export default function Home() {
   const overdue = trying.filter((c) => dueState(c) === "overdue").length;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-12">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-12">
       <div className="space-y-8">
         <section>
           <PageTitle subtitle="Talk through a situation, a feeling, or several tangled things at once.">What's on your mind?</PageTitle>
