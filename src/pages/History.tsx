@@ -105,7 +105,7 @@ export default function HistoryPage() {
                           <>
                             <span className="text-muted">Recording interrupted</span>
                             <Button variant="ghost" disabled={finish.isPending} onClick={() => finish.mutate(d.id)}>
-                              Finish
+                              {finish.isPending && finish.variables === d.id ? "Sending…" : "Finish"}
                             </Button>
                           </>
                         ))}

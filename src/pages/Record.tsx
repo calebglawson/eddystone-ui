@@ -6,7 +6,7 @@ import { BackLink, Button, Card, PageTitle } from "../components/ui";
 import { ConsentCheckbox } from "../components/Consent";
 import { inputClass, localToday } from "../format";
 import { useRecorder, useVoiceStatus } from "../voice/hooks";
-import { resetRecorder, startRecording, stopRecording } from "../voice/recorder";
+import { dismissExpired, resetRecorder, resumeRecording, startRecording, stopRecording } from "../voice/recorder";
 
 const labelKey = "eddystone.recording.other-label";
 
@@ -22,6 +22,7 @@ export default function RecordPage() {
   const [consent, setConsent] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const active = rec.phase === "recording" || rec.phase === "finishing";
+  const waiting = `${rec.backlog} ${rec.backlog === 1 ? "clip" : "clips"}`;
 
   useEffect(() => {
     if (!active) return;
@@ -34,6 +35,11 @@ export default function RecordPage() {
     setConsent(false);
     localStorage.setItem(labelKey, other);
     void startRecording({ title, otherLabel: other, occurredOn: localToday() });
+  };
+  const resume = () => {
+    if (!consent) return;
+    setConsent(false);
+    void resumeRecording();
   };
   const stop = async () => {
     const id = await stopRecording();
@@ -55,7 +61,36 @@ export default function RecordPage() {
         <PageTitle>Record a call</PageTitle>
       </div>
 
-      {!active && rec.phase !== "starting" ? (
+      {rec.expired > 0 && (
+        <p className="text-sm text-danger">
+          {rec.expired} unsent {rec.expired === 1 ? "clip" : "clips"} older than a day {rec.expired === 1 ? "was" : "were"} deleted from this device.{" "}
+          <Button variant="link" onClick={dismissExpired}>
+            Dismiss
+          </Button>
+        </p>
+      )}
+
+      {rec.phase === "interrupted" ? (
+        <Card className="space-y-3">
+          <p className="text-sm font-medium">Recording interrupted</p>
+          <p className="text-xs text-muted">
+            {rec.backlog > 0
+              ? `${waiting} saved on this device, waiting to transcribe${rec.offline ? " (can't reach the server, retrying)" : "…"}`
+              : "Everything said so far is transcribed."}{" "}
+            Resume to keep adding to the same transcript, or finish to save it.
+          </p>
+          <ConsentCheckbox checked={consent} onChange={setConsent} />
+          <div className="flex gap-2">
+            <Button onClick={resume} disabled={!consent}>
+              Resume recording
+            </Button>
+            <Button variant="ghost" onClick={() => void stop()}>
+              Finish & save
+            </Button>
+          </div>
+          {rec.error && <p className="text-sm text-danger">{rec.error}</p>}
+        </Card>
+      ) : !active && rec.phase !== "starting" ? (
         <Card className="space-y-3">
           <ol className="list-decimal space-y-1 pl-5 text-sm">
             <li>Open your call in another Chrome or Edge tab and put on headphones.</li>
@@ -63,7 +98,8 @@ export default function RecordPage() {
             <li>Keep this tab open during the call. Click Stop & save when you're done.</li>
           </ol>
           <p className="text-xs text-muted">
-            Your voice comes from the mic, theirs from the shared tab. Speech is transcribed as you go; audio is never stored.
+            Your voice comes from the mic, theirs from the shared tab. Speech is transcribed as you go. Audio waits on this device only until it's transcribed
+            (a day at most), and the server never keeps it.
           </p>
           <label className="block text-xs text-muted">
             Title
@@ -102,9 +138,13 @@ export default function RecordPage() {
               <p className="text-xs text-muted">
                 {rec.segments.length} lines transcribed
                 {rec.backlog > 0 && ` · ${rec.backlog} waiting to transcribe`}
+                {rec.offline && " · can't reach the server, audio is saved on this device and will send when it's back"}
               </p>
               {rec.phase === "finishing" ? (
-                <p className="text-sm">{rec.backlog > 0 ? `Saving ${rec.backlog} remaining…` : "Saving…"}</p>
+                <p className="text-sm">
+                  {rec.backlog > 0 ? `Saving ${rec.backlog} remaining…` : "Saving…"}
+                  {rec.offline && " You can close this tab; it finishes next time you open Eddystone."}
+                </p>
               ) : (
                 <Button onClick={() => void stop()}>Stop & save</Button>
               )}

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, ApiError, finishRecording } from "./client";
+import { api, ApiError } from "./client";
+import { finishStored } from "../voice/recorder";
 import type {
   AppInfo,
   AuthState,
@@ -412,7 +413,8 @@ export const useDocument = (id: number) =>
 
 export const useUploadDocuments = () => useInvalidating((form: FormData) => api.upload<Doc[]>("/documents", form), [keys.documents]);
 
-export const useFinishRecording = () => useInvalidating(finishRecording, [keys.documents]);
+/** Sends any audio this browser still holds for the recording, then finishes it. */
+export const useFinishRecording = () => useInvalidating(finishStored, [keys.documents]);
 
 export function useResummarize() {
   const qc = useQueryClient();

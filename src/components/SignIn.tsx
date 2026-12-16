@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, SIGNED_OUT } from "../api/client";
 import { keys, useAuth } from "../api/queries";
 import { inputClass, linkClass } from "../format";
+import { clearRecordings } from "../voice/recorder";
 import { SafetyPage } from "./Notice";
 import { Button, Card, PageTitle, SectionHead, Status } from "./ui";
 
@@ -174,6 +175,7 @@ function SignOut() {
       return;
     }
     for (const key of Object.keys(localStorage)) if (LOCAL_TEXT.some((p) => key.startsWith(p))) localStorage.removeItem(key);
+    await clearRecordings(); // unsent call audio, other people's voices included
     location.replace("/");
   }
   return (
