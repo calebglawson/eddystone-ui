@@ -73,11 +73,15 @@ export const streamMessage = (sessionId: number, text: string, voice: boolean, s
   streamPost(`/api/sessions/${sessionId}/messages`, { text, voice, document_ids: documentIds }, signal);
 
 /** Adds words said mid-reply to the reply running now; false when none is running to join (send them as a message). */
-export async function joinReply(sessionId: number, text: string): Promise<boolean> {
+/**
+ * Adds words to the reply being written. retract: none of the reply has been heard yet, so its text
+ * so far is taken back and Eddy answers after the words.
+ */
+export async function joinReply(sessionId: number, text: string, retract: boolean): Promise<boolean> {
   const res = await fetch(`/api/sessions/${sessionId}/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, join: true }),
+    body: JSON.stringify({ text, join: true, retract }),
   });
   if (res.status === 409) return false;
   if (!res.ok) throw await toApiError(res);

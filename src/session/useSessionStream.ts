@@ -131,6 +131,8 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
   const unheardRef = useRef<{ text: string; unheard: () => boolean } | null>(null);
   // Counts replies set up to be spoken, so a late start can't take the voice from a newer one.
   const speechGen = useRef(0);
+  // The reply in progress's speech, so words said over it know whether any of it was heard.
+  const speechRef = useRef<{ begun(): boolean } | null>(null);
   // Card actions wait a moment, so several taps get one reply, and for any reply in progress.
   const cardQueue = useRef<CardEvent[]>([]);
   const cardTimer = useRef<number | undefined>(undefined);
@@ -194,8 +196,11 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
   }
 
   // A reply that can't take the words (a greeting, or one just finishing) gets them as the next message.
+  // Before a word of the reply is read aloud, the words take its place: its text so far is taken back
+  // and Eddy answers after them.
   async function joinOrQueue(t: string) {
-    if (await joinReply(id, t).catch(() => false)) return;
+    const retract = spoken() && !(speechRef.current?.begun() ?? true);
+    if (await joinReply(id, t, retract).catch(() => false)) return;
     queuedRef.current = queuedRef.current ? `${queuedRef.current} ${t}` : t;
     if (!pendingRef.current) sendQueued();
   }
@@ -233,6 +238,7 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
     const ctrl = new AbortController();
     abortRef.current = { ctrl, text };
     const speech = speechFor(interruptedAt);
+    speechRef.current = speech;
     const p = await follow(() => streamMessage(id, text, spoken(), ctrl.signal, documentIds), emptyPending(text), ctrl, speech);
     if (abortRef.current?.ctrl === ctrl) abortRef.current = null;
     if (ctrl.signal.aborted) {
@@ -376,6 +382,10 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
         stopWaiting();
         if (started) stopSpeakingReply(key);
       },
+      /** Whether reading the reply aloud has begun. */
+      begun() {
+        return started;
+      },
       /** Whether the reply finished without a word read aloud because the user talked over it. */
       unheard() {
         return !started && spoken() && bargeIns.get() !== interruptedAt && said.trim() !== "";
@@ -441,6 +451,7 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
     // No user text: interrupting just stops it, and nothing was stored to discard.
     abortRef.current = { ctrl: c, text: "" };
     const speech = speechFor(interruptedAt);
+    speechRef.current = speech;
     const p = await follow(open, emptyPending(), c, speech);
     if (abortRef.current?.ctrl === c) abortRef.current = null;
     if (c.signal.aborted || p.error) speech.cancel();
