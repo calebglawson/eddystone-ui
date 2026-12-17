@@ -1,6 +1,8 @@
 import { DictatedTextarea, DictationButton } from "../components/Dictation";
 import { Icon } from "../components/icons";
 import { Status } from "../components/ui";
+import { HeardFixPrompt } from "./HeardFixPrompt";
+import { useHeardFixes } from "./useHeardFixes";
 import type { Composer } from "./useComposer";
 
 const MAX_ATTACHMENTS = 4;
@@ -54,9 +56,17 @@ export function SessionComposer({
   busy: boolean;
   onSend: () => void;
 }) {
-  const { draft, setDraft, attached, setAttached, upload, append } = composer;
+  const { draft, setDraft, attached, setAttached, upload, append, dictatedRef } = composer;
+  const fixes = useHeardFixes();
+  const send = () => {
+    if (busy || (!draft.trim() && attached.length === 0)) return;
+    fixes.check(dictatedRef.current, draft);
+    dictatedRef.current = [];
+    onSend();
+  };
   return (
     <>
+      {fixes.offer && <HeardFixPrompt offer={fixes.offer} onAccept={() => fixes.accept(fixes.offer!)} onDismiss={fixes.dismiss} />}
       {attached.length > 0 && (
         <ul className="mb-2 flex flex-wrap gap-2" aria-label="Attached">
           {attached.map((f, i) => (
@@ -95,7 +105,7 @@ export function SessionComposer({
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey || (enterSends() && !e.shiftKey && !e.nativeEvent.isComposing))) {
                 e.preventDefault();
-                onSend();
+                send();
               }
             }}
           />
@@ -108,7 +118,7 @@ export function SessionComposer({
             aria-label="Send"
             title="Send"
             disabled={(!draft.trim() && attached.length === 0) || busy || upload.isPending}
-            onClick={onSend}
+            onClick={send}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-water text-on-water hover:opacity-90 disabled:opacity-40"
           >
             <Icon name="send" />

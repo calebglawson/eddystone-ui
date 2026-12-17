@@ -32,6 +32,9 @@ const NO_SPEECH_MS = 10000;
 // Shorter sounds are dropped as noise; a quick "no" or "yes" is about 250-400 ms. Speech this long also interrupts Eddy.
 const MIN_SPEECH_MS = 200;
 const NOTICE_MS = 4000;
+// Of the silence that ends an utterance, how much is sent: Whisper invents words ("Thank you.",
+// "Yeah.") from trailing room noise, and the detector judged none of it speech.
+const KEEP_TAIL_MS = 300;
 
 let vad: MicVAD | null = null;
 let deliver: ((text: string) => void) | null = null;
@@ -39,6 +42,8 @@ let timers: ReturnType<typeof setTimeout>[] = [];
 // Each open() or cancel() bumps this, so a slow open that lost the race destroys its own mic instead of leaking it.
 let generation = 0;
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+// Set when we stop the mic mid-speech: that audio ends on speech, not on SILENCE_MS of quiet.
+let stoppedEarly = false;
 // Increments when the user really starts speaking (not on noise the VAD later discards),
 // so a reply that was about to be read aloud can tell it was interrupted.
 export const bargeIns = store(0);
@@ -65,8 +70,18 @@ function fail(message: string) {
   set({ phase: "error", error: message, startedAt: null, notice: null });
 }
 
-async function handleSpeech(audio: Float32Array) {
+/** Drops the silence the detector waited through before ending an utterance, keeping KEEP_TAIL_MS. */
+export function trimTail(audio: Float32Array, endedOnSilence: boolean, sampleRate = 16000): Float32Array {
+  if (!endedOnSilence) return audio;
+  const cut = Math.floor(((SILENCE_MS - KEEP_TAIL_MS) * sampleRate) / 1000);
+  // Ending on silence means the last SILENCE_MS held no speech, so this never cuts words.
+  return audio.length > cut ? audio.subarray(0, audio.length - cut) : audio;
+}
+
+async function handleSpeech(raw: Float32Array) {
   clearTimers();
+  const audio = trimTail(raw, !stoppedEarly);
+  stoppedEarly = false;
   markHeard(SILENCE_MS);
   // The mic may be paused or reopened while this transcribes; then its result and state are stale.
   const mine = generation;
@@ -118,13 +133,19 @@ async function open(mode: "once" | "handsfree", owner: string, onText: (text: st
       preSpeechPadMs: 300,
       submitUserSpeechOnPause: true,
       onSpeechStart: () => {
+        stoppedEarly = false;
         // On headphones, hold Eddy's voice the moment the user starts to speak: a real
         // interruption stops it below, a false start lets it carry on.
         if (onHeadphones()) hold();
         clearTimers();
         clearTimeout(noticeTimer);
         set({ phase: "recording", startedAt: Date.now(), notice: null });
-        timers.push(setTimeout(() => void vad?.pause(), MAX_MS));
+        timers.push(
+          setTimeout(() => {
+            stoppedEarly = true;
+            void vad?.pause();
+          }, MAX_MS),
+        );
       },
       // Fires once speech has lasted minSpeechMs: the user is really talking, so stop anything Eddy is saying.
       onSpeechRealStart: () => {
@@ -175,8 +196,10 @@ export function startOnce(owner: string, onText: (text: string) => void) {
 
 /** Ends the current recording early and transcribes what was said so far. */
 export function finishNow() {
-  if (dictationState.get().phase === "recording") void vad?.pause();
-  else cancel();
+  if (dictationState.get().phase === "recording") {
+    stoppedEarly = true;
+    void vad?.pause();
+  } else cancel();
 }
 
 /** Esc or toggling off: discard the recording and release the microphone. */

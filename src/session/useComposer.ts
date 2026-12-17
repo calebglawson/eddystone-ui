@@ -15,8 +15,13 @@ export function useComposer(id: number) {
     if (draft) localStorage.setItem(draftKey(id), draft);
     else localStorage.removeItem(draftKey(id));
   }, [id, draft]);
-  const append = (t: string) => setDraft((d) => insertAt(d, t, null));
-  return { draft, setDraft, draftRef, attached, setAttached, upload, append };
+  // What dictation put in the draft, to spot words the user corrects before sending (lib/heard).
+  const dictatedRef = useRef<string[]>([]);
+  const append = (t: string) => {
+    dictatedRef.current.push(t);
+    setDraft((d) => insertAt(d, t, null));
+  };
+  return { draft, setDraft, draftRef, attached, setAttached, upload, append, dictatedRef };
 }
 
 export type Composer = ReturnType<typeof useComposer>;
