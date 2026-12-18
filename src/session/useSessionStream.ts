@@ -8,7 +8,7 @@ import { usePrefs } from "../lib/settings";
 import { insertAt } from "../lib/text";
 import { localToday } from "../format";
 import { readAloudVoice } from "../voice/prefs";
-import { bargeIns, dictationState, interruptions } from "../voice/dictation";
+import { bargeIns, dictationState, interruptions, quiet } from "../voice/dictation";
 import { useVoiceStatus } from "../voice/hooks";
 import { begin, end as endSpeech, flush as flushSpeech, playedMs, playerState, push, stopSpeaking, stopSpeakingReply } from "../voice/player";
 import { markFirstText } from "../voice/timing";
@@ -132,7 +132,9 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
   // Counts replies set up to be spoken, so a late start can't take the voice from a newer one.
   const speechGen = useRef(0);
   // The reply in progress's speech, so words said over it know whether any of it was heard.
-  const speechRef = useRef<{ begun(): boolean } | null>(null);
+  const speechRef = useRef<{ begun(): boolean; silence(): void } | null>(null);
+  // A reply discard waiting on the words that interrupted it: a voice command keeps the reply (see settleInterruption).
+  const interruptedRef = useRef<string | null>(null);
   // Card actions wait a moment, so several taps get one reply, and for any reply in progress.
   const cardQueue = useRef<CardEvent[]>([]);
   const cardTimer = useRef<number | undefined>(undefined);
@@ -146,6 +148,7 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
   // discards it as if unsaid; later, talking only stops the audio and the reply is kept, so an exclamation
   // can't erase something already mostly heard. A reply that finished unheard because the user was talking
   // is discarded when their words go out (see dropUnheard), so Eddy answers everything they said at once.
+  // The discard waits until the words are transcribed: a voice command ("Eddy, pause") keeps the reply.
   useEffect(() => {
     const unsubscribe = interruptions.subscribe(() => {
       if (abortRef.current) return;
@@ -154,10 +157,36 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
       if (!reading || playedMs() >= KEEP_REPLY_AFTER_MS) return;
       const text = lastUserTextRef.current;
       if (!text) return;
-      discardingRef.current = postDiscard(id, text, false).then(() => qc.invalidateQueries({ queryKey: keys.session(id) }));
+      interruptedRef.current = text;
+    });
+    // Words that came to nothing (no text, a failed transcription, dictation in Type mode) settle it too.
+    const unsettle = dictationState.subscribe(() => {
+      if (!["recording", "transcribing", "starting"].includes(dictationState.get().phase)) settleInterruption(true);
+    });
+    return () => {
+      unsubscribe();
+      unsettle();
+      interruptedRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, qc]);
+
+  /** The words that interrupted a reply are in: discard it if they go out to Eddy, keep it if they were a command. */
+  function settleInterruption(discard: boolean) {
+    const text = interruptedRef.current;
+    interruptedRef.current = null;
+    if (discard && text) discardingRef.current = postDiscard(id, text, false).then(() => qc.invalidateQueries({ queryKey: keys.session(id) }));
+  }
+
+  // Paused by voice: what Eddy is saying stops, and the reply in progress isn't read aloud later either.
+  useEffect(() => {
+    const unsubscribe = quiet.subscribe(() => {
+      if (!quiet.get()) return;
+      speechRef.current?.silence();
+      stopSpeaking();
     });
     return () => void unsubscribe();
-  }, [id, qc]);
+  }, []);
 
   // Leaving the session (or switching to another) stops Eddy's voice. The reply goes on being written on the server and is there on return.
   useEffect(
@@ -338,11 +367,14 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
     const gen = ++speechGen.current;
     let key = `reply-${Date.now()}`;
     let started = false;
+    // Paused by voice while this reply was going: it's never read aloud (resuming replays nothing).
+    let muted = false;
     let said = "";
     let waiting: (() => void) | null = null;
     const talking = () => ["recording", "transcribing"].includes(dictationState.get().phase);
     const start = () => {
-      if (!started && spoken() && !talking() && bargeIns.get() === interruptedAt) {
+      if (quiet.get()) muted = true;
+      if (!started && !muted && spoken() && !talking() && bargeIns.get() === interruptedAt) {
         begin(key, readAloudVoice(voice.data!.default_voice));
         started = true;
         if (said) push(key, said);
@@ -369,7 +401,7 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
       finish() {
         start();
         if (started) return endSpeech(key);
-        if (!spoken() || bargeIns.get() !== interruptedAt || !said) return;
+        if (muted || !spoken() || bargeIns.get() !== interruptedAt || !said) return;
         waiting = dictationState.subscribe(() => {
           if (talking()) return;
           stopWaiting();
@@ -382,13 +414,19 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
         stopWaiting();
         if (started) stopSpeakingReply(key);
       },
+      /** Paused: stop reading this reply aloud and never start again. */
+      silence() {
+        muted = true;
+        stopWaiting();
+        if (started) stopSpeakingReply(key);
+      },
       /** Whether reading the reply aloud has begun. */
       begun() {
         return started;
       },
       /** Whether the reply finished without a word read aloud because the user talked over it. */
       unheard() {
-        return !started && spoken() && bargeIns.get() !== interruptedAt && said.trim() !== "";
+        return !started && !muted && spoken() && bargeIns.get() !== interruptedAt && said.trim() !== "";
       },
       /**
        * Words joined the reply. Once some of it was heard, what comes next is a new spoken reply;
@@ -481,5 +519,5 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
       .finally(() => setHiddenFrom(null));
   }
 
-  return { pending, hiddenFrom, liveContext, send, heard, tellCard, undo };
+  return { pending, hiddenFrom, liveContext, send, heard, tellCard, undo, settleInterruption };
 }

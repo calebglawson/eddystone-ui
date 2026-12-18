@@ -30,3 +30,6 @@ export const readAloudOn = () => localStorage.getItem(READ_ALOUD_KEY) !== "0";
 // On headphones it can't, so any speech interrupts. Default off: most people use speakers.
 export const HEADPHONES_KEY = "eddystone.headphones";
 export const onHeadphones = () => localStorage.getItem(HEADPHONES_KEY) === "1";
+
+// Set once the user has dismissed the tip that lists the voice commands.
+export const COMMANDS_TIP_KEY = "eddystone.voicecommandstip";

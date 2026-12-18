@@ -4,6 +4,8 @@ import { play, stopSpeaking } from "../voice/player";
 import { VOICE_SAMPLE, voiceLabel } from "../voice/labels";
 import { defaultVoiceMode } from "../voice/prefs";
 import { usePrefs, useUpdateSettings } from "../lib/settings";
+import { useProfile } from "../api/queries";
+import { commandPhrases } from "../voice/commands";
 import { Button, Segmented, SwitchRow } from "./ui";
 import { inputClass } from "../format";
 
@@ -13,6 +15,7 @@ export function VoiceControls({ status, showMode = true }: { status: VoiceStatus
   const update = useUpdateSettings();
   const voices = useVoices(status.speech && prefs.readAloud);
   const mode = prefs.voiceMode ?? defaultVoiceMode(status);
+  const phrases = commandPhrases(useProfile().data?.assistant_name || "Eddy");
   return (
     <div className="flex flex-col gap-2">
       {status.dictation && showMode && (
@@ -32,6 +35,11 @@ export function VoiceControls({ status, showMode = true }: { status: VoiceStatus
               : "Type, or tap Dictate to speak a message. Switch any time from the session bar; the next session starts the way you left the last one."}
           </span>
         </div>
+      )}
+      {status.dictation && mode === "talk" && (
+        <p className="text-xs text-muted">
+          {`Voice commands in Talk: “${phrases.pause}” stops listening and speaking until “${phrases.resume}”. “${phrases.end}” asks to end, and “${phrases.confirmEnd}” confirms. Say each on its own.`}
+        </p>
       )}
       {status.speech && <SwitchRow label="Read replies aloud" checked={prefs.readAloud} onChange={(v) => update.mutate({ read_aloud: v })} />}
       {/* Only matters when the mic listens while a reply is read aloud; the setting is kept either way. */}
