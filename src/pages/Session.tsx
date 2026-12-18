@@ -24,8 +24,6 @@ import { AttachButton, SessionComposer } from "../session/SessionComposer";
 import { useComposer } from "../session/useComposer";
 import { useSessionStream, type Pending } from "../session/useSessionStream";
 import { useSessionVoice } from "../session/useSessionVoice";
-import { commandPhrases } from "../voice/commands";
-import { COMMANDS_TIP_KEY } from "../voice/prefs";
 
 // A pause this long between exchanges gets a time divider in the transcript.
 const DIVIDER_GAP_MS = 10 * 60_000;
@@ -62,21 +60,7 @@ export default function SessionPage() {
   const composer = useComposer(id);
   const stream = useSessionStream(id, detail.data, composer);
   const { pending, hiddenFrom, liveContext } = stream;
-  const canEnd = !pending && !closing && messages.some((m) => m.role === "user");
-  const endSession = () => end.mutate(undefined, { onSuccess: () => (setJustEnded(true), setConfirmEnd(false)) });
-  const voice = useSessionVoice({
-    ended,
-    onSpoken: stream.heard,
-    onDictated: composer.append,
-    assistantName,
-    canEnd,
-    onEnd: endSession,
-    settleInterruption: stream.settleInterruption,
-  });
-  const phrases = commandPhrases(assistantName);
-  // Shown once per browser, the first time the mic listens in a session.
-  const [tipSeen, setTipSeen] = useState(() => localStorage.getItem(COMMANDS_TIP_KEY) === "1");
-  const showEnd = (confirmEnd || voice.endArmed) && !closing && !ended;
+  const voice = useSessionVoice({ ended, onSpoken: stream.heard, onDictated: composer.append });
 
   // A live session takes the whole phone screen: the tab bar hides (see index.css) and the header has a back button.
   useEffect(() => {
@@ -232,32 +216,21 @@ export default function SessionPage() {
             <Button
               variant="ghost"
               className="shrink-0"
-              disabled={!canEnd}
-              aria-expanded={showEnd}
-              onClick={() => (setConfirmEnd(!showEnd), voice.disarm(), setConfirmDelete(false))}
+              disabled={Boolean(pending) || closing || !messages.some((m) => m.role === "user")}
+              aria-expanded={confirmEnd}
+              onClick={() => (setConfirmEnd(!confirmEnd), setConfirmDelete(false))}
             >
               {closing ? "Writing note…" : "End"}
             </Button>
           ) : null}
           {/* An icon, so End reads as the main action; deleting asks first, in a red card unlike End's. */}
-          <IconAction
-            icon="trash"
-            boxed
-            label="Delete session"
-            disabled={closing}
-            onClick={() => (setConfirmDelete(!confirmDelete), setConfirmEnd(false), voice.disarm())}
-          />
-          {showEnd && (
+          <IconAction icon="trash" boxed label="Delete session" disabled={closing} onClick={() => (setConfirmDelete(!confirmDelete), setConfirmEnd(false))} />
+          {confirmEnd && !closing && !ended && (
             <Card className="basis-full space-y-2">
               <p className="text-sm">End this session? Eddy will write the session note, and you can't add to it afterwards.</p>
-              {voice.endArmed ? (
-                <p className="text-sm text-muted">Or say “{phrases.confirmEnd}”. Anything else keeps the session going.</p>
-              ) : (
-                voice.micOn && <p className="text-sm text-muted">Next time you can also say “{phrases.end}”.</p>
-              )}
               <div className="flex flex-wrap gap-2">
-                <Button onClick={() => (voice.disarm(), endSession())}>End and write the note</Button>
-                <Button variant="ghost" onClick={() => (setConfirmEnd(false), voice.disarm())}>
+                <Button onClick={() => end.mutate(undefined, { onSuccess: () => (setJustEnded(true), setConfirmEnd(false)) })}>End and write the note</Button>
+                <Button variant="ghost" onClick={() => setConfirmEnd(false)}>
                   Keep talking
                 </Button>
               </div>
@@ -375,27 +348,9 @@ export default function SessionPage() {
 
             <div ref={bottom} />
 
-            {voice.paused && !closing && (
-              <Card className="flex flex-wrap items-center gap-3 bg-water-soft/50">
-                <p className="text-sm">Paused. Say “{phrases.resume}”, or</p>
-                <Button onClick={voice.resume}>Resume</Button>
-              </Card>
-            )}
-            {voice.micOn && !voice.paused && !tipSeen && !closing && (
-              <Card className="space-y-2">
-                <p className="text-sm">
-                  Voice commands: “{phrases.pause}” · “{phrases.resume}” · “{phrases.end}”. Say each on its own; inside a longer sentence it's just part of what
-                  you're saying.
-                </p>
-                <Button variant="ghost" onClick={() => (localStorage.setItem(COMMANDS_TIP_KEY, "1"), setTipSeen(true))}>
-                  Got it
-                </Button>
-              </Card>
-            )}
-
             {!ended && !closing && (
               <SessionBar
-                state={barState(dictation, player, pending, voice.paused)}
+                state={barState(dictation, player, pending)}
                 // In Talk the mic listens; in Type, Dictate in the box is the one mic button.
                 mode={voice.status?.dictation ? voice.mode : null}
                 onMode={voice.setMode}
@@ -482,10 +437,8 @@ function useFitRail(on: boolean, note: string | undefined) {
 }
 
 /** What the session is doing right now, most urgent first; null when there's nothing to show. */
-function barState(d: DictationState, p: PlayerState, pending: Pending | null, paused: boolean): BarState | null {
+function barState(d: DictationState, p: PlayerState, pending: Pending | null): BarState | null {
   const composerMic = d.owner === "composer";
-  // Paused, the mic only listens for the resume phrase: what it hears isn't news.
-  if (paused && composerMic && d.phase !== "error") return { label: "Paused", tone: "idle" };
   if (composerMic && d.phase === "recording") return { label: "Hearing you…", tone: "live" };
   if (composerMic && d.phase === "transcribing") return { label: "Transcribing…", tone: "busy" };
   if (p.phase === "playing") return { label: "Speaking", tone: "speak" };

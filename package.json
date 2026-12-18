@@ -8,7 +8,6 @@
     "dev": "node scripts/copy-vad-assets.mjs && vite",
     "build": "node scripts/copy-vad-assets.mjs && tsc -b && vite build",
     "lint": "eslint .",
-    "test": "node --test 'src/**/*.test.ts'",
     "preview": "vite preview",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

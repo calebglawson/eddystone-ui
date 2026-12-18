@@ -1,6 +1,5 @@
 import type { MicVAD } from "@ricky0123/vad-web";
 import { encodeWav } from "../lib/wav";
-import { PAUSED_MAX_MS, shouldTranscribe } from "./commandRouter";
 import { transcribe } from "./api";
 import { hold, playerState, stopSpeaking, unhold } from "./player";
 import { onHeadphones } from "./prefs";
@@ -50,10 +49,6 @@ let stoppedEarly = false;
 export const bargeIns = store(0);
 // Increments only on real speech (not on Space, clicks or cancel): an interruption that discards the reply.
 export const interruptions = store(0);
-// Eddy is paused by a voice command: the mic listens only for the resume phrase. Talking then stops
-// nothing and interrupts nothing, and clips too long to be a command aren't transcribed.
-export const quiet = store(false);
-export const setQuiet = (on: boolean) => quiet.set(on);
 
 const set = (patch: Partial<DictationState>) => dictationState.set({ ...dictationState.get(), ...patch });
 const clearTimers = () => {
@@ -87,10 +82,6 @@ async function handleSpeech(raw: Float32Array) {
   clearTimers();
   const audio = trimTail(raw, !stoppedEarly);
   stoppedEarly = false;
-  if (quiet.get() && !shouldTranscribe(audio.length, 16000, PAUSED_MAX_MS)) {
-    set({ phase: "listening", startedAt: null });
-    return;
-  }
   markHeard(SILENCE_MS);
   // The mic may be paused or reopened while this transcribes; then its result and state are stale.
   const mine = generation;
@@ -145,7 +136,7 @@ async function open(mode: "once" | "handsfree", owner: string, onText: (text: st
         stoppedEarly = false;
         // On headphones, hold Eddy's voice the moment the user starts to speak: a real
         // interruption stops it below, a false start lets it carry on.
-        if (onHeadphones() && !quiet.get()) hold();
+        if (onHeadphones()) hold();
         clearTimers();
         clearTimeout(noticeTimer);
         set({ phase: "recording", startedAt: Date.now(), notice: null });
@@ -158,7 +149,6 @@ async function open(mode: "once" | "handsfree", owner: string, onText: (text: st
       },
       // Fires once speech has lasted minSpeechMs: the user is really talking, so stop anything Eddy is saying.
       onSpeechRealStart: () => {
-        if (quiet.get()) return;
         bargeIns.set(bargeIns.get() + 1);
         interruptions.set(interruptions.get() + 1);
         stopSpeaking();
