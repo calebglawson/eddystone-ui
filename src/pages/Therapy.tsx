@@ -104,7 +104,7 @@ function Item({ item: t }: { item: TherapyItem }) {
       <div className="min-w-0 flex-1 space-y-1">
         {editing !== null ? (
           <div className="space-y-2">
-            <textarea className={inputClass} rows={2} value={editing} onChange={(e) => setEditing(e.target.value)} />
+            <DictatedTextarea aria-label="Edit item" owner={`therapy-edit-${t.id}`} noDictation autoGrow rows={2} value={editing} onValue={setEditing} />
             <div className="flex flex-wrap gap-2">
               <Button
                 disabled={!editing.trim()}

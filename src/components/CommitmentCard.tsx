@@ -6,7 +6,7 @@ import { useAddPractice, useDeletePractice, useGoals, usePatchCommitment, usePra
 import type { Commitment } from "../api/types";
 import { Button, Card, IconAction, ShowMore, Status } from "./ui";
 import { ApiError } from "../api/client";
-import { daysFromNow, formatDay, inputClass, isoDay, overdueEdge, linkClass, textLinkClass } from "../format";
+import { daysFromNow, formatDay, inputClass, isoDay, overdueEdge, textLinkClass } from "../format";
 import { DueBadge } from "./Due";
 import { DateTimeInput } from "./DateTimeInput";
 
@@ -16,6 +16,9 @@ import { useCardForm } from "../lib/openForm";
 
 /** The forms a commitment card can open; only one is open at a time, app-wide. */
 type Form = "edit" | "followup" | "practice" | "target" | "more";
+
+// A shorter tap row than linkClass's, so the two lines sit together.
+const cardLinkClass = `flex min-h-9 w-fit items-center ${textLinkClass}`;
 
 export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const patch = usePatchCommitment();
@@ -70,20 +73,21 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   if (hidden.has(`commitment:${c.id}`)) return null;
   return (
     <Card id={`c-${c.id}`} waiting={c.status === "proposed"} className={c.status === "proposed" || c.status === "later" ? "" : overdueEdge(c)}>
-      {/* Fixed lines, so every card reads the same way: status and due, then the skill, then the goal. */}
+      {/* Fixed lines, so every card reads the same way: status and due, then the skill and the goal. */}
       <div className="mb-1 space-y-0.5 text-xs text-muted">
         <div className="flex flex-wrap items-center gap-x-2">
           <span className="whitespace-nowrap">{c.status === "proposed" ? "Suggested commitment" : c.status[0].toUpperCase() + c.status.slice(1)}</span>
           {/* A Later one isn't on the schedule; its date is the look-again one below. */}
           {c.status !== "later" && <DueBadge c={c} />}
         </div>
+        {/* Each on its own line, so the skill and the goal don't run together. */}
         {c.skill_slug && (
-          <Link to={`/library/${c.skill_slug}`} className={linkClass}>
+          <Link to={`/library/${c.skill_slug}`} className={cardLinkClass}>
             {skillTitle(c.skill_slug)}
           </Link>
         )}
         {goal && (
-          <Link to="/trying" className={linkClass}>
+          <Link to="/trying" className={cardLinkClass}>
             goal: {goal.title}
           </Link>
         )}
@@ -91,7 +95,15 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
 
       {editing ? (
         <div className="space-y-2">
-          <textarea className={inputClass} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+          <DictatedTextarea
+            aria-label="Commitment"
+            owner={`commitment-edit-${c.id}`}
+            noDictation
+            autoGrow
+            rows={2}
+            value={description}
+            onValue={setDescription}
+          />
           <DateTimeInput day={due} time={dueTime} onDay={setDue} onTime={setDueTime} dayLabel="Due" />
           <select className={inputClass} value={goalId} onChange={(e) => setGoalId(Number(e.target.value))}>
             <option value={0}>No goal</option>
@@ -139,9 +151,11 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
 
       {c.status === "active" && form === null && (
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button onClick={() => setForm("followup")}>Record how it went</Button>
-          <Button variant="ghost" onClick={() => setForm("practice")}>
-            Log a time practiced
+          <Button aria-label="Record how it went" onClick={() => setForm("followup")}>
+            How it went
+          </Button>
+          <Button variant="ghost" aria-label="Log a time practiced" onClick={() => setForm("practice")}>
+            Practiced it
           </Button>
           <IconAction icon="more" boxed label="More: edit, later, drop" onClick={() => setForm("more")} />
         </div>
@@ -181,6 +195,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
             aria-label="What happened when you tried it?"
             owner={`outcome-${c.id}`}
             rows={3}
+            autoGrow
             placeholder="What happened when you tried it?"
             value={outcome}
             onValue={setOutcome}
@@ -322,6 +337,7 @@ function Practice({ commitment: c, form, setForm }: { commitment: Commitment; fo
             aria-label="What happened?"
             owner={`practice-${c.id}`}
             rows={2}
+            autoGrow
             placeholder="What happened? (optional)"
             value={note}
             onValue={setNote}

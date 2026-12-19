@@ -125,7 +125,7 @@ function PersonForm({ person, onDone }: { person: PersonInput & { id?: number };
         )}
         {field("Gender identity", <input className={inputClass} value={p.gender_identity} onChange={set("gender_identity")} />, "optional")}
       </div>
-      {field("Notes", <DictatedTextarea owner={`person-${p.id ?? "new"}`} rows={3} value={p.notes_md} onValue={(v) => setP({ ...p, notes_md: v })} />)}
+      {field("Notes", <DictatedTextarea owner={`person-${p.id ?? "new"}`} rows={3} autoGrow value={p.notes_md} onValue={(v) => setP({ ...p, notes_md: v })} />)}
       <div className="flex flex-wrap gap-2">
         <Button disabled={!p.name.trim() || save.isPending} onClick={() => save.mutate(full(), { onSuccess: onDone })}>
           Save

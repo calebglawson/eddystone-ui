@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { api } from "../api/client";
 import { keys } from "../api/queries";
 import type { Settings, SettingsUpdate } from "../api/types";
-import { HEADPHONES_KEY, MODE_KEY, READ_ALOUD_KEY, VOICE_KEY, onHeadphones, readAloudOn, readVoiceMode, type VoiceMode } from "../voice/prefs";
+import { HEADPHONES_KEY, MODE_KEY, VOICE_KEY, onHeadphones, readVoiceMode, type VoiceMode } from "../voice/prefs";
 import { applyTheme, readTheme, type Theme } from "./theme";
 
 // The server holds the settings. localStorage is a cache of them, so code outside React
@@ -15,7 +15,6 @@ export const useSettings = () => useQuery({ queryKey: keys.settings, queryFn: ()
 function cache(s: Partial<Settings>) {
   if (s.theme !== undefined) applyTheme(s.theme as Theme);
   if (s.voice_mode) localStorage.setItem(MODE_KEY, s.voice_mode);
-  if (s.read_aloud !== undefined) localStorage.setItem(READ_ALOUD_KEY, s.read_aloud ? "1" : "0");
   if (s.voice !== undefined) {
     if (s.voice) localStorage.setItem(VOICE_KEY, s.voice);
     else localStorage.removeItem(VOICE_KEY);
@@ -53,7 +52,6 @@ export function usePrefs() {
   return {
     theme: (s?.theme as Theme | undefined) ?? readTheme(),
     voiceMode: ((s?.voice_mode as VoiceMode | null | undefined) ?? readVoiceMode()) as VoiceMode | null,
-    readAloud: s?.read_aloud ?? readAloudOn(),
     voice: s ? s.voice : (localStorage.getItem(VOICE_KEY) ?? ""),
     headphones: s?.headphones ?? onHeadphones(),
     debriefOffers: s?.debrief_offers ?? true,
@@ -79,7 +77,6 @@ export function SettingsSync() {
       if (readTheme() !== "system") local.theme = readTheme();
       const mode = readVoiceMode();
       if (mode) local.voice_mode = mode;
-      if (!readAloudOn()) local.read_aloud = false;
       const voice = localStorage.getItem(VOICE_KEY);
       if (voice) local.voice = voice;
       if (onHeadphones()) local.headphones = true;

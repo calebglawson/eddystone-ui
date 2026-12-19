@@ -11,7 +11,7 @@ import { inputClass } from "../format";
 export function VoiceControls({ status, showMode = true }: { status: VoiceStatus; showMode?: boolean }) {
   const prefs = usePrefs();
   const update = useUpdateSettings();
-  const voices = useVoices(status.speech && prefs.readAloud);
+  const voices = useVoices(status.speech);
   const mode = prefs.voiceMode ?? defaultVoiceMode(status);
   return (
     <div className="flex flex-col gap-2">
@@ -28,14 +28,13 @@ export function VoiceControls({ status, showMode = true }: { status: VoiceStatus
           />
           <span className="text-xs text-muted">
             {mode === "talk"
-              ? "The mic listens and what you say sends when you stop. Switch any time from the session bar; the next session starts the way you left the last one."
-              : "Type, or tap Dictate to speak a message. Switch any time from the session bar; the next session starts the way you left the last one."}
+              ? "The mic listens, what you say sends when you stop, and replies are read aloud. Switch any time from the session bar; the next session starts the way you left the last one."
+              : "Type, or tap Dictate to speak a message. Replies aren't read aloud. Switch any time from the session bar; the next session starts the way you left the last one."}
           </span>
         </div>
       )}
-      {status.speech && <SwitchRow label="Read replies aloud" checked={prefs.readAloud} onChange={(v) => update.mutate({ read_aloud: v })} />}
-      {/* Only matters when the mic listens while a reply is read aloud; the setting is kept either way. */}
-      {status.speech && status.dictation && mode === "talk" && prefs.readAloud && (
+      {/* Only matters in Talk, where the mic listens while a reply is read aloud; the setting is kept either way. */}
+      {status.speech && status.dictation && mode === "talk" && (
         <SwitchRow
           label="I'm wearing headphones"
           description="Talk over Eddy to interrupt. On speakers, Eddy needs clearer speech to stop, so it doesn't hear itself."
@@ -43,7 +42,7 @@ export function VoiceControls({ status, showMode = true }: { status: VoiceStatus
           onChange={(v) => update.mutate({ headphones: v })}
         />
       )}
-      {status.speech && prefs.readAloud && voices.data && voices.data.length > 0 && (
+      {status.speech && voices.data && voices.data.length > 0 && (
         <VoicePicker voices={voices.data} value={prefs.voice || status.default_voice} onChange={(v) => update.mutate({ voice: v })} />
       )}
     </div>

@@ -211,7 +211,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: Suggestion }) {
       <CardTitle>Add to {where}?</CardTitle>
       {editing ? (
         s.kind === "about" ? (
-          <textarea className={inputClass} rows={3} value={about} onChange={(e) => setAbout(e.target.value)} />
+          <DictatedTextarea aria-label="About" owner={`suggestion-about-${s.id}`} noDictation autoGrow rows={3} value={about} onValue={setAbout} />
         ) : (
           <div className="space-y-2">
             <input aria-label="Title" className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
@@ -223,7 +223,16 @@ function TextSuggestion({ suggestion: s }: { suggestion: Suggestion }) {
               onChange={(e) => setPeriod(e.target.value)}
               placeholder="or a period, e.g. Summer 2014"
             />
-            <textarea aria-label="Details" className={inputClass} rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Details" />
+            <DictatedTextarea
+              aria-label="Details"
+              owner={`suggestion-body-${s.id}`}
+              noDictation
+              autoGrow
+              rows={2}
+              value={body}
+              onValue={setBody}
+              placeholder="Details"
+            />
           </div>
         )
       ) : s.kind === "about" ? (
@@ -302,7 +311,15 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: Suggestion 
       {editing ? (
         <div className="mt-2 space-y-2">
           {closing && (
-            <DictatedTextarea aria-label="How did it go?" owner={`change-${s.id}`} rows={3} placeholder="How did it go?" value={outcome} onValue={setOutcome} />
+            <DictatedTextarea
+              aria-label="How did it go?"
+              owner={`change-${s.id}`}
+              rows={3}
+              autoGrow
+              placeholder="How did it go?"
+              value={outcome}
+              onValue={setOutcome}
+            />
           )}
           {closing && <RatingPicker value={rating} onChange={setRating} />}
           {!closing && (

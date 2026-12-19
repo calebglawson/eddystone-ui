@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useCommitments, useSaveGoal } from "../api/queries";
 import type { Commitment, Goal, GoalPatch } from "../api/types";
 import { dueState, formatDayTime, inputClass, OVERDUE_EDGE } from "../format";
+import { DictatedTextarea } from "./Dictation";
 import { GoalDueBadge } from "./Due";
 import { DateTimeInput } from "./DateTimeInput";
 import { deferDelete, offerUndo, useHidden } from "../lib/undo";
@@ -46,13 +47,15 @@ export function GoalCard({ goal: g, active = [], children }: { goal: Goal; activ
       {editing ? (
         <div className="space-y-2">
           <input aria-label="Goal" className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
-          <textarea
+          <DictatedTextarea
             aria-label="Why it matters"
-            className={inputClass}
+            owner={`goal-why-${g.id}`}
+            noDictation
+            autoGrow
             rows={2}
             placeholder="Why it matters"
             value={why}
-            onChange={(e) => setWhy(e.target.value)}
+            onValue={setWhy}
           />
           <DateTimeInput day={target} time={targetTime} onDay={setTarget} onTime={setTargetTime} dayLabel="Target date" />
           <div className="flex flex-wrap gap-2">

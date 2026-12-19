@@ -7,7 +7,7 @@ import type { CardEvent } from "../lib/cardActions";
 import { usePrefs } from "../lib/settings";
 import { insertAt } from "../lib/text";
 import { localToday } from "../format";
-import { readAloudVoice } from "../voice/prefs";
+import { defaultVoiceMode, readAloudVoice } from "../voice/prefs";
 import { bargeIns, dictationState, interruptions } from "../voice/dictation";
 import { useVoiceStatus } from "../voice/hooks";
 import { begin, end as endSpeech, flush as flushSpeech, playedMs, playerState, push, stopSpeaking, stopSpeakingReply } from "../voice/player";
@@ -93,7 +93,9 @@ const isNetworkError = (e: unknown) => e instanceof Disconnected || e instanceof
 export function useSessionStream(id: number, detail: SessionDetail | undefined, composer: Composer) {
   const qc = useQueryClient();
   const voice = useVoiceStatus();
-  const readAloud = usePrefs().readAloud;
+  const prefs = usePrefs();
+  // Talk reads replies aloud; Type doesn't.
+  const readAloud = (prefs.voiceMode ?? defaultVoiceMode(voice.data)) === "talk";
   const { draftRef, setDraft, upload } = composer;
   const ended = Boolean(detail?.session.ended_at);
   // Eddy can decide cards and change settings when asked, so after a reply the lists those live in may have changed.

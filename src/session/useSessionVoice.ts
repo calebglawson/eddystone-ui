@@ -25,7 +25,8 @@ export function useSessionVoice({ ended, onSpoken, onDictated }: { ended: boolea
     setFocusBox(m === "type");
   };
   const talk = mode === "talk";
-  const readAloud = prefs.readAloud;
+  // Talk reads replies aloud; Type doesn't.
+  const readAloud = talk;
   const micOn = talk && Boolean(voice.data?.dictation) && !ended;
 
   // Wake the on-demand speech services while the user reads or types, and keep them up while

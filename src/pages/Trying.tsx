@@ -7,6 +7,7 @@ import { GoalCard } from "../components/GoalCard";
 import { Button, Card, SectionHead, ShowMore, Status } from "../components/ui";
 import { GoalDueBadge } from "../components/Due";
 import { byDue, dueState, dueThisWeek, inputClass, OVERDUE_EDGE } from "../format";
+import { DictatedTextarea } from "../components/Dictation";
 import { DateTimeInput } from "../components/DateTimeInput";
 import { useNarrow } from "../lib/useMedia";
 import { useSettings } from "../lib/settings";
@@ -230,14 +231,16 @@ function CommitmentForm({ goalId, onClose }: { goalId?: number; onClose: () => v
   const [skill, setSkill] = useState("");
   return (
     <Card className="space-y-2">
-      <textarea
+      <DictatedTextarea
         aria-label="Something to try, in your words"
-        className={inputClass}
+        owner="try-add"
+        noDictation
+        autoGrow
         autoFocus
         rows={2}
         placeholder="Something to try, in your words"
         value={description}
-        onChange={(e) => setDescription(e.target.value)}
+        onValue={setDescription}
       />
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <div className="text-xs text-muted">
@@ -309,13 +312,15 @@ function AddGoal({ onClose }: { onClose: () => void }) {
         value={title}
         onChange={(e) => setTitle(e.target.value)}
       />
-      <textarea
+      <DictatedTextarea
         aria-label="Why it matters"
-        className={inputClass}
+        owner="goal-add-why"
+        noDictation
+        autoGrow
         rows={2}
         placeholder="Why it matters (optional)"
         value={why}
-        onChange={(e) => setWhy(e.target.value)}
+        onValue={setWhy}
       />
       <div className="flex flex-wrap gap-2">
         <Button
