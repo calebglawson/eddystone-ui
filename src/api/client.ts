@@ -32,10 +32,13 @@ export async function toApiError(res: Response): Promise<ApiError> {
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const isForm = body instanceof FormData;
+  const json = body === undefined || isForm ? undefined : JSON.stringify(body);
   const res = await fetch(`/api${path}`, {
     method,
-    headers: body === undefined || isForm ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+    headers: json === undefined ? undefined : { "Content-Type": "application/json" },
+    body: isForm ? body : json,
+    // Lets a delete sent on leaving the page (lib/undo) finish after it closes; browsers cap keepalive bodies at 64 KB.
+    keepalive: !isForm && (json?.length ?? 0) < 60_000,
   });
   if (!res.ok) throw await toApiError(res);
   const text = await res.text();
@@ -72,7 +75,6 @@ export const finishRecording = (docId: number) => api.post<Doc>(`/recordings/${d
 export const streamMessage = (sessionId: number, text: string, voice: boolean, signal?: AbortSignal, documentIds: number[] = []) =>
   streamPost(`/api/sessions/${sessionId}/messages`, { text, voice, document_ids: documentIds }, signal);
 
-/** Adds words said mid-reply to the reply running now; false when none is running to join (send them as a message). */
 /**
  * Adds words to the reply being written. retract: none of the reply has been heard yet, so its text
  * so far is taken back and Eddy answers after the words.

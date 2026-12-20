@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Disconnected, discardReply, joinReply, resumeStream, streamGreeting, streamMessage, streamReaction } from "../api/client";
 import { keys } from "../api/queries";
-import type { Commitment, ContextUse, Goal, Offer, Suggestion, SessionDetail, StreamEvent } from "../api/types";
+import type { ContextUse, SessionDetail, StreamEvent } from "../api/types";
 import type { CardEvent } from "../lib/cardActions";
 import { usePrefs } from "../lib/settings";
 import { insertAt } from "../lib/text";
@@ -13,20 +13,7 @@ import { useVoiceStatus } from "../voice/hooks";
 import { begin, end as endSpeech, flush as flushSpeech, playedMs, playerState, push, stopSpeaking, stopSpeakingReply } from "../voice/player";
 import { markFirstText } from "../voice/timing";
 import type { Composer } from "./useComposer";
-
-export type Pending = {
-  user: string;
-  reply: string;
-  commitments: Commitment[];
-  goals: Goal[];
-  suggestions: Suggestion[];
-  offers: Offer[];
-  // Tool lines, each at the length the reply had when the tool ran, so they show in order between its text.
-  tools: { text: string; at: number }[];
-  // Words the user said mid-reply that joined it, each at the length the reply had then.
-  joins: { text: string; at: number }[];
-  error?: string;
-};
+import { apply, emptyPending, type Pending } from "./pending";
 
 // Read-aloud time after which talking over a reply stops the audio but keeps the reply.
 const KEEP_REPLY_AFTER_MS = 10_000;
@@ -34,37 +21,6 @@ const KEEP_REPLY_AFTER_MS = 10_000;
 const RESUME_TRIES = 5;
 
 const postDiscard = (id: number, text: string, undo: boolean) => discardReply(id, text, undo).catch(() => {});
-
-const emptyPending = (user = ""): Pending => ({ user, reply: "", commitments: [], goals: [], suggestions: [], offers: [], tools: [], joins: [] });
-
-/** Folds one reply event into what's shown while the reply comes in. */
-function apply(p: Pending, ev: StreamEvent): Pending {
-  switch (ev.type) {
-    case "text":
-      return { ...p, reply: p.reply + ev.text };
-    case "commitment":
-      return { ...p, commitments: [...p.commitments, ev.commitment] };
-    case "goal":
-      return { ...p, goals: [...p.goals, ev.goal] };
-    case "suggestion":
-      return { ...p, suggestions: [...p.suggestions, ev.suggestion] };
-    case "offer":
-      return { ...p, offers: [...p.offers, ev.offer] };
-    case "error":
-      return { ...p, error: ev.text };
-    case "tool":
-      return { ...p, tools: [...p.tools, { text: ev.text, at: p.reply.length }] };
-    case "joined":
-      return { ...p, joins: [...p.joins, { text: ev.text, at: p.reply.length }] };
-    case "rewind": {
-      if (!p.reply.endsWith(ev.text)) return p;
-      const reply = p.reply.slice(0, p.reply.length - ev.text.length);
-      return { ...p, reply, tools: p.tools.map((t) => ({ ...t, at: Math.min(t.at, reply.length) })) };
-    }
-    default:
-      return p;
-  }
-}
 
 /** Resolves once the page is visible and online again (a locked phone, a dropped network), or the signal aborts. */
 function backInView(signal: AbortSignal): Promise<void> {

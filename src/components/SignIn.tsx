@@ -162,8 +162,9 @@ export function SignInSettings() {
   );
 }
 
-// Journal text kept in this browser between visits: unsent message drafts and unfinished questionnaires.
-const LOCAL_TEXT = ["eddystone.draft.", "eddystone.measure."];
+// Personal text kept in this browser between visits: unsent message drafts, unfinished questionnaires,
+// and the name last given to the other person on a recording.
+const LOCAL_TEXT = ["eddystone.draft.", "eddystone.measure.", "eddystone.recording."];
 
 function SignOut() {
   const [error, setError] = useState<Error | null>(null);

@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { api } from "../api/client";
 import { keys } from "../api/queries";
 import type { Settings, SettingsUpdate } from "../api/types";
 import { MODE_KEY, VOICE_KEY, readVoiceMode, type VoiceMode } from "../voice/prefs";
 import { applyTheme, readTheme, type Theme } from "./theme";
+import { TIME_ZONE_KEY } from "../format";
 
 // The server holds the settings. localStorage is a cache of them, so code outside React
 // (theme before first paint, dictation, the player) can read them synchronously.
@@ -15,6 +16,7 @@ export const useSettings = () => useQuery({ queryKey: keys.settings, queryFn: ()
 function cache(s: Partial<Settings>) {
   if (s.theme !== undefined) applyTheme(s.theme as Theme);
   if (s.voice_mode) localStorage.setItem(MODE_KEY, s.voice_mode);
+  if (s.time_zone) localStorage.setItem(TIME_ZONE_KEY, s.time_zone);
   if (s.voice !== undefined) {
     if (s.voice) localStorage.setItem(VOICE_KEY, s.voice);
     else localStorage.removeItem(VOICE_KEY);
@@ -56,33 +58,13 @@ export function usePrefs() {
   };
 }
 
-const untouched = (s: Settings) => s.theme === "system" && s.voice_mode === null && s.read_aloud && s.voice === "";
-
-/**
- * Keeps the cache in step with the server. The first time, while the server still has
- * the defaults, it takes what this browser had saved before settings moved to the server.
- */
+/** Keeps the cache in step with the server. */
 export function SettingsSync() {
   const settings = useSettings();
   const { mutate } = useUpdateSettings();
-  const adopted = useRef(false);
   useEffect(() => {
     const s = settings.data;
     if (!s) return;
-    if (!adopted.current && untouched(s)) {
-      adopted.current = true;
-      const local: SettingsUpdate = {};
-      if (readTheme() !== "system") local.theme = readTheme();
-      const mode = readVoiceMode();
-      if (mode) local.voice_mode = mode;
-      const voice = localStorage.getItem(VOICE_KEY);
-      if (voice) local.voice = voice;
-      if (Object.keys(local).length > 0) {
-        mutate(local);
-        return;
-      }
-    }
-    adopted.current = true;
     cache(s);
     // No zone saved yet: save this browser's once, unless it may be hiding the real one.
     // After that only Settings changes it, so a choice made there sticks.

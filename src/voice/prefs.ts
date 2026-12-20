@@ -9,14 +9,7 @@ export const MODE_KEY = "eddystone.voicemode";
 /** The mode the user chose, or null if they never have (the session then picks one from what's set up). */
 export function readVoiceMode(): VoiceMode | null {
   const v = localStorage.getItem(MODE_KEY);
-  if (v === "type" || v === "talk") return v;
-  // Before modes there were separate hands-free and auto-send switches; hands-free switched on meant talking.
-  const legacy = localStorage.getItem("eddystone.handsfree") === "1";
-  localStorage.removeItem("eddystone.handsfree");
-  localStorage.removeItem("eddystone.autosend");
-  if (!legacy) return null;
-  localStorage.setItem(MODE_KEY, "talk");
-  return "talk";
+  return v === "type" || v === "talk" ? v : null;
 }
 
 /** Until the user picks a mode: Talk when dictation, speech and the mic all work, else Type. */

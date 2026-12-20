@@ -22,7 +22,8 @@ import { Button, Card, CardTitle, IconAction, Markdown, SectionHead, ShowMore, S
 import { firstSentence, formatDate, formatDayTime, textLinkClass } from "../format";
 import { AttachButton, SessionComposer } from "../session/SessionComposer";
 import { useComposer } from "../session/useComposer";
-import { useSessionStream, type Pending } from "../session/useSessionStream";
+import { useSessionStream } from "../session/useSessionStream";
+import type { Pending } from "../session/pending";
 import { useSessionVoice } from "../session/useSessionVoice";
 
 // A pause this long between exchanges gets a time divider in the transcript.

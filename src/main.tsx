@@ -7,14 +7,6 @@ import App from "./App";
 import { SignInGate } from "./components/SignIn";
 import { recoverRecordings } from "./voice/recorder";
 
-// The app was renamed from eddy: carry saved preferences and drafts over to the new key prefix once.
-for (const key of Object.keys(localStorage)) {
-  if (!key.startsWith("eddy.")) continue;
-  const next = `eddystone.${key.slice(5)}`;
-  if (localStorage.getItem(next) === null) localStorage.setItem(next, localStorage.getItem(key)!);
-  localStorage.removeItem(key);
-}
-
 // Sends audio a reload or a dropped connection left unsent, and offers an interrupted recording.
 void recoverRecordings();
 

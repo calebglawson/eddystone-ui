@@ -16,14 +16,34 @@ export function formatDateTime(iso: string) {
   return `${formatDate(iso)} · ${t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 }
 
+/** Where lib/settings caches the time zone saved in Settings, which the dates below go by. */
+export const TIME_ZONE_KEY = "eddystone.timezone";
+
 /**
- * The local YYYY-MM-DD of a timestamp; a YYYY-MM-DD date is returned as is. Slicing a
+ * d's YYYY-MM-DD and HH:MM in the zone saved in Settings, like the server; the browser's until one is
+ * saved. Privacy browsers report UTC, which would make "today" tomorrow on a US evening.
+ */
+function zoned(d: Date) {
+  const opts: Intl.DateTimeFormatOptions = { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+  let fmt: Intl.DateTimeFormat;
+  try {
+    fmt = new Intl.DateTimeFormat("en-CA", { ...opts, timeZone: localStorage.getItem(TIME_ZONE_KEY) || undefined });
+  } catch {
+    fmt = new Intl.DateTimeFormat("en-CA", opts); // a zone name this browser doesn't know
+  }
+  const p = Object.fromEntries(fmt.formatToParts(d).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+
+/** A moment's date as YYYY-MM-DD, in the user's zone. */
+export const isoDay = (d: Date) => zoned(d).day;
+
+/**
+ * The YYYY-MM-DD of a timestamp in the user's zone; a YYYY-MM-DD date is returned as is. Slicing a
  * timestamp instead would give its UTC date, a day late on a US evening.
  */
 export function dayOf(value: string) {
-  if (value.length <= 10) return value;
-  const t = new Date(value);
-  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  return value.length <= 10 ? value : isoDay(new Date(value));
 }
 
 /** Formats a YYYY-MM-DD date, or a timestamp's local date, without timezone shifts. */
@@ -46,19 +66,15 @@ export function formatMonth(day: string) {
   return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 }
 
-/** Today as YYYY-MM-DD in local time, comparable with due dates. */
-export function localToday() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+/** Today as YYYY-MM-DD in the user's zone, comparable with due dates. */
+export const localToday = () => isoDay(new Date());
 
 /** An active commitment past its due time, or, without one, past its due day. */
 export function isOverdue(c: { status: string; due_on: string | null; due_time?: string | null }) {
   if (c.status !== "active" || !c.due_on) return false;
   if (!c.due_time) return c.due_on < localToday();
-  const [y, m, d] = c.due_on.split("-").map(Number);
-  const [h, min] = c.due_time.split(":").map(Number);
-  return new Date(y, m - 1, d, h, min) < new Date();
+  const now = zoned(new Date());
+  return `${c.due_on} ${c.due_time.slice(0, 5)}` < `${now.day} ${now.time}`;
 }
 
 /** How urgent an active commitment is: past due, due within the next two days (today included), or neither. */
@@ -66,10 +82,7 @@ export type DueState = "overdue" | "soon" | null;
 export function dueState(c: { status: string; due_on: string | null; due_time?: string | null }): DueState {
   if (isOverdue(c)) return "overdue";
   if (c.status !== "active" || !c.due_on) return null;
-  const soon = new Date();
-  soon.setDate(soon.getDate() + 2);
-  const limit = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, "0")}-${String(soon.getDate()).padStart(2, "0")}`;
-  return c.due_on <= limit ? "soon" : null;
+  return c.due_on <= daysFromNow(2) ? "soon" : null;
 }
 
 /** Left edge that marks an overdue row or card (or a goal with one under it) at a glance; a shadow, so nothing shifts. */
@@ -121,15 +134,8 @@ export function buttonClass(variant: Variant = "primary", className = "") {
   return `inline-flex min-h-11 items-center justify-center text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${variantStyles[variant]} ${className}`;
 }
 
-/** A local date as YYYY-MM-DD. */
-export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
 /** Today plus n days, as YYYY-MM-DD. */
-export function daysFromNow(n: number) {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return isoDay(d);
-}
+export const daysFromNow = (n: number) => isoDay(new Date(Date.now() + n * 86_400_000));
 
 /** Due within the next seven days (overdue included): what the API's this-week limit counts. */
 export const dueThisWeek = (c: { status: string; due_on: string | null }) => c.status === "active" && c.due_on !== null && c.due_on < daysFromNow(7);

@@ -7,7 +7,7 @@ import { DictatedTextarea, DictationButton } from "../components/Dictation";
 import { insertAt } from "../lib/text";
 import { Button, Card, Checkbox, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
 import { canRecord } from "../lib/record";
-import { buttonClass, dayOf, formatDay, inputClass, localToday, textLinkClass, listCardClass } from "../format";
+import { buttonClass, daysFromNow, formatDay, inputClass, localToday, textLinkClass, listCardClass } from "../format";
 import { offerUndo } from "../lib/undo";
 import { useHashTarget } from "../lib/focus";
 
@@ -158,11 +158,7 @@ const PARTS: [string, string, boolean][] = [
   ["measures", "Questionnaire scores", false],
 ];
 
-const daysAgo = (n: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return dayOf(d.toISOString());
-};
+const daysAgo = (n: number) => daysFromNow(-n);
 
 /** Points to recording and import, so what came up in therapy reaches Eddy. */
 function AfterSession() {
