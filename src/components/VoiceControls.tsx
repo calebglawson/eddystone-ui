@@ -4,7 +4,7 @@ import { play, stopSpeaking } from "../voice/player";
 import { VOICE_SAMPLE, voiceLabel } from "../voice/labels";
 import { defaultVoiceMode } from "../voice/prefs";
 import { usePrefs, useUpdateSettings } from "../lib/settings";
-import { Button, Segmented, SwitchRow } from "./ui";
+import { Button, Segmented } from "./ui";
 import { inputClass } from "../format";
 
 /** Voice settings, under More in the session bar and on the Settings page. The session bar has its own Talk | Type switch, so it hides the mode. */
@@ -32,15 +32,6 @@ export function VoiceControls({ status, showMode = true }: { status: VoiceStatus
               : "Type, or tap Dictate to speak a message. Replies aren't read aloud. Switch any time from the session bar; the next session starts the way you left the last one."}
           </span>
         </div>
-      )}
-      {/* Only matters in Talk, where the mic listens while a reply is read aloud; the setting is kept either way. */}
-      {status.speech && status.dictation && mode === "talk" && (
-        <SwitchRow
-          label="I'm wearing headphones"
-          description="Talk over Eddy to interrupt. On speakers, Eddy needs clearer speech to stop, so it doesn't hear itself."
-          checked={prefs.headphones}
-          onChange={(v) => update.mutate({ headphones: v })}
-        />
       )}
       {status.speech && voices.data && voices.data.length > 0 && (
         <VoicePicker voices={voices.data} value={prefs.voice || status.default_voice} onChange={(v) => update.mutate({ voice: v })} />

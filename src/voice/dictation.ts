@@ -2,7 +2,6 @@ import type { MicVAD } from "@ricky0123/vad-web";
 import { encodeWav } from "../lib/wav";
 import { transcribe } from "./api";
 import { hold, playerState, stopSpeaking, unhold } from "./player";
-import { onHeadphones } from "./prefs";
 import { store } from "./store";
 import { markHeard, markTranscribed } from "./timing";
 
@@ -134,9 +133,6 @@ async function open(mode: "once" | "handsfree", owner: string, onText: (text: st
       submitUserSpeechOnPause: true,
       onSpeechStart: () => {
         stoppedEarly = false;
-        // On headphones, hold Eddy's voice the moment the user starts to speak: a real
-        // interruption stops it below, a false start lets it carry on.
-        if (onHeadphones()) hold();
         clearTimers();
         clearTimeout(noticeTimer);
         set({ phase: "recording", startedAt: Date.now(), notice: null });
@@ -154,7 +150,6 @@ async function open(mode: "once" | "handsfree", owner: string, onText: (text: st
         stopSpeaking();
       },
       onVADMisfire: () => {
-        unhold();
         clearTimers();
         set({ phase: "listening", startedAt: null });
       },
@@ -214,9 +209,9 @@ export function setHandsFree(on: boolean, owner: string, onText: (text: string) 
   else cancel();
 }
 
-// On speakers, while Eddy is speaking, require clearer speech to count as an interruption,
-// so leftover echo doesn't cut a reply off. Headphones need no guard.
+// While Eddy is speaking, require clearer speech to count as an interruption, so leftover
+// echo from speakers doesn't cut a reply off. On headphones this only asks for firmer speech.
 playerState.subscribe(() => {
-  const speaking = playerState.get().phase === "playing" && !onHeadphones();
+  const speaking = playerState.get().phase === "playing";
   vad?.setOptions(speaking ? { positiveSpeechThreshold: 0.6, negativeSpeechThreshold: 0.45 } : { positiveSpeechThreshold: 0.3, negativeSpeechThreshold: 0.25 });
 });

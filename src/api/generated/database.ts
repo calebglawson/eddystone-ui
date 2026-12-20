@@ -525,7 +525,6 @@ export interface Settings {
   voice_mode: string | null;
   read_aloud: boolean;
   voice: string; // empty: the server's default voice
-  headphones: boolean;
   debrief_offers: boolean;
   time_zone: string; // IANA name the user picked; empty until they do (the server's zone is used)
   web_lookups: boolean;
@@ -556,7 +555,6 @@ export interface SettingsUpdate {
   voice_mode: string | null;
   read_aloud: boolean | null;
   voice: string | null;
-  headphones: boolean | null;
   debrief_offers: boolean | null;
   time_zone: string | null;
   web_lookups: boolean | null;

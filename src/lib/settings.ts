@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { api } from "../api/client";
 import { keys } from "../api/queries";
 import type { Settings, SettingsUpdate } from "../api/types";
-import { HEADPHONES_KEY, MODE_KEY, VOICE_KEY, onHeadphones, readVoiceMode, type VoiceMode } from "../voice/prefs";
+import { MODE_KEY, VOICE_KEY, readVoiceMode, type VoiceMode } from "../voice/prefs";
 import { applyTheme, readTheme, type Theme } from "./theme";
 
 // The server holds the settings. localStorage is a cache of them, so code outside React
@@ -19,7 +19,6 @@ function cache(s: Partial<Settings>) {
     if (s.voice) localStorage.setItem(VOICE_KEY, s.voice);
     else localStorage.removeItem(VOICE_KEY);
   }
-  if (s.headphones !== undefined) localStorage.setItem(HEADPHONES_KEY, s.headphones ? "1" : "0");
 }
 
 /** Saves settings: the cache and the page change at once, the server in the background. */
@@ -53,12 +52,11 @@ export function usePrefs() {
     theme: (s?.theme as Theme | undefined) ?? readTheme(),
     voiceMode: ((s?.voice_mode as VoiceMode | null | undefined) ?? readVoiceMode()) as VoiceMode | null,
     voice: s ? s.voice : (localStorage.getItem(VOICE_KEY) ?? ""),
-    headphones: s?.headphones ?? onHeadphones(),
     debriefOffers: s?.debrief_offers ?? true,
   };
 }
 
-const untouched = (s: Settings) => s.theme === "system" && s.voice_mode === null && s.read_aloud && s.voice === "" && !s.headphones;
+const untouched = (s: Settings) => s.theme === "system" && s.voice_mode === null && s.read_aloud && s.voice === "";
 
 /**
  * Keeps the cache in step with the server. The first time, while the server still has
@@ -79,7 +77,6 @@ export function SettingsSync() {
       if (mode) local.voice_mode = mode;
       const voice = localStorage.getItem(VOICE_KEY);
       if (voice) local.voice = voice;
-      if (onHeadphones()) local.headphones = true;
       if (Object.keys(local).length > 0) {
         mutate(local);
         return;

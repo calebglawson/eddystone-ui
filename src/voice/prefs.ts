@@ -22,8 +22,3 @@ export function readVoiceMode(): VoiceMode | null {
 /** Until the user picks a mode: Talk when dictation, speech and the mic all work, else Type. */
 export const defaultVoiceMode = (status: { dictation: boolean; speech: boolean } | undefined): VoiceMode =>
   status?.dictation && status.speech && window.isSecureContext && navigator.mediaDevices ? "talk" : "type";
-
-// On speakers the mic hears Eddy, so talking over a reply needs clearer speech (the echo guard).
-// On headphones it can't, so any speech interrupts. Default off: most people use speakers.
-export const HEADPHONES_KEY = "eddystone.headphones";
-export const onHeadphones = () => localStorage.getItem(HEADPHONES_KEY) === "1";
