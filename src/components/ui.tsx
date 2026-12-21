@@ -212,7 +212,7 @@ export function Segmented<T extends string>({
   compact?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-line bg-card p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex h-11 rounded-lg border border-line bg-card p-0.5">
       {options.map(([v, text]) => (
         <button
           key={v}
@@ -220,7 +220,7 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={value === v}
           onClick={() => onChange(v)}
-          className={`min-h-11 rounded-md text-sm ${compact ? "inline-flex min-w-11 items-center justify-center px-2" : "px-3"} ${value === v ? "bg-water text-on-water" : "text-muted hover:bg-water-soft"}`}
+          className={`h-full rounded-md text-sm ${compact ? "inline-flex min-w-11 items-center justify-center px-2" : "px-3"} ${value === v ? "bg-water text-on-water" : "text-muted hover:bg-water-soft"}`}
         >
           {text}
         </button>

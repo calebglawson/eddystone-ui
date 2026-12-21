@@ -228,9 +228,9 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
       )}
       {weekFull ? (
         <div className="mt-2 space-y-2">
-          <p className="text-sm text-warn">This week is full. Give it a date next week, or move it to Later.</p>
+          <p className="text-sm text-warn">Your week ahead is full. Give it a later date, or move it to Later.</p>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => decide({ id: c.id, status: "active", due_on: daysFromNow(7), due_time: null })}>Next week</Button>
+            <Button onClick={() => decide({ id: c.id, status: "active", due_on: daysFromNow(7), due_time: null })}>In a week</Button>
             <Button variant="ghost" onClick={() => decide({ id: c.id, status: "later" })}>
               Later
             </Button>

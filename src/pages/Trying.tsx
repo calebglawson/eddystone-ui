@@ -18,13 +18,13 @@ import { useSettings } from "../lib/settings";
  * Finished and dropped items are collapsed so the page stays about what's current.
  */
 
-/** "2 of 3 due this week · 4 of 5 active", warning at either limit. */
+/** "2 of 3 due within a week · 4 of 5 active", warning at either limit. */
 function Counts({ active, limit, weekLimit }: { active: Commitment[]; limit: number; weekLimit: number }) {
   const week = active.filter(dueThisWeek).length;
   const part = (n: number, of: number, what: string) => <span className={n >= of ? "text-warn" : undefined}>{`${n} of ${of} ${what}`}</span>;
   return (
     <p className="text-sm text-muted">
-      {part(week, weekLimit, "due this week")} · {part(active.length, limit, "active")}
+      {part(week, weekLimit, "due within a week")} · {part(active.length, limit, "active")}
       {active.length >= limit ? ": new ones wait in Later" : ""}
     </p>
   );
@@ -38,7 +38,7 @@ function ByWeek({ list }: { list: Commitment[] }) {
     <>
       {week.length > 0 && (
         <section className="space-y-3">
-          <SectionHead title="This week" />
+          <SectionHead title="Within a week" />
           {week.map((c) => (
             <CommitmentCard key={c.id} commitment={c} />
           ))}
@@ -143,11 +143,11 @@ export default function TryingPage() {
   );
 }
 
-/** A goal and what's being tried toward it; on a phone it starts as a one-line header so the page stays scannable, unless something in it is due this week. */
+/** A goal and what's being tried toward it; on a phone it starts as a one-line header so the page stays scannable, unless something in it is due within a week. */
 function GoalSection({ goal, active, closed, focused }: { goal: Goal; active: Commitment[]; closed: Commitment[]; focused: number | null }) {
   const narrow = useNarrow();
   const [open, setOpen] = useState<boolean | null>(null);
-  // Opens by itself when it holds the linked commitment or something due this week.
+  // Opens by itself when it holds the linked commitment or something due within a week.
   if (!(open ?? (!narrow || active.some((c) => c.id === focused || dueThisWeek(c)))))
     return (
       <button type="button" aria-expanded={false} onClick={() => setOpen(true)} className="block w-full text-left">

@@ -69,7 +69,11 @@ function VoicePicker({ voices, value, onChange }: { voices: string[]; value: str
         aria-label={playing ? "Stop" : `Hear ${voiceLabel(value)}`}
         onClick={() => (playing ? stopSpeaking() : play(key, VOICE_SAMPLE, value))}
       >
-        {playing ? "Stop" : "▶ Hear it"}
+        {/* Both labels share one cell so the button keeps its width and the row doesn't reflow. */}
+        <span className="grid">
+          <span className={`col-start-1 row-start-1 ${playing ? "" : "invisible"}`}>Stop</span>
+          <span className={`col-start-1 row-start-1 ${playing ? "invisible" : ""}`}>▶ Hear it</span>
+        </span>
       </Button>
     </div>
   );
