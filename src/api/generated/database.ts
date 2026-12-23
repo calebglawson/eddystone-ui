@@ -738,6 +738,10 @@ export interface Suggestion {
    * CommitmentID is the commitment a commitment suggestion changes.
    */
   commitment_id: number /* int64 */ | null;
+  /**
+   * TimelineEventID is the event a timeline suggestion changes; nil adds a new one.
+   */
+  timeline_event_id: number /* int64 */ | null;
   reason: string;
   status: SuggestionStatus;
   created_at: string /* RFC 3339 */;

@@ -180,13 +180,14 @@ function TextSuggestion({ suggestion: s }: { suggestion: Suggestion }) {
   const [whenTime, setWhenTime] = useState(s.occurred_time ?? "");
   const [period, setPeriod] = useState(s.period_label);
   const where = s.kind === "about" ? "About me" : "your timeline";
+  const change = s.timeline_event_id != null;
   const hidden = useHidden();
   if (hidden.has(`suggestion:${s.id}`)) return null;
 
   if (s.status !== "proposed") {
     return (
       <p className="text-xs text-muted">
-        ✓ {s.status === "accepted" ? `Added to ${where}` : "Dismissed suggestion"}: {s.kind === "about" ? s.about_text : s.title}
+        ✓ {s.status === "accepted" ? `${change ? "Updated in" : "Added to"} ${where}` : "Dismissed suggestion"}: {s.kind === "about" ? s.about_text : s.title}
       </p>
     );
   }
@@ -208,7 +209,7 @@ function TextSuggestion({ suggestion: s }: { suggestion: Suggestion }) {
 
   return (
     <Card waiting>
-      <CardTitle>Add to {where}?</CardTitle>
+      <CardTitle>{change ? `Change in ${where}?` : `Add to ${where}?`}</CardTitle>
       {editing ? (
         s.kind === "about" ? (
           <DictatedTextarea aria-label="About" owner={`suggestion-about-${s.id}`} noDictation autoGrow rows={3} value={about} onValue={setAbout} />
