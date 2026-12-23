@@ -707,6 +707,7 @@ export interface CommitmentChange {
   due_on: Day | null;
   due_time: Clock | null; // with DueOn: the new time, or none when nil
   goal_id: number /* int64 */ | null; // link it to this active goal
+  skill_slug: string | null; // link it to this library skill
 }
 
 //////////

@@ -80,7 +80,7 @@ export type TherapyItemStatus = database.TherapyItemStatus;
 export type FeelingRating = database.FeelingRating;
 /** A PATCH: a key left out keeps the field, null clears it. */
 export type CommitmentPatch = Partial<
-  Pick<Commitment, "description" | "due_on" | "due_time" | "status" | "outcome_md" | "helpfulness" | "goal_id" | "later_review_on">
+  Pick<Commitment, "description" | "due_on" | "due_time" | "status" | "outcome_md" | "helpfulness" | "goal_id" | "skill_slug" | "later_review_on">
 >;
 
 export type GoalStatus = database.GoalStatus;

@@ -8,6 +8,7 @@ import { Button, Card, IconAction, ShowMore, Status } from "./ui";
 import { ApiError } from "../api/client";
 import { daysFromNow, formatDay, inputClass, isoDay, overdueEdge, textLinkClass } from "../format";
 import { DueBadge } from "./Due";
+import { SkillSelect } from "./SkillSelect";
 import { DateTimeInput } from "./DateTimeInput";
 
 import { deferDelete, notice, offerUndo, useHidden } from "../lib/undo";
@@ -26,6 +27,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const goals = useGoals();
   const goal = goals.data?.find((g) => g.id === c.goal_id);
   const [goalId, setGoalId] = useState(c.goal_id ?? 0);
+  const [skill, setSkill] = useState(c.skill_slug ?? "");
   const [form, setForm] = useCardForm<Form>(`commitment-${c.id}`);
   const editing = form === "edit";
   const setEditing = (on: boolean) => setForm(on ? "edit" : null);
@@ -115,6 +117,7 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
                 </option>
               ))}
           </select>
+          <SkillSelect value={skill} onChange={setSkill} />
           <div className="flex flex-wrap gap-2">
             <Button
               onClick={() =>
@@ -124,6 +127,8 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
                   due_on: due || null,
                   due_time: (due && dueTime) || null,
                   goal_id: goalId || null,
+                  // Sent only when changed, so a skill since removed from the library isn't unlinked by saving.
+                  ...(skill !== (c.skill_slug ?? "") && { skill_slug: skill || null }),
                   status: c.status === "proposed" ? "active" : c.status,
                 })
               }

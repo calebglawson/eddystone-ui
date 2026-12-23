@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useHashTarget } from "../lib/focus";
-import { useCommitments, useCreateCommitment, useGoals, useLibrary, useSaveGoal } from "../api/queries";
+import { useCommitments, useCreateCommitment, useGoals, useSaveGoal } from "../api/queries";
+import { SkillSelect } from "../components/SkillSelect";
 import type { Commitment, Goal } from "../api/types";
 import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
@@ -223,7 +224,6 @@ function AddCommitment({ goalId, label }: { goalId: number; label: string }) {
 function CommitmentForm({ goalId, onClose }: { goalId?: number; onClose: () => void }) {
   const create = useCreateCommitment();
   const goals = useGoals();
-  const lib = useLibrary();
   const [description, setDescription] = useState("");
   const [goal, setGoal] = useState(goalId ?? 0);
   const [due, setDue] = useState("");
@@ -264,17 +264,7 @@ function CommitmentForm({ goalId, onClose }: { goalId?: number; onClose: () => v
         )}
         <label className="text-xs text-muted">
           Using a skill
-          <select className={`${inputClass} mt-1`} value={skill} onChange={(e) => setSkill(e.target.value)}>
-            <option value="">None</option>
-            {/* An idea has no steps to practice, so only skills can be used. */}
-            {lib.data
-              ?.filter((s) => !s.idea)
-              .map((s) => (
-                <option key={s.slug} value={s.slug}>
-                  {s.title}
-                </option>
-              ))}
-          </select>
+          <SkillSelect className="mt-1" value={skill} onChange={setSkill} />
         </label>
       </div>
       <div className="flex flex-wrap gap-2">

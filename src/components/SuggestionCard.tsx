@@ -1,5 +1,5 @@
 import { Fragment, useState } from "react";
-import { useCommitments, useGoals, usePeople, useResolveSuggestion } from "../api/queries";
+import { useCommitments, useGoals, usePeople, useResolveSuggestion, useSkillTitle } from "../api/queries";
 import type { CommitmentChange, Suggestion } from "../api/types";
 import { RatingPicker } from "./CommitmentCard";
 import { DictatedTextarea } from "./Dictation";
@@ -266,6 +266,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: Suggestion 
   const resolveAndTell = useResolveAndTell(resolve);
   const commitments = useCommitments();
   const goals = useGoals();
+  const skillTitle = useSkillTitle();
   const hidden = useHidden();
   const ch = s.fields as unknown as CommitmentChange;
   const [editing, setEditing] = useState(false);
@@ -278,7 +279,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: Suggestion 
 
   const current = commitments.data?.find((c) => c.id === s.commitment_id)?.description ?? "a commitment";
   const goal = ch.goal_id ? goals.data?.find((g) => g.id === ch.goal_id) : undefined;
-  const onlyLink = ch.goal_id !== null && ch.status === null && !ch.description && !ch.due_on;
+  const onlyLink = (ch.goal_id !== null || ch.skill_slug) && ch.status === null && !ch.description && !ch.due_on;
   const verb = ch.status === "done" ? "Mark done" : ch.status === "dropped" ? "Drop" : onlyLink ? "Link" : "Update";
   const heading =
     ch.status === "done"
@@ -286,7 +287,11 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: Suggestion 
       : ch.status === "dropped"
         ? "Drop this commitment?"
         : onlyLink
-          ? "Link this commitment to a goal?"
+          ? ch.goal_id === null
+            ? "Use a skill for this commitment?"
+            : ch.skill_slug
+              ? "Link this commitment?"
+              : "Link this commitment to a goal?"
           : "Update this commitment?";
   if (s.status !== "proposed") {
     const done = ch.status === "done" ? "Marked done" : ch.status === "dropped" ? "Dropped" : onlyLink ? "Linked" : "Updated";
@@ -301,6 +306,7 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: Suggestion 
       due_on: due || null,
       due_time: (due && dueTime) || null,
       goal_id: ch.goal_id,
+      skill_slug: ch.skill_slug,
     };
     resolveAndTell({ id: s.id, status: "accepted", fields: fields as unknown as Record<string, unknown> });
   };
@@ -340,6 +346,12 @@ function CommitmentChangeSuggestion({ suggestion: s }: { suggestion: Suggestion 
             <>
               <dt className="mt-2 text-xs text-muted">Goal it serves</dt>
               <dd>{goal?.title ?? "A goal"}</dd>
+            </>
+          )}
+          {ch.skill_slug && (
+            <>
+              <dt className="mt-2 text-xs text-muted">Skill it uses</dt>
+              <dd>{skillTitle(ch.skill_slug)}</dd>
             </>
           )}
           {description && (
