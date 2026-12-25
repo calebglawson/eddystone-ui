@@ -70,7 +70,7 @@ export default function DocumentPage() {
           )}
         </>
       )}
-      {d.status !== "pending" && (
+      {d.status !== "pending" && d.status !== "recording" && (
         <div>
           <Button variant="ghost" disabled={resummarize.isPending} onClick={() => resummarize.mutate(d.id)}>
             {resummarize.isPending ? "Summarizing…" : "Summarize again"}
