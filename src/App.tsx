@@ -59,7 +59,7 @@ export default function App() {
     </NavLink>
   );
   return (
-    <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-(--gutter)">
+    <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-(--gutter)">
       <header className="brandbar -mx-(--gutter) flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-6 border-b border-line bg-paper px-(--gutter) pt-[env(safe-area-inset-top)] md:sticky md:top-0 md:z-30">
         <NavLink to="/" className="inline-flex min-h-11 items-center gap-2 text-xl font-semibold text-water">
           <img src="/icon.svg" alt="" className="size-7 rounded-md" />
@@ -188,6 +188,7 @@ function TryingLayout() {
 
 /** Appears once the page is scrolled well down; sits above any bottom bars (see --bottom-bar, --tabbar-h). */
 function BackToTop() {
+  const path = useLocation().pathname;
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const onScroll = () => setShown(window.scrollY > 600);
@@ -196,7 +197,8 @@ function BackToTop() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   // Not in a live session (it sets data-immersive): there it would cover cards above the composer.
-  if (!shown || "immersive" in document.documentElement.dataset) return null;
+  // Nor on a questionnaire, where it would cover Next.
+  if (!shown || path.startsWith("/questionnaires/") || "immersive" in document.documentElement.dataset) return null;
   return (
     <button
       type="button"
