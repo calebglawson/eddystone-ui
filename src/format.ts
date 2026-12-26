@@ -6,31 +6,40 @@ export const listCardClass = "divide-y divide-line rounded-xl border border-line
 /** A link inside a sentence, where the line around it gives the height. */
 export const textLinkClass = "text-water underline underline-offset-2";
 
-export function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-}
+/** "9:40 PM", in the user's zone. */
+export const formatTime = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZone: savedZone() });
 
-/** A timestamp with its local time, e.g. "Dec 1, 2026 · 9:40 PM". */
-export function formatDateTime(iso: string) {
-  const t = new Date(iso);
-  return `${formatDate(iso)} · ${t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
-}
+/** A timestamp with its time, e.g. "Dec 1, 2026 · 9:40 PM", in the user's zone. */
+export const formatDateTime = (iso: string) => `${formatDay(iso)} · ${formatTime(iso)}`;
 
 /** Where lib/settings caches the time zone saved in Settings, which the dates below go by. */
 export const TIME_ZONE_KEY = "eddystone.timezone";
 
 /**
- * d's YYYY-MM-DD and HH:MM in the zone saved in Settings, like the server; the browser's until one is
- * saved. Privacy browsers report UTC, which would make "today" tomorrow on a US evening.
+ * The zone saved in Settings, like the server uses; undefined (the browser's) until one is saved.
+ * Privacy browsers report UTC, which would make "today" tomorrow on a US evening.
  */
-function zoned(d: Date) {
-  const opts: Intl.DateTimeFormatOptions = { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
-  let fmt: Intl.DateTimeFormat;
+export function savedZone() {
+  const timeZone = localStorage.getItem(TIME_ZONE_KEY) || undefined;
   try {
-    fmt = new Intl.DateTimeFormat("en-CA", { ...opts, timeZone: localStorage.getItem(TIME_ZONE_KEY) || undefined });
+    new Intl.DateTimeFormat(undefined, { timeZone });
+    return timeZone;
   } catch {
-    fmt = new Intl.DateTimeFormat("en-CA", opts); // a zone name this browser doesn't know
+    return undefined; // a zone name this browser doesn't know
   }
+}
+
+/** d's YYYY-MM-DD and HH:MM in the user's zone. */
+function zoned(d: Date) {
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: savedZone(),
+  });
   const p = Object.fromEntries(fmt.formatToParts(d).map((x) => [x.type, x.value]));
   return { day: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
@@ -134,8 +143,12 @@ export function buttonClass(variant: Variant = "primary", className = "") {
   return `inline-flex min-h-11 items-center justify-center text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${variantStyles[variant]} ${className}`;
 }
 
-/** Today plus n days, as YYYY-MM-DD. */
-export const daysFromNow = (n: number) => isoDay(new Date(Date.now() + n * 86_400_000));
+/** Today plus n days, as YYYY-MM-DD; counted in calendar days, so a clock change can't shift it. */
+export function daysFromNow(n: number) {
+  const d = new Date(`${localToday()}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
 
 /** Due within the next seven days (overdue included): what the API's this-week limit counts. */
 export const dueThisWeek = (c: { status: string; due_on: string | null }) => c.status === "active" && c.due_on !== null && c.due_on < daysFromNow(7);

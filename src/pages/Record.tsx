@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { keys } from "../api/queries";
 import { BackLink, Button, Card, PageTitle } from "../components/ui";
 import { ConsentCheckbox } from "../components/Consent";
-import { inputClass, localToday } from "../format";
+import { inputClass, localToday, textLinkClass } from "../format";
 import { useRecorder, useVoiceStatus } from "../voice/hooks";
 import { dismissExpired, resetRecorder, resumeRecording, startRecording, stopRecording } from "../voice/recorder";
 
@@ -30,6 +30,11 @@ export default function RecordPage() {
     return () => clearInterval(t);
   }, [active]);
 
+  // Also when the share is ended from Chrome's bar, which stops and saves without this page's button.
+  useEffect(() => {
+    if (rec.phase === "done" || rec.phase === "error") void qc.invalidateQueries({ queryKey: keys.documents });
+  }, [rec.phase, qc]);
+
   const start = () => {
     if (!consent) return;
     setConsent(false);
@@ -43,7 +48,6 @@ export default function RecordPage() {
   };
   const stop = async () => {
     const id = await stopRecording();
-    qc.invalidateQueries({ queryKey: keys.documents });
     if (id) navigate(`/history/${id}`);
   };
 
@@ -51,7 +55,7 @@ export default function RecordPage() {
     return <p className="text-muted">Recording needs local Whisper, which isn't configured on this server.</p>;
   }
 
-  const elapsed = rec.startedAt ? Math.floor((now - rec.startedAt) / 1000) : 0;
+  const elapsed = rec.startedAt ? Math.max(0, Math.floor((now - rec.startedAt) / 1000)) : 0;
   const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
 
   return (
@@ -92,6 +96,14 @@ export default function RecordPage() {
         </Card>
       ) : !active && rec.phase !== "starting" ? (
         <Card className="space-y-3">
+          {rec.phase === "done" && (
+            <p role="status" className="text-sm font-medium">
+              Saved.{" "}
+              <Link to={`/history/${rec.docId}`} className={textLinkClass}>
+                Open the recording
+              </Link>
+            </p>
+          )}
           <ol className="list-decimal space-y-1 pl-5 text-sm">
             <li>Open your call in another Chrome or Edge tab and put on headphones.</li>
             <li>Click Start. Allow the microphone, then pick the call's tab and tick "Share tab audio".</li>

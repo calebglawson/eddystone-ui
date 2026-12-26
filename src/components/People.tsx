@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useDeletePerson, useFindPeople, usePeople, useSaveIdentity, useSavePerson, useSuggestions } from "../api/queries";
 import type { Identity, Person, PersonInput } from "../api/types";
 import { inputClass, listCardClass } from "../format";
+import { splitList } from "../lib/text";
 import { deferDelete, useHidden } from "../lib/undo";
 import { usePlayer, useVoiceStatus } from "../voice/hooks";
 import { play } from "../voice/player";
@@ -26,7 +27,11 @@ function HearName({ id, name, save }: { id: string; name: string; save: () => Pr
       disabled={busy}
       title="Save and hear how Eddy says it"
       onClick={async () => {
-        await save();
+        try {
+          await save();
+        } catch {
+          return; // the form shows the save's error
+        }
         play(id, name, readAloudVoice(status.data!.default_voice));
       }}
     >
@@ -80,23 +85,18 @@ export function IdentityFields({ draft, onDraft }: { draft: Identity; onDraft: (
         "only if you want Eddy to know",
       )}
       {field("What to call Eddy", <input className={inputClass} placeholder="Eddy" value={draft.assistant_name} onChange={set("assistant_name")} />)}
+      <Status error={save.error} />
     </div>
   );
 }
 
 const emptyPerson: PersonInput = { name: "", aliases: [], heard_as: [], say_as: "", relationship: "", pronouns: "", gender_identity: "", notes_md: "" };
-const list = (s: string) =>
-  s
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean);
-
 function PersonForm({ person, onDone }: { person: PersonInput & { id?: number }; onDone: () => void }) {
   const save = useSavePerson();
   const [p, setP] = useState(person);
   const [aliases, setAliases] = useState(person.aliases.join(", "));
   const [heard, setHeard] = useState(person.heard_as.join(", "));
-  const full = () => ({ ...p, aliases: list(aliases), heard_as: list(heard) });
+  const full = () => ({ ...p, aliases: splitList(aliases), heard_as: splitList(heard) });
   const set = (k: keyof PersonInput) => (e: React.ChangeEvent<HTMLInputElement>) => setP({ ...p, [k]: e.target.value });
   return (
     <Card className="space-y-3">
@@ -139,10 +139,10 @@ function PersonForm({ person, onDone }: { person: PersonInput & { id?: number };
   );
 }
 
-/** The people you talk about, with Eddy's suggested additions and corrections. */
 // People listed before "Show all".
 const TOP_PEOPLE = 10;
 
+/** The people you talk about, with Eddy's suggested additions and corrections. */
 export function PeopleSection() {
   const people = usePeople();
   const del = useDeletePerson();

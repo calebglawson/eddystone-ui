@@ -45,7 +45,7 @@ export function playedMs() {
 function dropClip() {
   if (audio) {
     audio.pause();
-    audio.onended = null;
+    audio.onended = audio.onplaying = null;
     audio = null;
   }
   if (url) URL.revokeObjectURL(url);
@@ -139,12 +139,17 @@ async function playNext(r: Run) {
       r.busy = false;
       pump(r);
     };
+    // On the event, not after play(): a hold can cut play() short, and unhold then starts this clip.
+    audio.onplaying = () => {
+      if (run !== r) return;
+      if (r.next === 0) markFirstSound();
+      playingSince ??= Date.now();
+      playerState.set({ phase: "playing", key: r.key });
+    };
     await audio.play();
-    if (r.next === 0) markFirstSound();
-    playingSince ??= Date.now();
-    playerState.set({ phase: "playing", key: r.key });
   } catch (e) {
     if (r.ctrl.signal.aborted || run !== r) return;
+    if (e instanceof DOMException && e.name === "AbortError") return; // paused by hold before it started
     release();
     const blocked = e instanceof DOMException && e.name === "NotAllowedError";
     playerState.set({

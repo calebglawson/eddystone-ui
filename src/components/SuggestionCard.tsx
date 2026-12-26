@@ -6,6 +6,7 @@ import { DictatedTextarea } from "./Dictation";
 import { formatDayTime, inputClass } from "../format";
 import { DateTimeInput } from "./DateTimeInput";
 import { Button, Card, CardTitle, IconAction, Status } from "./ui";
+import { splitList } from "../lib/text";
 import { deferDelete, useHidden } from "../lib/undo";
 import { useTell } from "../lib/cardActions";
 
@@ -98,17 +99,7 @@ function FieldsSuggestion({ suggestion: s }: { suggestion: Suggestion }) {
   }
   const shown = FIELDS[kind].filter(([k]) => values[k]);
   const accept = () => {
-    const fields = Object.fromEntries(
-      FIELDS[kind].map(([k, , list]) => [
-        k,
-        list
-          ? values[k]
-              .split(",")
-              .map((v) => v.trim())
-              .filter(Boolean)
-          : values[k].trim(),
-      ]),
-    );
+    const fields = Object.fromEntries(FIELDS[kind].map(([k, , list]) => [k, list ? splitList(values[k]) : values[k].trim()]));
     resolveAndTell({ id: s.id, status: "accepted", fields: replacing ? { ...fields, notes_mode: "replace" } : fields });
   };
   return (

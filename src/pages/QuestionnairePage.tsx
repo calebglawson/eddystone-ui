@@ -20,13 +20,17 @@ export default function QuestionnairePage() {
   const responses = useQuestionnaireResponses(code);
   if (!def.data || !responses.data) return <Status loading={def.isLoading || responses.isLoading} error={def.error ?? responses.error} />;
   const taking = params.get("take") === "1" || responses.data.length === 0;
+  // Back in the session, Eddy replies to the finished questionnaire.
+  const finished = { cardAction: { kind: "questionnaire", code } };
   const background = code === "ace" || code === "ipip-neo-120";
 
   return (
     <div className="space-y-4">
       <div>
         {session ? (
-          <BackLink to={`/sessions/${session}`}>Session</BackLink>
+          <BackLink to={`/sessions/${session}`} state={taking ? undefined : finished}>
+            Session
+          </BackLink>
         ) : background ? (
           <BackLink to="/you/profile">Profile</BackLink>
         ) : (
@@ -37,7 +41,12 @@ export default function QuestionnairePage() {
       {taking ? (
         <Questionnaire
           def={def.data}
-          onDone={() => (session ? navigate(`/sessions/${session}`, { state: { cardAction: { kind: "questionnaire", code } } }) : setParams({}))}
+          onDone={(r) => {
+            // A safety answer always shows the results, for their crisis card, before going back to a session.
+            if (session && !r.scores.safety_concern) return void navigate(`/sessions/${session}`, { state: finished });
+            setParams(session ? { session: String(session) } : {});
+            window.scrollTo({ top: 0 });
+          }}
         />
       ) : (
         <Results def={def.data} responses={responses.data} onRetake={() => setParams({ take: "1" })} />
@@ -70,7 +79,7 @@ function loadAnswers(code: string): Record<number, number> {
   }
 }
 
-function Questionnaire({ def, onDone }: { def: QuestionnaireDefinition; onDone: () => void }) {
+function Questionnaire({ def, onDone }: { def: QuestionnaireDefinition; onDone: (r: QuestionnaireResponse) => void }) {
   const submit = useSubmitResponse(def.code);
   const [answers, setAnswers] = useState<Record<number, number>>(() => loadAnswers(def.code));
   const [skipOptional, setSkipOptional] = useState(false);
@@ -111,9 +120,9 @@ function Questionnaire({ def, onDone }: { def: QuestionnaireDefinition; onDone: 
   const send = () => {
     const payload = Object.fromEntries(items.filter((it) => answers[it.id] !== undefined).map((it) => [it.id, answers[it.id]]));
     submit.mutate(payload, {
-      onSuccess: () => {
+      onSuccess: (r) => {
         localStorage.removeItem(storageKey(def.code));
-        onDone();
+        onDone(r);
       },
     });
   };

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
-import { cancel, finishNow, startOnce } from "../voice/dictation";
+import { cancel, dictationState, finishNow, startOnce } from "../voice/dictation";
 import { useDictation, useVoiceStatus } from "../voice/hooks";
 import { inputClass } from "../format";
 import { insertAt } from "../lib/text";
@@ -17,6 +17,20 @@ export function DictationButton({ owner, onText, compact = false }: { owner: str
   const d = useDictation();
   const [, tick] = useState(0);
   const mine = d.owner === owner;
+  // The words arrive seconds after the click: hand them to the field as it is then, or typing done meanwhile is overwritten.
+  const latest = useRef(onText);
+  useEffect(() => {
+    latest.current = onText;
+  });
+  const start = () => startOnce(owner, (t) => latest.current(t));
+  // The field went away (saved, cancelled, left): so does the recording meant for it.
+  useEffect(
+    () => () => {
+      const s = dictationState.get();
+      if (s.owner === owner && s.mode === "once") cancel();
+    },
+    [owner],
+  );
   useEffect(() => {
     if (!(mine && d.phase === "recording")) return;
     const t = setInterval(() => tick((n) => n + 1), 500);
@@ -33,7 +47,7 @@ export function DictationButton({ owner, onText, compact = false }: { owner: str
         type="button"
         aria-label={busy ? "Stop dictation" : "Start dictation"}
         title={busy ? "Click to finish now (Esc cancels)" : "Dictate (stops by itself when you pause)"}
-        onClick={() => (busy ? finishNow() : startOnce(owner, onText))}
+        onClick={() => (busy ? finishNow() : start())}
         className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border ${recording ? "animate-pulse border-danger text-danger" : busy ? "border-water bg-water-soft text-water" : "border-line hover:bg-water-soft"}`}
       >
         <Icon name={busy ? "stop" : "mic"} />
@@ -56,7 +70,7 @@ export function DictationButton({ owner, onText, compact = false }: { owner: str
         type="button"
         aria-label={busy ? "Stop dictation" : "Start dictation"}
         title={busy ? "Click to finish now (Esc cancels)" : "Dictate (stops by itself when you pause)"}
-        onClick={() => (busy ? finishNow() : startOnce(owner, onText))}
+        onClick={() => (busy ? finishNow() : start())}
         className={`inline-flex items-center gap-1.5 min-h-11 rounded-full border px-3 py-1 ${busy ? "border-water bg-water-soft" : "border-line hover:bg-water-soft"}`}
       >
         <span className={`h-2 w-2 rounded-full ${mine && d.phase === "recording" ? "animate-pulse bg-danger" : "bg-water"}`} />

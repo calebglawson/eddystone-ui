@@ -2,18 +2,13 @@ import { useState } from "react";
 import { useDeleteTerm, useGlossary, useSaveTerm } from "../api/queries";
 import { inputClass, listCardClass } from "../format";
 import { Button, IconAction, Status, SubHead } from "./ui";
+import { splitList } from "../lib/text";
 import { deferDelete, useHidden } from "../lib/undo";
 import { usePlayer, useVoiceStatus } from "../voice/hooks";
 import { play } from "../voice/player";
 import { readAloudVoice } from "../voice/prefs";
 
 const empty = { term: "", say_as: "", heard_as: "" };
-
-const splitList = (s: string) =>
-  s
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean);
 
 /** Plays text as replies are read aloud. A saved term's text is the term itself, so the server's glossary says it. */
 function Hear({ id, text, label }: { id: string; text: string; label: string }) {

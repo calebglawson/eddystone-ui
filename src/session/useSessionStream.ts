@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Disconnected, discardReply, joinReply, resumeStream, streamGreeting, streamMessage, streamReaction } from "../api/client";
+import { discardReply, joinReply, resumeStream, streamGreeting, streamMessage, streamReaction } from "../api/client";
 import { keys } from "../api/queries";
-import type { ContextUse, SessionDetail, StreamEvent } from "../api/types";
+import type { ContextUse, Doc, SessionDetail, StreamEvent } from "../api/types";
 import type { CardEvent } from "../lib/cardActions";
 import { usePrefs } from "../lib/settings";
 import { insertAt } from "../lib/text";
@@ -13,34 +13,12 @@ import { useVoiceStatus } from "../voice/hooks";
 import { begin, end as endSpeech, flush as flushSpeech, playedMs, playerState, push, stopSpeaking, stopSpeakingReply } from "../voice/player";
 import { markFirstText } from "../voice/timing";
 import type { Composer } from "./useComposer";
-import { apply, emptyPending, type Pending } from "./pending";
+import { followReply, neverArrived, newestId } from "./follow";
+import { emptyPending, type Pending } from "./pending";
 
 // Read-aloud time after which talking over a reply stops the audio but keeps the reply.
 const KEEP_REPLY_AFTER_MS = 10_000;
-// Reattach attempts after a dropped connection, with a growing pause between them.
-const RESUME_TRIES = 5;
-
 const postDiscard = (id: number, text: string, undo: boolean) => discardReply(id, text, undo).catch(() => {});
-
-/** Resolves once the page is visible and online again (a locked phone, a dropped network), or the signal aborts. */
-function backInView(signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const check = () => {
-      if (signal.aborted || (!document.hidden && navigator.onLine)) {
-        document.removeEventListener("visibilitychange", check);
-        window.removeEventListener("online", check);
-        signal.removeEventListener("abort", check);
-        resolve();
-      }
-    };
-    document.addEventListener("visibilitychange", check);
-    window.addEventListener("online", check);
-    signal.addEventListener("abort", check);
-    check();
-  });
-}
-
-const isNetworkError = (e: unknown) => e instanceof Disconnected || e instanceof TypeError;
 
 /**
  * A live session's replies: sending, streaming and reattaching, reading replies aloud, words said over a
@@ -96,6 +74,10 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
   const cardTimer = useRef<number | undefined>(undefined);
   const lastUserTextRef = useRef("");
   const greetedRef = useRef(false);
+  // The page was left: nothing new starts, and nothing is read aloud over another page.
+  const leftRef = useRef(false);
+  // Files already saved for a message that then failed, so sending it again doesn't save them twice.
+  const uploadedRef = useRef<{ files: File[]; docs: Doc[] } | null>(null);
   lastUserTextRef.current = (detail?.messages ?? []).filter((m) => m.role === "user" && !m.cue).at(-1)?.text ?? "";
 
   // Talking over Eddy while a reply is still being written stops the audio (dictation does that) and
@@ -118,15 +100,17 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
   }, [id, qc]);
 
   // Leaving the session (or switching to another) stops Eddy's voice. The reply goes on being written on the server and is there on return.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    leftRef.current = false;
+    return () => {
+      leftRef.current = true;
+      clearTimeout(cardTimer.current);
       stopSpeaking();
       abortRef.current?.ctrl.abort();
       abortRef.current = null;
       unheardRef.current = null;
-    },
-    [id],
-  );
+    };
+  }, [id]);
 
   // Opening a live session picks up a reply still being written (the page was reloaded or the phone
   // dropped it); otherwise a fresh session opens with Eddy's greeting.
@@ -164,7 +148,8 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
   }
 
   async function send(override?: string) {
-    let text = (override ?? composer.draft).trim();
+    const typed = (override ?? composer.draft).trim();
+    let text = typed;
     const files = composer.attached;
     if ((!text && files.length === 0) || pendingRef.current) return;
     pendingRef.current = true;
@@ -180,7 +165,8 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
       form.append("occurred_on", localToday());
       files.forEach((f) => form.append("files", f));
       try {
-        const docs = await upload.mutateAsync(form);
+        const docs = uploadedRef.current?.files === files ? uploadedRef.current.docs : await upload.mutateAsync(form);
+        uploadedRef.current = { files, docs };
         documentIds = docs.map((d) => d.id);
         if (!text) text = `(Attached: ${docs.map((d) => d.title).join(", ")})`;
       } catch {
@@ -193,6 +179,7 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
     const interruptedAt = bargeIns.get();
     setPending(emptyPending(text));
     await discardingRef.current;
+    const before = newestId(qc.getQueryData<SessionDetail>(keys.session(id))?.messages);
     const ctrl = new AbortController();
     abortRef.current = { ctrl, text };
     const speech = speechFor(interruptedAt);
@@ -217,9 +204,14 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
     await qc.invalidateQueries({ queryKey: keys.session(id) });
     refreshCards();
     // A message that never reached the server goes back in the draft instead of vanishing.
-    const stored = qc.getQueryData<SessionDetail>(keys.session(id))?.messages.some((m) => m.role === "user" && m.text === text);
-    if (p.error && !stored) setDraft((d) => insertAt(d, text, null));
-    setPending(p.error ? { ...p, user: "", reply: "", error: stored ? p.error : `${p.error} Your message is back in the box.` } : null);
+    const now = qc.getQueryState<SessionDetail>(keys.session(id));
+    const lost = neverArrived(p, now?.data?.messages, text, before, now?.isInvalidated === false);
+    if (lost) {
+      if (typed) setDraft((d) => insertAt(d, typed, null));
+      if (files.length > 0) composer.setAttached((a) => (a.length > 0 ? [...files, ...a] : files));
+    }
+    const error = lost ? `${p.error ?? "The message didn't send."} Your message is back in the box.` : p.error;
+    setPending(error ? { ...p, user: "", reply: "", error } : null);
     pendingRef.current = false;
     sendQueued();
   }
@@ -232,59 +224,35 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
     void send(insertAt(draftRef.current, q, null));
   }
 
-  /**
-   * Shows a reply as it streams in. If the connection drops (a locked phone, a network change), the
-   * reply carries on server-side: wait until the page is back, then replay it from the start, speaking
-   * only what hasn't been spoken yet. Returns what was shown last.
-   */
-  async function follow(open: () => AsyncGenerator<StreamEvent>, base: Pending, ctrl: AbortController, speech: ReturnType<typeof speechFor>): Promise<Pending> {
-    let p = base;
+  /** Shows a reply as it streams in (see followReply), speaking only what hasn't been spoken yet. */
+  function follow(open: () => AsyncGenerator<StreamEvent>, base: Pending, ctrl: AbortController, speech: ReturnType<typeof speechFor>): Promise<Pending> {
     let heard = 0;
-    let stream: AsyncGenerator<StreamEvent> | null = open();
-    for (let attempt = 0; ; attempt++) {
-      if (!stream) return p; // nothing to resume: the reply finished a while ago and is stored
-      let q = base;
-      try {
-        for await (const ev of stream) {
-          q = apply(q, ev);
-          if (ev.type === "usage") setLiveContext({ tokens: ev.context, window: ev.window });
-          if (ev.type === "rewind") {
-            speech.rewind(heard - Math.min(heard, q.reply.length));
-            heard = Math.min(heard, q.reply.length);
-          }
-          // The words that joined stopped the audio; what Eddy says to them is read aloud afresh.
-          if (ev.type === "joined") {
-            speech.restart();
-            heard = q.reply.length;
-          }
-          if (ev.type === "text" && q.reply.length > heard) {
-            if (heard === 0) markFirstText();
-            speech.text(q.reply.slice(heard));
-            heard = q.reply.length;
-          }
-          // The text so far is complete (a tool may run next): speak its last sentence now.
-          if (ev.type === "text_end") speech.flush();
-          p = q;
-          setPending(p);
-          if (ctrl.signal.aborted) return p;
+    return followReply({
+      open,
+      resume: () => resumeStream(id, ctrl.signal),
+      base,
+      signal: ctrl.signal,
+      show: setPending,
+      onEvent: (ev, q) => {
+        if (ev.type === "usage") setLiveContext({ tokens: ev.context, window: ev.window });
+        if (ev.type === "rewind") {
+          speech.rewind(heard - Math.min(heard, q.reply.length));
+          heard = Math.min(heard, q.reply.length);
         }
-        return p;
-      } catch (e) {
-        if (ctrl.signal.aborted) return p;
-        if (!isNetworkError(e) || attempt >= RESUME_TRIES) {
-          const lost = isNetworkError(e) || !(e instanceof Error);
-          p = { ...p, error: lost ? "Connection lost. Reload to see whether the reply finished." : (e as Error).message };
-          setPending(p);
-          return p;
+        // The words that joined stopped the audio; what Eddy says to them is read aloud afresh.
+        if (ev.type === "joined") {
+          speech.restart();
+          heard = q.reply.length;
         }
-        setPending({ ...p, tools: [...p.tools, { text: "Reconnecting…", at: p.reply.length }] });
-        await backInView(ctrl.signal);
-        await new Promise((r) => setTimeout(r, attempt * 1000));
-        if (ctrl.signal.aborted) return p;
-        stream = await resumeStream(id, ctrl.signal).catch(() => null);
-        if (stream) setPending(p);
-      }
-    }
+        if (ev.type === "text" && q.reply.length > heard) {
+          if (heard === 0) markFirstText();
+          speech.text(q.reply.slice(heard));
+          heard = q.reply.length;
+        }
+        // The text so far is complete (a tool may run next): speak its last sentence now.
+        if (ev.type === "text_end") speech.flush();
+      },
+    });
   }
 
   /**
@@ -365,7 +333,7 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
   }
 
   /** Whether replies will be read aloud, so the server asks for plain spoken sentences. */
-  const spoken = () => readAloudRef.current && Boolean(voice.data?.speech);
+  const spoken = () => !leftRef.current && readAloudRef.current && Boolean(voice.data?.speech);
 
   async function greet() {
     const c = new AbortController();
@@ -374,7 +342,7 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
 
   /** Queues a card action for Eddy to reply to (see CardActionsProvider). */
   function tellCard(e: CardEvent) {
-    if (ended) return;
+    if (ended || leftRef.current) return;
     cardQueue.current.push(e);
     clearTimeout(cardTimer.current);
     cardTimer.current = window.setTimeout(replyToCards, 1500);
@@ -402,6 +370,7 @@ export function useSessionStream(id: number, detail: SessionDetail | undefined, 
 
   /** Shows a reply that has no user message to go with it: the greeting, or one picked up after a reload. */
   async function run(open: () => AsyncGenerator<StreamEvent>, c: AbortController) {
+    if (leftRef.current) return c.abort();
     if (pendingRef.current) return;
     pendingRef.current = true;
     const interruptedAt = bargeIns.get();

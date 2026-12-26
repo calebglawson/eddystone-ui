@@ -16,15 +16,10 @@ const statusLabel: Record<Goal["status"], string> = {
   dropped: "Dropped",
 };
 
-/** A goal: accept or dismiss when suggested, edit, and mark achieved or dropped. */
-/** active: the goal's active commitments, to flag what's overdue or due soon under it. */
+/** A goal: accept or dismiss when suggested, edit, and mark achieved or dropped. active: the goal's active commitments, to flag what's overdue or due soon under it. */
 export function GoalCard({ goal: g, active = [], children }: { goal: Goal; active?: Commitment[]; children?: React.ReactNode }) {
   const save = useSaveGoal();
   const [editing, setEditing] = useState(false);
-  const [title, setTitle] = useState(g.title);
-  const [why, setWhy] = useState(g.why_md);
-  const [target, setTarget] = useState(g.target_on ?? "");
-  const [targetTime, setTargetTime] = useState(g.target_time ?? "");
   // A suggested goal can offer open commitments to link; all start ticked.
   const [kept, setKept] = useState<number[]>(g.link_commitment_ids ?? []);
   const offered =
@@ -45,40 +40,11 @@ export function GoalCard({ goal: g, active = [], children }: { goal: Goal; activ
         <GoalDueBadge commitments={active} />
       </div>
       {editing ? (
-        <div className="space-y-2">
-          <input aria-label="Goal" className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
-          <DictatedTextarea
-            aria-label="Why it matters"
-            owner={`goal-why-${g.id}`}
-            noDictation
-            autoGrow
-            rows={2}
-            placeholder="Why it matters"
-            value={why}
-            onValue={setWhy}
-          />
-          <DateTimeInput day={target} time={targetTime} onDay={setTarget} onTime={setTargetTime} dayLabel="Target date" />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              disabled={!title.trim()}
-              onClick={() =>
-                patch({
-                  title,
-                  why_md: why,
-                  target_on: target || null,
-                  target_time: (target && targetTime) || null,
-                  status: g.status === "proposed" ? "active" : g.status,
-                  ...links,
-                })
-              }
-            >
-              Save
-            </Button>
-            <Button variant="ghost" onClick={() => setEditing(false)}>
-              Cancel
-            </Button>
-          </div>
-        </div>
+        <EditForm
+          goal={g}
+          onSave={(p) => patch({ ...p, status: g.status === "proposed" ? "active" : g.status, ...links })}
+          onCancel={() => setEditing(false)}
+        />
       ) : (
         <>
           <p className="font-medium">{g.title}</p>
@@ -106,7 +72,11 @@ export function GoalCard({ goal: g, active = [], children }: { goal: Goal; activ
       )}
       {!editing && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {g.status === "proposed" && <Button onClick={() => decide({ status: "active", ...links })}>Accept</Button>}
+          {g.status === "proposed" && (
+            <Button disabled={save.isPending} onClick={() => decide({ status: "active", ...links })}>
+              Accept
+            </Button>
+          )}
           {g.status === "active" && <Button onClick={() => decide({ status: "achieved" })}>Mark achieved</Button>}
           {(g.status === "achieved" || g.status === "dropped") && (
             <Button variant="ghost" onClick={() => patch({ status: "active" })}>
@@ -145,5 +115,37 @@ export function GoalCard({ goal: g, active = [], children }: { goal: Goal; activ
       {children}
       <Status error={save.error} />
     </Card>
+  );
+}
+
+/** Mounted when Edit is pressed, so it starts from the goal as it is now, not as it was when the card appeared. */
+function EditForm({ goal: g, onSave, onCancel }: { goal: Goal; onSave: (p: GoalPatch) => void; onCancel: () => void }) {
+  const [title, setTitle] = useState(g.title);
+  const [why, setWhy] = useState(g.why_md);
+  const [target, setTarget] = useState(g.target_on ?? "");
+  const [targetTime, setTargetTime] = useState(g.target_time ?? "");
+  return (
+    <div className="space-y-2">
+      <input aria-label="Goal" className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <DictatedTextarea
+        aria-label="Why it matters"
+        owner={`goal-why-${g.id}`}
+        noDictation
+        autoGrow
+        rows={2}
+        placeholder="Why it matters"
+        value={why}
+        onValue={setWhy}
+      />
+      <DateTimeInput day={target} time={targetTime} onDay={setTarget} onTime={setTargetTime} dayLabel="Target date" />
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={!title.trim()} onClick={() => onSave({ title, why_md: why, target_on: target || null, target_time: (target && targetTime) || null })}>
+          Save
+        </Button>
+        <Button variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </div>
   );
 }

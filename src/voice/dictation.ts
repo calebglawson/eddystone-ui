@@ -77,6 +77,11 @@ export function trimTail(audio: Float32Array, endedOnSilence: boolean, sampleRat
   return audio.length > cut ? audio.subarray(0, audio.length - cut) : audio;
 }
 
+/** After transcribing in hands-free. If the user is already talking again it stays "recording", so Eddy waits. */
+const backToListening = () => {
+  if (dictationState.get().phase === "transcribing") set({ phase: "listening" });
+};
+
 async function handleSpeech(raw: Float32Array) {
   clearTimers();
   const audio = trimTail(raw, !stoppedEarly);
@@ -98,15 +103,14 @@ async function handleSpeech(raw: Float32Array) {
     if (mode === "once") {
       await shutdown();
       set({ phase: "off", owner: null });
-    } else {
-      set({ phase: "listening" });
-    }
+    } else backToListening();
   } catch (e) {
     if (mine !== generation) return;
     const message = (e instanceof Error && e.message) || "Transcription failed";
     if (mode === "once") return fail(message);
     // Hands-free keeps the mic open: one failed utterance shouldn't leave it dead until toggled.
-    set({ phase: "listening", notice: `Couldn't catch that (${message}). Try again.` });
+    backToListening();
+    set({ notice: `Couldn't catch that (${message}). Try again.` });
     noticeTimer = setTimeout(() => set({ notice: null }), NOTICE_MS);
   }
 }

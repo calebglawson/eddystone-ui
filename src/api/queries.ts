@@ -53,12 +53,16 @@ import type {
   TimelineInput,
 } from "./types";
 
-/** A mutation whose only follow-up is refreshing the given queries once it succeeds. */
+/** Mutation meta for a change sent after its card or page may be gone: main.tsx shows this if it fails. */
+const failing = (failed?: string) => (failed ? { failed } : undefined);
+
+/** A mutation whose only follow-up is refreshing the given queries once it succeeds. failed: see failing. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function useInvalidating<F extends (...args: any[]) => Promise<any>>(mutationFn: F, invalidate: readonly (readonly unknown[])[]) {
+function useInvalidating<F extends (...args: any[]) => Promise<any>>(mutationFn: F, invalidate: readonly (readonly unknown[])[], failed?: string) {
   const qc = useQueryClient();
   return useMutation<Awaited<ReturnType<F>>, Error, Parameters<F> extends [] ? void : Parameters<F>[0]>({
     mutationFn: mutationFn as never,
+    meta: failing(failed),
     onSuccess: () => invalidate.forEach((queryKey) => qc.invalidateQueries({ queryKey })),
   });
 }
@@ -97,6 +101,7 @@ export const keys = {
   sessionSearch: (q: string) => ["session-search", q],
   voiceStatus: ["voice-status"],
   voices: ["voices"],
+  liveRecordings: ["live-recordings"],
 };
 
 /** Whether a login exists and this browser is signed in; checked again whenever the tab comes back. */
@@ -158,9 +163,10 @@ export const useSessionSearch = (q: string) =>
   });
 // --- library editing and merging
 
-const useLibraryMutation = <V, R = unknown>(fn: (v: V) => Promise<R>) => {
+const useLibraryMutation = <V, R = unknown>(fn: (v: V) => Promise<R>, failed?: string) => {
   const qc = useQueryClient();
   return useMutation({
+    meta: failing(failed),
     mutationFn: fn,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: keys.library });
@@ -188,7 +194,7 @@ export const useRetiredSkill = (slug: string, enabled: boolean) =>
   });
 export const useEditSkill = () =>
   useLibraryMutation(({ slug, markdown }: { slug: string; markdown: string }) => api.put<Skill>(`/library/${slug}`, { markdown }));
-export const useRetireSkill = () => useLibraryMutation((slug: string) => api.del(`/library/${slug}`));
+export const useRetireSkill = () => useLibraryMutation((slug: string) => api.del(`/library/${slug}`), "Couldn't remove the skill");
 export const useRestoreSkill = () => useLibraryMutation((slug: string) => api.post(`/library/${slug}/restore`));
 export const useOverlaps = () => useQuery({ queryKey: keys.overlaps, queryFn: () => api.get<MergeSuggestion[]>("/library/overlaps") });
 export function useFindOverlaps() {
@@ -199,7 +205,8 @@ export function useFindOverlaps() {
     onSuccess: (data) => qc.setQueryData(keys.overlaps, data),
   });
 }
-export const useDismissOverlap = () => useInvalidating((id: number) => api.post(`/library/overlaps/${id}/dismiss`), [keys.overlaps]);
+export const useDismissOverlap = () =>
+  useInvalidating((id: number) => api.post(`/library/overlaps/${id}/dismiss`), [keys.overlaps], "Couldn't dismiss the overlap");
 export function useMergeSkills() {
   const qc = useQueryClient();
   return useMutation({
@@ -233,7 +240,11 @@ export const useSession = (id: number, enabled = true) =>
   });
 /** Deletes a session for good; the server rebuilds the client memory if it had a note. */
 export const useDeleteSession = () =>
-  useInvalidating((id: number) => api.del(`/sessions/${id}`), [keys.sessions, keys.memory, keys.commitments, keys.patterns]);
+  useInvalidating(
+    (id: number) => api.del(`/sessions/${id}`),
+    [keys.sessions, keys.memory, keys.commitments, keys.goals, keys.suggestions, keys.therapyItems, keys.practices, keys.patterns, keys.timeUse],
+    "Couldn't delete the session",
+  );
 export const useCommitments = (status?: string) =>
   useQuery({
     queryKey: [...keys.commitments, status ?? "all"],
@@ -313,10 +324,7 @@ export const usePeople = () => useQuery({ queryKey: keys.people, queryFn: () => 
 export const useSavePerson = () =>
   useInvalidating(({ id, ...p }: PersonInput & { id?: number }) => (id ? api.put<Person>(`/people/${id}`, p) : api.post<Person>("/people", p)), [keys.people]);
 
-export function useDeletePerson() {
-  const qc = useQueryClient();
-  return useMutation({ mutationFn: (id: number) => api.del(`/people/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: keys.people }) });
-}
+export const useDeletePerson = () => useInvalidating((id: number) => api.del(`/people/${id}`), [keys.people], "Couldn't delete the person");
 
 export const useGlossary = () => useQuery({ queryKey: keys.glossary, queryFn: () => api.get<GlossaryTerm[]>("/glossary") });
 
@@ -326,10 +334,7 @@ export const useSaveTerm = () =>
     [keys.glossary],
   );
 
-export function useDeleteTerm() {
-  const qc = useQueryClient();
-  return useMutation({ mutationFn: (id: number) => api.del(`/glossary/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: keys.glossary }) });
-}
+export const useDeleteTerm = () => useInvalidating((id: number) => api.del(`/glossary/${id}`), [keys.glossary], "Couldn't delete the term");
 
 /** Asks Eddy to find people in past sessions; they arrive as suggestions. */
 export const useFindPeople = () => useInvalidating(() => api.post<Suggestion[]>("/people/find"), [keys.suggestions]);
@@ -351,13 +356,15 @@ export function useSaveTimelineEvent() {
   });
 }
 
-export const useDeleteTimelineEvent = () => useInvalidating((id: number) => api.del(`/timeline/${id}`), [keys.timeline]);
+export const useDeleteTimelineEvent = () => useInvalidating((id: number) => api.del(`/timeline/${id}`), [keys.timeline], "Couldn't delete the event");
 
 export function useSubmitResponse(code: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (answers: Record<number, number>) => api.post<QuestionnaireResponse>(`/questionnaires/${code}/responses`, { answers }),
-    onSuccess: () => {
+    onSuccess: (r) => {
+      // Shown at once, so a crisis card on the results doesn't wait for (or depend on) the reload.
+      qc.setQueryData<QuestionnaireResponse[]>(keys.responses(code), (old) => old && [...old, r]);
       qc.invalidateQueries({ queryKey: keys.responses(code) });
       qc.invalidateQueries({ queryKey: keys.questionnaires });
     },
@@ -379,7 +386,10 @@ export function useEndSession(id: number) {
   return useMutation({
     // The note is written in the background; the session polls until it lands.
     mutationFn: () => api.post<void>(`/sessions/${id}/end`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.session(id) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.session(id) });
+      qc.invalidateQueries({ queryKey: keys.sessions });
+    },
   });
 }
 
@@ -427,7 +437,8 @@ export function useResummarize() {
   });
 }
 
-export const useDeleteDocument = () => useInvalidating((id: number) => api.del(`/documents/${id}`), [keys.documents, keys.patterns]);
+export const useDeleteDocument = () =>
+  useInvalidating((id: number) => api.del(`/documents/${id}`), [keys.documents, keys.patterns], "Couldn't delete the import");
 
 export const useBooks = () =>
   useQuery({
@@ -438,7 +449,7 @@ export const useBooks = () =>
 
 export const useUploadBook = () => useInvalidating((form: FormData) => api.upload<Book>("/books", form), [keys.books]);
 
-export const useDeleteBook = () => useInvalidating((id: number) => api.del(`/books/${id}`), [keys.books]);
+export const useDeleteBook = () => useInvalidating((id: number) => api.del(`/books/${id}`), [keys.books], "Couldn't remove the book");
 
 export const useEstimate = () =>
   useMutation({ mutationFn: ({ bookId, range }: { bookId: number; range: PageRange }) => api.post<Estimate>(`/books/${bookId}/estimate`, range) });
@@ -450,9 +461,10 @@ export const useRetryDraftJob = () => useInvalidating((id: number) => api.post<v
 
 export const useDrafts = () => useQuery({ queryKey: keys.drafts, queryFn: () => api.get<SkillDraft[]>("/skill-drafts") });
 
-function useDraftMutation<V>(fn: (v: V) => Promise<unknown>) {
+function useDraftMutation<V>(fn: (v: V) => Promise<unknown>, failed?: string) {
   const qc = useQueryClient();
   return useMutation({
+    meta: failing(failed),
     mutationFn: fn,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: keys.drafts });
@@ -465,7 +477,7 @@ function useDraftMutation<V>(fn: (v: V) => Promise<unknown>) {
 export const useSaveDraft = () =>
   useDraftMutation(({ slug, markdown }: { slug: string; markdown: string }) => api.put<SkillDraft>(`/skill-drafts/${slug}`, { markdown }));
 export const useApproveDraft = () => useDraftMutation((slug: string) => api.post(`/skill-drafts/${slug}/approve`));
-export const useDeleteDraft = () => useDraftMutation((slug: string) => api.del(`/skill-drafts/${slug}`));
+export const useDeleteDraft = () => useDraftMutation((slug: string) => api.del(`/skill-drafts/${slug}`), "Couldn't discard the draft");
 
 // --- times practiced and the bring-to-therapy list
 
@@ -475,10 +487,7 @@ export const useAddPractice = () =>
     ({ commitmentId, note_md }: { commitmentId: number; note_md: string }) => api.post<Practice>(`/commitments/${commitmentId}/practices`, { note_md }),
     [keys.practices],
   );
-export function useDeletePractice() {
-  const qc = useQueryClient();
-  return useMutation({ mutationFn: (id: number) => api.del(`/practices/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: keys.practices }) });
-}
+export const useDeletePractice = () => useInvalidating((id: number) => api.del(`/practices/${id}`), [keys.practices], "Couldn't delete the time practiced");
 export function useSetTargetTimes() {
   const qc = useQueryClient();
   return useMutation({

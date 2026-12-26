@@ -7,3 +7,10 @@ export function insertAt(value: string, text: string, el: HTMLTextAreaElement | 
   const trail = after && !/^\s/.test(after) ? " " : "";
   return before + lead + text + trail + after;
 }
+
+/** "a, b" as ["a", "b"], for lists edited as comma-separated text. */
+export const splitList = (s: string) =>
+  s
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);

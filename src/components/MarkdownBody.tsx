@@ -24,10 +24,12 @@ function A({ href = "", children, title }: ComponentProps<"a">) {
 
 const components = { a: A };
 const plugins = [remarkGfm];
+// A picture loads from its address by itself, so text written under a prompt injection could send private words out in one.
+const disallowed = ["img"];
 
 export default function MarkdownBody({ children }: { children: string }) {
   return (
-    <ReactMarkdown remarkPlugins={plugins} components={components}>
+    <ReactMarkdown remarkPlugins={plugins} components={components} disallowedElements={disallowed}>
       {children}
     </ReactMarkdown>
   );

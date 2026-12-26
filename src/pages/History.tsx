@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useDeleteDocument, useDocuments, useFinishRecording, useResummarize, useTranscriptSpeakers, useUploadDocuments } from "../api/queries";
 import { ConsentCheckbox } from "../components/Consent";
-import { useRecorder } from "../voice/hooks";
+import { useLiveRecordings, useRecorder } from "../voice/hooks";
 import { Button, Card, Checkbox, Chip, FileButton, IconAction, SectionHead, Segmented, Status } from "../components/ui";
 import { buttonClass, formatDayTime, formatMonth, inputClass, textLinkClass } from "../format";
 import { DateTimeInput } from "../components/DateTimeInput";
@@ -40,6 +40,8 @@ export default function HistoryPage() {
   const del = useDeleteDocument();
   const finish = useFinishRecording();
   const rec = useRecorder();
+  const live = useLiveRecordings(Boolean(docs.data?.some((d) => d.status === "recording"))).data;
+  const [confirmFinish, setConfirmFinish] = useState<number | null>(null);
   return (
     <div className="space-y-8">
       <p className="text-sm text-muted">Each import is summarized once; Eddy looks up the details when they're relevant.</p>
@@ -95,16 +97,29 @@ export default function HistoryPage() {
                         {d.status === "digested" && d.digest && ` · ${d.digest.themes.join(", ")}`}
                       </p>
                       {d.status === "failed" && <p className="text-sm text-danger">{d.error}</p>}
+                      {d.status === "recording" && confirmFinish === d.id && (
+                        <div className="mt-2 space-y-2">
+                          <p className="text-sm">Finish this recording? If another device is still recording it, the rest of the call is lost.</p>
+                          <div className="flex flex-wrap gap-2">
+                            <Button onClick={() => (finish.mutate(d.id), setConfirmFinish(null))}>Finish and save</Button>
+                            <Button variant="ghost" onClick={() => setConfirmFinish(null)}>
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                     <div className="flex shrink-0 items-center gap-2 text-sm">
                       {d.status === "pending" && <span className="text-muted">Summarizing…</span>}
                       {d.status === "recording" &&
                         (rec.docId === d.id && (rec.phase === "recording" || rec.phase === "finishing") ? (
                           <span className="text-muted">Recording…</span>
-                        ) : (
+                        ) : live?.includes(d.id) ? (
+                          <span className="text-muted">Recording in another tab</span>
+                        ) : confirmFinish === d.id ? null : (
                           <>
                             <span className="text-muted">Recording interrupted</span>
-                            <Button variant="ghost" disabled={finish.isPending} onClick={() => finish.mutate(d.id)}>
+                            <Button variant="ghost" disabled={finish.isPending} onClick={() => setConfirmFinish(d.id)}>
                               {finish.isPending && finish.variables === d.id ? "Sending…" : "Finish"}
                             </Button>
                           </>

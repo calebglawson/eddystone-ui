@@ -8,13 +8,12 @@ const GRID = "var(--color-line)";
 
 /** note: extra context for the value, e.g. "about Priya". estimate: inferred rather than given by the user. */
 type Point = { date: string; value: number; note?: string; estimate?: boolean };
-type Band = { min: number; max: number; label: string };
 
 /**
- * A small one-series trend for a card: neutral band shading, a 2px line, the latest point marked.
+ * A small one-series trend for a card: a 2px line, the latest point marked.
  * Each point has a hover title with its date and value.
  */
-export function Sparkline({ points, min, max, bands = [], label }: { points: Point[]; min: number; max: number; bands?: Band[]; label: string }) {
+export function Sparkline({ points, min, max, label }: { points: Point[]; min: number; max: number; label: string }) {
   // Wide enough that the viewBox scales close to 1:1 in a card, so markers stay round.
   const W = 300;
   const H = 40;
@@ -26,10 +25,6 @@ export function Sparkline({ points, min, max, bands = [], label }: { points: Poi
   const last = points[points.length - 1];
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`${label} over time`}>
-      {bands.map((b, i) => {
-        const top = i < bands.length - 1 ? bands[i + 1].min : max;
-        return <rect key={b.label} x={0} width={W} y={y(top)} height={y(b.min) - y(top)} fill={i % 2 ? "var(--color-band-a)" : "var(--color-band-b)"} />;
-      })}
       {points.length > 1 && (
         <polyline
           fill="none"
@@ -56,7 +51,6 @@ export function Sparkline({ points, min, max, bands = [], label }: { points: Poi
   );
 }
 
-/** Monthly counts as thin columns, oldest to newest; each column's title gives month and count. */
 export type Series = { name: string; points: Point[] };
 
 /**

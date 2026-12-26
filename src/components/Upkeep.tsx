@@ -79,7 +79,6 @@ function OverlapRow({ group: g }: { group: MergeSuggestion }) {
   );
 }
 
-/** Claude proposes one vocabulary for frameworks and tags; you see every change before it's saved. */
 /** The skills of an overlap side by side, one scrolling column each, to read before merging. */
 function Compare({ slugs }: { slugs: string[] }) {
   return (
@@ -170,6 +169,7 @@ export function TidyThemes() {
   );
 }
 
+/** Claude proposes one vocabulary for frameworks and tags; you see every change before it's saved. */
 export function TidyTags() {
   const preview = usePreviewTidyTags();
   const apply = useApplyTidyTags();

@@ -3,7 +3,7 @@ import { DictatedTextarea } from "./Dictation";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAddPractice, useDeletePractice, useGoals, usePatchCommitment, usePractices, useSetTargetTimes, useSkillTitle } from "../api/queries";
-import type { Commitment } from "../api/types";
+import type { Commitment, CommitmentPatch, Goal } from "../api/types";
 import { Button, Card, IconAction, ShowMore, Status } from "./ui";
 import { ApiError } from "../api/client";
 import { daysFromNow, formatDay, inputClass, isoDay, overdueEdge, textLinkClass } from "../format";
@@ -26,14 +26,9 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
   const skillTitle = useSkillTitle();
   const goals = useGoals();
   const goal = goals.data?.find((g) => g.id === c.goal_id);
-  const [goalId, setGoalId] = useState(c.goal_id ?? 0);
-  const [skill, setSkill] = useState(c.skill_slug ?? "");
   const [form, setForm] = useCardForm<Form>(`commitment-${c.id}`);
   const editing = form === "edit";
   const setEditing = (on: boolean) => setForm(on ? "edit" : null);
-  const [description, setDescription] = useState(c.description);
-  const [due, setDue] = useState(c.due_on ?? "");
-  const [dueTime, setDueTime] = useState(c.due_time ?? "");
   const [outcome, setOutcome] = useState(c.outcome_md ?? "");
   const [rating, setRating] = useState<number | null>(c.helpfulness);
 
@@ -96,57 +91,16 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
       </div>
 
       {editing ? (
-        <div className="space-y-2">
-          <DictatedTextarea
-            aria-label="Commitment"
-            owner={`commitment-edit-${c.id}`}
-            noDictation
-            autoGrow
-            rows={2}
-            value={description}
-            onValue={setDescription}
-          />
-          <DateTimeInput day={due} time={dueTime} onDay={setDue} onTime={setDueTime} dayLabel="Due" />
-          <select className={inputClass} value={goalId} onChange={(e) => setGoalId(Number(e.target.value))}>
-            <option value={0}>No goal</option>
-            {goals.data
-              ?.filter((g) => g.status === "active" || g.id === c.goal_id)
-              .map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.title}
-                </option>
-              ))}
-          </select>
-          <SkillSelect value={skill} onChange={setSkill} />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              onClick={() =>
-                save({
-                  id: c.id,
-                  description,
-                  due_on: due || null,
-                  due_time: (due && dueTime) || null,
-                  goal_id: goalId || null,
-                  // Sent only when changed, so a skill since removed from the library isn't unlinked by saving.
-                  ...(skill !== (c.skill_slug ?? "") && { skill_slug: skill || null }),
-                  status: c.status === "proposed" ? "active" : c.status,
-                })
-              }
-            >
-              Save
-            </Button>
-            <Button variant="ghost" onClick={() => setEditing(false)}>
-              Cancel
-            </Button>
-          </div>
-        </div>
+        <EditForm commitment={c} goals={goals.data ?? []} save={save} onCancel={() => setEditing(false)} />
       ) : (
         <p className="text-sm">{c.description}</p>
       )}
 
       {c.status === "proposed" && !editing && (
         <div className="mt-3 flex gap-2">
-          <Button onClick={() => decide({ id: c.id, status: "active" })}>Accept</Button>
+          <Button disabled={patch.isPending} onClick={() => decide({ id: c.id, status: "active" })}>
+            Accept
+          </Button>
           <IconAction icon="pencil" boxed label="Edit" onClick={() => setEditing(true)} />
           <IconAction icon="close" boxed label="Dismiss suggestion" onClick={() => drop("Dismissed suggestion")} />
         </div>
@@ -235,8 +189,9 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
         <div className="mt-2 space-y-2">
           <p className="text-sm text-warn">Your week ahead is full. Give it a later date, or move it to Later.</p>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => decide({ id: c.id, status: "active", due_on: daysFromNow(7), due_time: null })}>In a week</Button>
-            <Button variant="ghost" onClick={() => decide({ id: c.id, status: "later" })}>
+            {/* The refused change goes along, so wording edited with it isn't lost. */}
+            <Button onClick={() => decide({ ...patch.variables, id: c.id, status: "active", due_on: daysFromNow(7), due_time: null })}>In a week</Button>
+            <Button variant="ghost" onClick={() => decide({ ...patch.variables, id: c.id, status: "later" })}>
               Later
             </Button>
           </div>
@@ -245,6 +200,63 @@ export function CommitmentCard({ commitment: c }: { commitment: Commitment }) {
         <Status error={patch.error} />
       )}
     </Card>
+  );
+}
+
+/** Mounted when Edit is pressed, so it starts from the commitment as it is now, not as it was when the card appeared. */
+function EditForm({
+  commitment: c,
+  goals,
+  save,
+  onCancel,
+}: {
+  commitment: Commitment;
+  goals: Goal[];
+  save: (p: CommitmentPatch & { id: number }) => void;
+  onCancel: () => void;
+}) {
+  const [description, setDescription] = useState(c.description);
+  const [due, setDue] = useState(c.due_on ?? "");
+  const [dueTime, setDueTime] = useState(c.due_time ?? "");
+  const [goalId, setGoalId] = useState(c.goal_id ?? 0);
+  const [skill, setSkill] = useState(c.skill_slug ?? "");
+  return (
+    <div className="space-y-2">
+      <DictatedTextarea aria-label="Commitment" owner={`commitment-edit-${c.id}`} noDictation autoGrow rows={2} value={description} onValue={setDescription} />
+      <DateTimeInput day={due} time={dueTime} onDay={setDue} onTime={setDueTime} dayLabel="Due" />
+      <select className={inputClass} value={goalId} onChange={(e) => setGoalId(Number(e.target.value))}>
+        <option value={0}>No goal</option>
+        {goals
+          .filter((g) => g.status === "active" || g.id === c.goal_id)
+          .map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.title}
+            </option>
+          ))}
+      </select>
+      <SkillSelect value={skill} onChange={setSkill} />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          onClick={() =>
+            save({
+              id: c.id,
+              description,
+              due_on: due || null,
+              due_time: (due && dueTime) || null,
+              goal_id: goalId || null,
+              // Sent only when changed, so a skill since removed from the library isn't unlinked by saving.
+              ...(skill !== (c.skill_slug ?? "") && { skill_slug: skill || null }),
+              status: c.status === "proposed" ? "active" : c.status,
+            })
+          }
+        >
+          Save
+        </Button>
+        <Button variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </div>
   );
 }
 

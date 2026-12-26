@@ -22,5 +22,5 @@ export async function speak(text: string, voice: string, signal: AbortSignal): P
 
 /** Starts the on-demand speech services in the background so they're ready when needed. */
 export function warm() {
-  void fetch("/api/voice/warm", { method: "POST" });
+  void fetch("/api/voice/warm", { method: "POST" }).catch(() => {}); // only a head start: the real call reports trouble
 }

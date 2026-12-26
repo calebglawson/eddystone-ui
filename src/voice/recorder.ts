@@ -45,6 +45,26 @@ const initial: RecorderState = {
 export const recorderState = store<RecorderState>(initial);
 const set = (patch: Partial<RecorderState>) => recorderState.set({ ...recorderState.get(), ...patch });
 
+// The recording tab holds a browser lock, which ends with the tab, so other tabs can tell live from interrupted.
+const LOCK = "eddystone.recording.";
+const ELSEWHERE = "This is being recorded in another tab. Stop it there.";
+let release: (() => void) | null = null;
+function claim(docId: number) {
+  release?.();
+  const held = new Promise<void>((resolve) => (release = resolve));
+  void navigator.locks?.request(`${LOCK}${docId}`, () => held);
+}
+recorderState.subscribe(() => {
+  if (["starting", "recording", "finishing"].includes(recorderState.get().phase)) return;
+  release?.();
+  release = null;
+});
+/** The recordings some tab of this browser is making (or saving) right now. */
+export async function liveRecordings(): Promise<number[]> {
+  const { held = [] } = (await navigator.locks?.query()) ?? {};
+  return held.flatMap((l) => (l.name?.startsWith(LOCK) ? [Number(l.name.slice(LOCK.length))] : []));
+}
+
 const MAX_UTTERANCE_MS = 90_000; // split long monologues so each Whisper request stays small
 const PRE_SPEECH_PAD_MS = 300;
 /** Unsent audio of other people's voices isn't kept longer than this. */
@@ -257,6 +277,7 @@ async function openStreams(): Promise<[MediaStream, MediaStream]> {
 /** Listens into a recording; startedAt is the recording's own start, so a resumed one keeps its timeline. */
 async function begin(docId: number, startedAt: number, [mic, tab]: [MediaStream, MediaStream]) {
   set({ docId, startedAt });
+  claim(docId);
   await listen("you", mic, docId, startedAt);
   await listen("them", tab, docId, startedAt);
   set({ phase: "recording" });
@@ -290,6 +311,7 @@ export async function startRecording(input: { title: string; otherLabel: string;
 export async function resumeRecording() {
   const { phase, docId, startedAt } = recorderState.get();
   if (phase !== "interrupted" || docId === null || startedAt === null) return;
+  if ((await liveRecordings()).includes(docId)) return set({ error: ELSEWHERE });
   cancelDictation();
   warm();
   set({ phase: "starting", error: null });
@@ -306,6 +328,10 @@ export async function resumeRecording() {
 export async function stopRecording(): Promise<number | null> {
   const { phase, docId, startedAt } = recorderState.get();
   if ((phase !== "recording" && phase !== "interrupted") || docId === null || startedAt === null) return null;
+  if (phase === "interrupted" && (await liveRecordings()).includes(docId)) {
+    set({ error: ELSEWHERE });
+    return null;
+  }
   set({ phase: "finishing", speaking: { you: false, them: false }, error: null });
   await shutdown(); // destroying the VADs submits any speech in progress
   await Promise.all(saving);
@@ -322,6 +348,7 @@ export async function stopRecording(): Promise<number | null> {
 /** Finish from History: sends any clips this browser still holds first, so none are refused afterwards. */
 export async function finishStored(docId: number) {
   const { phase, docId: current } = recorderState.get();
+  if ((await liveRecordings()).includes(docId)) throw new Error(ELSEWHERE);
   if (current === docId && phase === "interrupted") {
     if ((await stopRecording()) === null) throw new Error(recorderState.get().error ?? "Couldn't save the recording");
     return;
@@ -339,7 +366,9 @@ export async function finishStored(docId: number) {
 export async function recoverRecordings() {
   let expired = 0;
   const kept: outbox.Session[] = [];
+  const live = await liveRecordings();
   for (const s of await outbox.getSessions()) {
+    if (live.includes(s.docId)) continue; // another tab is on it
     if (Date.now() - s.startedAt > MAX_AGE_MS) {
       expired += (await outbox.listClips(s.docId)).length;
       await outbox.deleteSession(s.docId);

@@ -174,9 +174,9 @@ export function SubHead({ children, className = "" }: { children: ReactNode; cla
   return <h3 className={`text-sm font-semibold ${className}`}>{children}</h3>;
 }
 
-export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+export function BackLink({ to, state, children }: { to: string; state?: unknown; children: ReactNode }) {
   return (
-    <Link to={to} className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink">
+    <Link to={to} state={state} className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink">
       ← {children}
     </Link>
   );

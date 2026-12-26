@@ -11,26 +11,33 @@ import { Icon } from "../components/icons";
 import { useNarrow, useWide } from "../lib/useMedia";
 import { CardActionsProvider, type CardEvent } from "../lib/cardActions";
 import { flash } from "../lib/focus";
+import { insertAt } from "../lib/text";
 import { outOfView, useAnyOutOfView } from "../lib/useOutOfView";
 import { useDeleteSession, useEndSession, useLibrary, usePeople, useProfile, useSession, useSkillTitle } from "../api/queries";
-import type { Attachment, Commitment, Goal, Message, Offer, Suggestion, Note } from "../api/types";
+import type { Attachment, Commitment, Goal, Suggestion, Note } from "../api/types";
 import { CommitmentCard } from "../components/CommitmentCard";
 import { GoalCard } from "../components/GoalCard";
 import { OfferCard } from "../components/OfferCard";
 import { SuggestionCard } from "../components/SuggestionCard";
 import { Button, Card, CardTitle, IconAction, Markdown, SectionHead, ShowMore, Status } from "../components/ui";
-import { firstSentence, formatDate, formatDayTime, textLinkClass } from "../format";
+import { dayOf, firstSentence, formatDay, formatDayTime, formatTime, localToday, savedZone, textLinkClass } from "../format";
 import { AttachButton, SessionComposer } from "../session/SessionComposer";
 import { useComposer } from "../session/useComposer";
 import { useSessionStream } from "../session/useSessionStream";
 import type { Pending } from "../session/pending";
+import { exchanges, lastRun, replyParts, type Exchange } from "../session/transcript";
 import { useSessionVoice } from "../session/useSessionVoice";
 
 // A pause this long between exchanges gets a time divider in the transcript.
 const DIVIDER_GAP_MS = 10 * 60_000;
 
+/** Keyed by session, so going straight from one to another never carries a draft or a reply across. */
 export default function SessionPage() {
   const id = Number(useParams().id);
+  return <SessionView key={id} id={id} />;
+}
+
+function SessionView({ id }: { id: number }) {
   const detail = useSession(id);
   const end = useEndSession(id);
   const navigate = useNavigate();
@@ -134,7 +141,7 @@ export default function SessionPage() {
   function undoGroup(texts: string[], latest: string, from: number | null) {
     stream.undo(latest, from);
     if (voice.talk) return;
-    composer.append(texts.join(" "));
+    composer.setDraft((d) => insertAt(d, texts.join(" "), null));
     voice.setFocusBox(true);
   }
 
@@ -281,7 +288,7 @@ export default function SessionPage() {
                       m.role === "assistant" && m.text && !ex.messages.slice(0, j).some((x) => x.role === "assistant" && x.text) ? assistantName : undefined
                     }
                     speakable={!ended && m.id === lastReplyId && !pending}
-                    time={timed.has(m.id) ? clock(m.created_at) : undefined}
+                    time={timed.has(m.id) ? formatTime(m.created_at) : undefined}
                     onUndo={canUndo && pendingSaid.length === 0 && m.id === storedRun.at(-1)?.id ? undoRun : undefined}
                   />
                 ))}
@@ -452,23 +459,11 @@ function barState(d: DictationState, p: PlayerState, pending: Pending | null): B
   return null;
 }
 
-/** "6:52 PM". */
-const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-
-/** The user's latest run of messages: everything they said since Eddy's reply before it. */
-function lastRun(said: Message[]): Message[] {
-  let end = said.length - 1;
-  while (end >= 0 && said[end].role !== "user") end--;
-  let start = end;
-  while (start > 0 && said[start - 1].role === "user") start--;
-  return end < 0 ? [] : said.slice(start, end + 1);
-}
-
 /** "Dec 4 · 6:52 PM", with the year only when it isn't this year, so it fits a phone's header on one line. */
 function headerWhen(iso: string) {
-  const t = new Date(iso);
-  const day = t.toLocaleDateString(undefined, { month: "short", day: "numeric", year: t.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
-  return `${day} · ${t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  const thisYear = dayOf(iso).slice(0, 4) === localToday().slice(0, 4);
+  const day = new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: thisYear ? undefined : "numeric", timeZone: savedZone() });
+  return `${day} · ${formatTime(iso)}`;
 }
 
 const isNarrow = () => window.matchMedia("(max-width: 639px)").matches;
@@ -530,11 +525,10 @@ function Divider({ label }: { label: string | null }) {
 
 /** A time label when there was a long pause between two exchanges, with the date if the day changed. */
 function dividerLabel(prev: Exchange, ex: Exchange): string | null {
-  const a = new Date(prev.messages[prev.messages.length - 1].created_at);
-  const b = new Date(ex.messages[0].created_at);
-  if (b.getTime() - a.getTime() < DIVIDER_GAP_MS) return null;
-  const time = b.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-  return a.toDateString() === b.toDateString() ? time : `${formatDate(ex.messages[0].created_at)}, ${time}`;
+  const a = prev.messages[prev.messages.length - 1].created_at;
+  const b = ex.messages[0].created_at;
+  if (Date.parse(b) - Date.parse(a) < DIVIDER_GAP_MS) return null;
+  return dayOf(a) === dayOf(b) ? formatTime(b) : `${formatDay(b)}, ${formatTime(b)}`;
 }
 
 /** One message. You: solid teal on the right. Eddy: an outlined card on the left, named above its first reply in an exchange. */
@@ -646,23 +640,6 @@ function ToolLine({ text }: { text: string }) {
   return <p className="pl-1 text-xs text-muted">{parts}</p>;
 }
 
-/** The streaming reply cut at each tool line, in the order they came. */
-function replyParts(p: Pending): { text: string; tool?: boolean; user?: boolean }[] {
-  const out: { text: string; tool?: boolean; user?: boolean }[] = [];
-  let from = 0;
-  // Tool lines and joined words in the order they came; a stable sort keeps that order at equal offsets.
-  const marks = [...p.tools.map((t) => ({ ...t, user: false })), ...p.joins.map((j) => ({ ...j, user: true }))].sort((a, b) => a.at - b.at);
-  for (const t of marks) {
-    const before = p.reply.slice(from, t.at).trim();
-    if (before) out.push({ text: before });
-    out.push(t.user ? { text: t.text, user: true } : { text: t.text, tool: true });
-    from = Math.max(from, t.at);
-  }
-  const rest = p.reply.slice(from).trim();
-  if (rest) out.push({ text: rest });
-  return out;
-}
-
 /**
  * A reply still arriving. Finished paragraphs are parsed once and left alone (the compiler keeps
  * that element stable); only the paragraph being written re-renders as text comes in.
@@ -677,51 +654,6 @@ function StreamingText({ text }: { text: string }) {
       <Markdown>{shown.slice(cut + 2)}</Markdown>
     </>
   );
-}
-
-// Notes and pictures one message can carry (the API's limit).
-
-type Exchange = { messages: Message[]; commitments: Commitment[]; goals: Goal[]; suggestions: Suggestion[]; offers: Offer[] };
-
-/**
- * Groups messages into exchanges (a user message and the replies after it) and puts each card
- * under the exchange it was proposed in: the last one whose user message came before the card.
- * A cue (deciding on cards) has no bubble but starts a new exchange, so the reply to a decision
- * comes after the decided cards rather than above them.
- */
-function exchanges(messages: Message[], commitments: Commitment[], goals: Goal[], suggestions: Suggestion[], offers: Offer[]): Exchange[] {
-  const out: (Exchange & { at: number })[] = [];
-  // When the last cue came, if no message has followed it yet; cards Eddy proposes in reply to it are homed from then.
-  let cueAt: number | null = null;
-  for (const m of messages) {
-    if (m.cue) {
-      cueAt = Date.parse(m.created_at);
-      continue;
-    }
-    if (m.role === "user" || cueAt !== null || out.length === 0)
-      out.push({
-        at: m.role === "user" ? Date.parse(m.created_at) : (cueAt ?? Date.parse(m.created_at)),
-        messages: [],
-        commitments: [],
-        goals: [],
-        suggestions: [],
-        offers: [],
-      });
-    cueAt = null;
-    out[out.length - 1].messages.push(m);
-  }
-  const home = (createdAt: string) => {
-    const t = Date.parse(createdAt);
-    for (let i = out.length - 1; i > 0; i--) if (out[i].at <= t) return out[i];
-    return out[0];
-  };
-  if (out.length > 0) {
-    commitments.forEach((c) => home(c.created_at).commitments.push(c));
-    goals.forEach((g) => home(g.created_at).goals.push(g));
-    suggestions.forEach((sg) => home(sg.created_at).suggestions.push(sg));
-    offers.forEach((o) => home(o.created_at).offers.push(o));
-  }
-  return out;
 }
 
 const commitmentLabel = (c: Commitment) =>

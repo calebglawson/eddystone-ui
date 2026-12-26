@@ -37,8 +37,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     method,
     headers: json === undefined ? undefined : { "Content-Type": "application/json" },
     body: isForm ? body : json,
-    // Lets a delete sent on leaving the page (lib/undo) finish after it closes; browsers cap keepalive bodies at 64 KB.
-    keepalive: !isForm && (json?.length ?? 0) < 60_000,
+    // Lets a delete sent on leaving the page (lib/undo) finish after it closes; browsers cap keepalive bodies at 64 KB (bytes, not characters).
+    keepalive: !isForm && new Blob([json ?? ""]).size < 60_000,
   });
   if (!res.ok) throw await toApiError(res);
   const text = await res.text();
@@ -63,8 +63,6 @@ export const api = {
 
 // Calls made outside React Query: fire-and-forget controls and the recorder's upload loop.
 
-/** Stops the reply being written; what was said so far is kept. */
-export const stopReply = (sessionId: number) => api.post<void>(`/sessions/${sessionId}/stop`);
 /** Removes a reply (and with undo, the message that asked for it) as if it was never said. */
 export const discardReply = (sessionId: number, text: string, undo: boolean) => api.post<DiscardResult>(`/sessions/${sessionId}/discard-reply`, { text, undo });
 export const createRecording = (body: { title: string; other_label: string; occurred_on: string | null; consent: true }) => api.post<Doc>("/recordings", body);
